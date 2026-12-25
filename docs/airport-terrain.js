@@ -1,14 +1,19 @@
+import {gradeRunway} from './kmv-flights.js?v=4'
+import {terminalFacade} from './kmv-terminal.js?v=1'
+import {kmvBounds,regionalCover} from './kmv.js?v=3'
 import {stationRoads} from './rail-data.js?v=4'
-import {buildRail} from './rail-terrain.js?v=4'
+import {buildRail} from './rail-terrain.js?v=5'
 import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
 import * as T from './three.module.min.js'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=28'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
-import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,airportWest,airportNorth,airportEast,roadLabels} from './airport.js?v=5'
+import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,roadLabels} from './airport.js?v=5'
 
 const {sin,cos,atan2,PI,hypot}=Math
 export function airportTerrain(bytes){
- return mountainTerrain(bytes,{x0:airportWest,z0:airportNorth,step:.625,right:airportEast,bottom:-7200})
+ const terrain=mountainTerrain(bytes,kmvBounds)
+ gradeRunway(terrain.geometry)
+ return terrain
 }
 function surface(group,outline,y,color,name){
  const geometry=new T.ShapeGeometry(new T.Shape(outline.map(([x,z])=>new T.Vector2(x,-z))))
@@ -26,27 +31,7 @@ function terminal(art,road){
  art.level('public',2200)
  art.identify(airportName)
  const windows='#345065',frame='#c1c8c9',wall='#e2e1dc',steel='#647686'
- hall.box(0,5.6,0,125,11.2,60,wall)
- hall.box(0,11.36,0,130,.65,63,steel)
- hall.box(0,11.81,0,107,.42,43,'#e5e4dc')
- for(const side of [-1,1]){
-  const f=hall.frame(0,0,side*30,side===1?0:PI)
-  f.box(0,5.65,.1,123,9.4,.24,windows,0,0,1)
-  for(let i=-30;i<=30;i++)f.box(i*2,5.65,.31,.15,9.56,.27,frame)
-  for(const y of [2.9,5.7,8.6])f.box(0,y,.29,123,.21,.24,frame)
-  for(let i=-5;i<=5;i++)f.box(i*11,5.65,.39,.67,10.93,.62,wall)
- }
- hall.box(0,5.11,35,128,.54,10.1,frame)
- for(let i=-6;i<=6;i++){
-  hall.cyl(i*10,2.41,38,.5,4.84,steel)
-  hall.box(i*10,4.72,35,.48,.4,8.9,frame)
- }
- for(const x of [-40,-20,0,20,40]){
-  hall.box(x,1.8,30.47,7,3.6,.18,windows)
-  for(let i=-2;i<=2;i++)hall.box(x+i*1.4,1.8,30.58,.11,3.6,.12,frame)
- }
- hall.sign(0,10.84,30.7,59,2.63,'МИНЕРАЛЬНЫЕ ВОДЫ','#fafafa','#243748')
- hall.sign(0,4.86,40.12,21,1.3,'ВЫЛЕТ  ·  DEPARTURES','#f9f9f8','#305c86')
+ terminalFacade(art,hall)
  for(const [x,z,w,d,h] of [[29393,-35399,112,40,8],[29444,-35297,45,30,5.6],[29383,-35195,37,23,5]]){
   const q=at(x,z)
   q.box(0,h/2,0,w,h,d,wall)
@@ -57,6 +42,12 @@ function terminal(art,road){
   }
  }
  const arrival=at(29393,-35399)
+ for(const z of [-20,20]){
+  for(const y of [2.7,5.6])arrival.box(0,y,z,111,1.72,.26,'#244766')
+  for(let i=0;i<15;i++)arrival.box((i-7)*7.45,4.05,z+.2,.13,6.14,.23,'#dbe3e4')
+ }
+ arrival.box(0,8.9,20,114,1.34,1.8,'#ebedef')
+ arrival.sign(-24,9.14,21.05,29,1.72,'АЭРОПОРТ','#234977','#ebedef')
  arrival.sign(0,7.7,20.21,30,1.22,'ПРИЛЁТ  ·  ARRIVALS','#fff','#354867')
  art.level('land',1900)
  art.identify(airportParking)
@@ -212,7 +203,7 @@ function roadside(art,terrain){
   q.part('hedge',0,size*.86,0,size*.82,size*.98,size*.82,sin(z)>.1?'#466334':'#567841')
  }
 }
-export function buildAirport(scene,art,terrain){
+export function buildAirport(scene,art,terrain,refresh){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const land=new T.Mesh(terrain.geometry,material),road=new T.Group()
  const {position}=terrain.geometry.attributes
@@ -222,13 +213,11 @@ export function buildAirport(scene,art,terrain){
   if([a,b,c].every(k=>position.getZ(k)<=-9000||position.getX(k)>=8000))kept.push(a,b,c)
  }
  terrain.geometry.setIndex(kept)
- const tint=new T.Color(),field=new T.Color('#b4ac74'),colors=terrain.geometry.attributes.color
+ regionalCover(land,refresh)
+ const tint=new T.Color(),colors=terrain.geometry.attributes.color
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),z=position.getZ(i)
-  const grass=.5+.25*sin(x*.004+z*.01)+.25*cos(z*.003-x*.002)
-  tint.set('#809560').lerp(field,grass)
-  if(x>7000&&x<7500&&z> -14600&&z< -13900)tint.set('#84965d')
-  tint.multiplyScalar(.82+.14*sin(x*.03+z*.02)).toArray(colors.array,i*3)
+  tint.setRGB(1,1,1).multiplyScalar(.92+.08*sin(x*.03+z*.02)).toArray(colors.array,i*3)
  }
  colors.needsUpdate=true
  scene.add(land,road)

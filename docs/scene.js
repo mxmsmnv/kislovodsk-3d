@@ -600,7 +600,7 @@ import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=4'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=4'
 import {dress} from './architecture.js?v=36'
-import {ranges,lakeBed,borgustan} from './ranges.js?v=358'
+import {ranges,lakeBed,borgustan} from './ranges.js?v=361'
 import {waterfront} from './waterfront.js?v=37'
 import {landmarks,sportsGrade,sites} from './landmarks.js?v=373'
 import {approachView,approachStep} from './map-approach.js?v=2'
@@ -621,7 +621,10 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=5'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {airportDrive} from './airport-drive.js?v=10'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=13'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=20'
+import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=3'
+import {regionalRoads} from './kmv-roads.js?v=1'
+import {airportFlights} from './kmv-flights.js?v=4'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=3'
 import {resortRoads,resortRivers} from './resort-roads.js?v=3'
@@ -646,7 +649,7 @@ import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.j
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
 import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=28'
-let airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=6'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
@@ -696,7 +699,7 @@ function houseGrade(x,z,original){
  return original+(target-original)*(1-T.MathUtils.smoothstep(edge,0,30))
 }
 function height(x,z){
- if(airport&&inAirport(x,z)){
+ if(airport&&(inAirport(x,z)||regionalTerrain(x,z))){
   const y=airportGround(x,z,airport)
   if(y!=null)return y
  }
@@ -2424,6 +2427,7 @@ function traffic(){
  lampSites=zaryaLights(lampSites,d.r).filter(a=>!forestLamp(a,d.r))
  roadRoutes=routes;carGroup=new T.Group();scene.add(carGroup)
  airCars=distantObjects(carGroup,'Автомобили · дальний план',1500,true)
+ if(airport)kmvTraffic=regionalTraffic(carGroup,kmvRoads,airCars,airportAt)
  trafficControl=trafficPlan(roadRoutes,conflicts,bridgeGround,ikarusRoute)
  routeSign=ikarusDisplay(carGroup)
  signalUpdate=signalLights(trafficControl.signals,carGroup,T,batch,put,upload,bridgeGround,touchDevice)
@@ -2638,6 +2642,7 @@ function drive(t){
   if(m.count){att.clearUpdateRanges();att.addUpdateRange(0,m.count);att.needsUpdate=true}
  }
  parking.update(cam,obstacles,overBridge,nearCars.draw,overview?airCars:null)
+ kmvTraffic?.update(t,eye,flow)
  airCars.finish()
  nearCars.finish()
  upload(...targets,headlights,beams,tail)
@@ -2884,9 +2889,10 @@ function camera(){
  mountains.visible=pitch<.54||dist>2700||cam.position.y>650||Z>6250
  airRoads(cam,cam.position.y-height(cam.position.x,cam.position.z))
  if(airportScene){
-  airportScene.land.visible=Z< -6000||cam.position.z< -6000||dist>2200||pitch<.54
+  airportScene.land.visible=Z< -6000||cam.position.z< -6000||dist>2200||pitch<.54||regionalTerrain(X,Z)
   // Skip the entire corridor when even its closest edge is behind the fog.
   airportScene.road.visible=airportScene.land.visible&&airportScene.roadInView(cam,scene.fog.far)
+  kmvObjects?.(cam.position,on)
  }
  if(pass){
   pass.land.visible=X< -8000||cam.position.x< -9400||dist>2000||pitch<.54
@@ -2946,7 +2952,11 @@ async function setup(){
  searchLight.visible=false
  scene.add(sun,sun.target,ambient,searchLight,searchLight.target)
  art=studio(scene,null,touchDevice);terrain();mountains=ranges(scene,ridgeData,height,!!highlands,!!gum,!!airport,!!resorts)
- if(airport)airportScene=buildAirport(scene,art,airport)
+ if(airport){
+  airportScene=buildAirport(scene,art,airport,refresh)
+  flights=airportFlights(airportScene.road,airport)
+  if(kmvObjects)kmvObjects=regionalObjects(scene,airport,kmvObjects)
+ }
  if(gum){
   pass=buildGum(scene,art,gum,height,mountains)
   city.trees.push(...gumTrees)
@@ -2968,7 +2978,11 @@ async function setup(){
  }
  const available={jily:highlands,lab:highlands,bermamyt:highlands,khasaut:highlands,honey:honeyData,gum,mara,dombay:resorts,arkhyz:resorts}
  const overviewRoutes=mountainRoutes.filter(({prefix})=>available[prefix.slice(0,-1)])
- if(airport)overviewRoutes.push({prefix:'airport-',points:airportLine})
+ if(airport){
+  overviewRoutes.push({prefix:'airport-',points:airportLine})
+  kmvRoads=regionalRoads.map(path=>path.map(([x,z])=>[x,z,airport.surface(x,z,true)+880]))
+  for(const points of kmvRoads)overviewRoutes.push({prefix:'kmv-',points})
+ }
  airRoads=mountainOverview(scene,overviewRoutes)
  herds=mountainHerds(scene,{jily:highlands,lab:highlands,bermamyt:highlands,khasaut:highlands,gum,mara,dombay:resorts,arkhyz:resorts})
  await paintStep(72)
@@ -3232,6 +3246,7 @@ function frame(t){
  }
  const delta=walkFrame==null?0:Math.min(.085,Math.max(0,(t-walkFrame)/1000))
  if(airportTrip)airportTrip.update(delta)
+ if(flights)flights(t*.001,cam)
  if(carTrip&&!demo)carControls.step(delta)
  walkFrame=t
  if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t)}
@@ -4947,6 +4962,7 @@ function interact(){
   blocked:streetBlocked,ride:()=>rider,
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
+   if(regionalTerrain(x,z)&&!airportLot(x,z))return true
    if(streetBlocked(x,z)||walkers.blocked(x,z,feet,from))return true
    if(walkers.enabled&&updateBoulevardPair?.blocked(x,z,feet,from))return true
    const roof=vehicleTop(x,z)
@@ -5014,7 +5030,8 @@ async function start(){
  const weights=[9,15,9,3,7,3,2,5,2,1,1]
  function completed(value,i){loaded+=weights[i];progress(loaded);return value}
  const relief=readAsset(new URL('./jily-relief.bin?v=8',import.meta.url)).then(mountainTerrain).catch(()=>null)
- const airportRelief=readAsset(new URL('./airport-relief.bin?v=4',import.meta.url)).then(airportTerrain).catch(()=>null)
+ const kmvAssets=readAsset(new URL('./kmv-objects.bin?v=1',import.meta.url)).catch(()=>null)
+ const airportRelief=readAsset(new URL('./airport-relief.bin?v=5',import.meta.url)).then(airportTerrain).catch(()=>null)
  const resortRelief=readAsset(new URL('./resort-relief.bin?v=4',import.meta.url)).then(resortTerrain).catch(()=>null)
  const maraRelief=readAsset(new URL('./mara-relief.bin?v=7',import.meta.url)).then(maraTerrain).catch(()=>null)
  const passRelief=readAsset(new URL('./gum-relief.bin?v=5',import.meta.url)).then(gumTerrain).catch(()=>null)
@@ -5049,6 +5066,7 @@ async function start(){
  mara=await maraRelief
  resorts=await resortRelief
  airport=await airportRelief
+ kmvObjects=await kmvAssets
  westHeight=honeyElevation(honeyHeights,ridgeData,honeyData.rivers,await north)
  await paintStep(58)
  addGastello(d)
@@ -5158,6 +5176,7 @@ async function start(){
  prepareAddresses(city.b,places)
  districtPins(places,atlas)
  if(highlands||gum||airport)registerJily(places,atlas,!!gum,!!highlands,!!airport,!!resorts)
+ if(airport)registerPeaks(places,atlas)
  registerGorges(places,atlas)
  const addresses=await houseAddresses
  const index=houseIndex(city.b,places,addresses)

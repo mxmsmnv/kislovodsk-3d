@@ -8,6 +8,8 @@ import {railElevation,terminalName,isStationQuery} from '../docs/rail-corridor.j
 import {railNorth,railSouth,railStops,railCrossings} from '../docs/rail-data.js'
 import {airportTerrain} from '../docs/airport-terrain.js'
 import {airportAt} from '../docs/airport.js'
+import {peaks} from '../docs/kmv.js'
+import {runwayPose} from '../docs/kmv-flights.js'
 const read=name=>readFileSync(new URL('../docs/'+name,import.meta.url))
 const lines=JSON.parse(read('map.json')).t
 const dem=new Int16Array(Uint8Array.from(read('elevation.bin')).buffer)
@@ -80,6 +82,15 @@ console.log('Station square, Minutka, 5-car ES1, 10 stationary coaches with EP1M
 // The old suburban route ended before Podkumok. Check the complete
 // timetable in both directions, including the handoff to the regional DEM.
 const terrain=airportTerrain(Uint8Array.from(read('airport-relief.bin')).buffer)
+for(const [name,x,z,h] of peaks){
+ assert.ok(Math.abs(terrain.surface(x,z,true)+880-h)<3,name)
+}
+for(let seconds=-36;seconds<=38;seconds++){
+ const {x,y,z}=runwayPose(seconds,terrain)
+ const clearance=y-terrain.surface(x,z,true)
+ if(seconds<6)assert.ok(clearance>2.6)
+ else assert.ok(Math.abs(clearance-2.7)<.16)
+}
 const service=commuterService(lines,(x,z)=>railElevation(x,z)??height(x,z)+.46)
 assert.ok(service.track.length>64000&&service.track.length<65000)
 assert.equal(service.positions.length,railStops.length+3)

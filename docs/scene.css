@@ -978,3 +978,22 @@ body.touchDriving nav #cameraPad.guided{--radar:84px;bottom:calc(max(8px,env(saf
  body.touchDriving nav #mapActions{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 130px)}
  body.touchDriving #driveNav form{max-height:calc(100dvh - 24px)}
 }
+
+#airArrivals{
+ position:fixed;z-index:6;top:max(16px,env(safe-area-inset-top));right:76px;
+ width:min(310px,calc(100vw - 142px));text-align:right;
+}
+#airArrivals button,#arrivalList{
+ color:var(--ink);background:var(--paper);border:1px solid var(--edge);
+ border-radius:9px;box-shadow:var(--shadow);padding:10px 14px;font-size:14px
+}
+#airArrivals button{width:auto;min-height:38px}
+#airArrivals button[aria-expanded=true]{background:var(--gold);color:#241f16}
+#arrivalList{margin-top:6px;text-align:left;line-height:1.4}
+#arrivalList small{font-weight:600}
+#arrivalList ol{list-style:none;padding:0;margin:6px 0 12px}
+#arrivalList li{padding:6px 0;border-bottom:1px solid var(--line)}
+#arrivalList a{color:inherit;text-decoration:underline}
+@media(max-width:650px){
+ #airArrivals{top:74px;right:12px;width:min(290px,calc(100vw - 88px))}
+}
