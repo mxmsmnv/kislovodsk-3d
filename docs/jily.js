@@ -1,8 +1,8 @@
 import {elbrusAir,inElbrus} from './elbrus-places.js?v=4'
-import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=3'
-import {resortStreets} from './resort-data.js?v=3'
-import {maraLine,maraStreets} from './mara-data.js?v=2'
-import {maraWest,maraNorth,maraSouth,inMara,maraStops,maraGuide} from './mara.js?v=6'
+import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
+import {resortStreets} from './resort-data.js?v=4'
+import {maraLine,maraStreets} from './mara-data.js?v=3'
+import {maraWest,maraNorth,maraSouth,inMara,maraStops,maraGuide} from './mara.js?v=7'
 import {railPoints,railRouteStops} from './rail-corridor.js?v=4'
 import {inAirport,airportWest,airportEast,airportNorth,airportStops,landing} from './airport.js?v=5'
 import {fallStops} from './karakaya.js?v=1'
@@ -237,6 +237,31 @@ export function roadAt(x,z,limit=4.1,walking=false){
  }
  return hit
 }
+// At a junction a wheel may cross between two independently surveyed
+// centrelines. Interpolate the nearby road profiles and blend the shoulder
+// into the terrain. Keep roadAt's nearest-segment result for steering.
+export function roadGrade(x,z,ground){
+ const candidates=segments.get(cell(x,z))
+ if(!candidates)return ground
+ let weight=0,level=0,nearest=Infinity
+ for(const [[a,b,h],[u,v,y],foot] of candidates){
+  if(foot||!Number.isFinite(h)||!Number.isFinite(y))continue
+  const dx=u-a,dz=v-b,len=dx*dx+dz*dz
+  if(!len)continue
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/len))
+  const d=(x-a-dx*t)**2+(z-b-dz*t)**2
+  if(d>=49)continue
+  nearest=Math.min(nearest,d)
+  const w=(1-d/49)**2/(1+d*.16)
+  level+=w*(h+(y-h)*t-880)
+  weight+=w
+ }
+ if(!weight)return ground
+ const edge=Math.max(0,Math.min(1,(Math.sqrt(nearest)-4)/3))
+ const blend=edge*edge*(3-2*edge)
+ return level/weight*(1-blend)+ground*blend
+}
+
 export function honeyGrade(x,z,elevation){
  if(x> -6050||z< -6600||z>1900)return elevation
  const hit=roadAt(x,z,64)

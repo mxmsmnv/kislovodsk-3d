@@ -5,7 +5,7 @@ import {buildObservatory} from './observatory.js?v=1'
 import {buildViewpoint} from './shadzhatmaz.js?v=1'
 import {line,bridges,gravel,channels} from './jily-road.js?v=4'
 import {bermamytLine} from './bermamyt-road.js?v=1'
-import {roadAt,connectApproach,plateauPaths,indexRoad} from './jily.js?v=33'
+import {roadAt,roadGrade,connectApproach,plateauPaths,indexRoad} from './jily.js?v=34'
 
 // The terrain is a triangular network with extra samples on the road and its shoulders.
 export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=54000}={}){
@@ -74,7 +74,7 @@ export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=
  }
  return {surface,geometry}
 }
-export function roadMesh(points,offsets,colors,shift=gravel,continuous=false){
+export function roadMesh(points,offsets,colors,shift=gravel,continuous=false,join=false){
  const position=[],shades=[],idx=[],normal=new T.Vector2(),left=new T.Vector2(),right=new T.Vector2()
  const palette=colors.map(hex=>new T.Color(hex))
  for(let i=0;i<points.length;i++){
@@ -91,7 +91,9 @@ export function roadMesh(points,offsets,colors,shift=gravel,continuous=false){
   const bridge=continuous&&offsets.length>3&&bridges.some(([start,end])=>i+shift>=start&&i+shift<=end)
   for(let j=0;j<offsets.length;j++){
    const [d,y]=offsets[j]
-   position.push(x+normal.x*d,h-880+(bridge&&Math.abs(d)>5?-1.1:y),z+normal.y*d)
+   const u=x+normal.x*d,v=z+normal.y*d
+   const baseHeight=join?roadGrade(u,v,h-880):h-880
+   position.push(u,baseHeight+(bridge&&Math.abs(d)>5?-1.1:y),v)
    const color=palette[j]
    if(i+shift<gravel)shades.push(.29,.245,.18)
    else shades.push(color.r,color.g,color.b)

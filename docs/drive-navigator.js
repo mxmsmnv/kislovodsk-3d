@@ -1,18 +1,13 @@
 import {driveNetwork,guidance} from './drive-routing.js?v=2'
-import {language,distance} from './language.js?v=3'
+import {language,distance,t} from './language.js?v=7'
 
 const text={
- caucasus:['Кавказ','Caucasus','高加索','Kafkasya'],
- trance:['Транс','Trance','迷幻舞曲','Trance'],
- classic:['Классика','Classical','古典音乐','Klasik'],
- chanson:['Шансон','Russian chanson','俄语香颂','Rus şansonu'],
- pop:['Поп','Pop','流行音乐','Pop'],
- play:['Включить','Play','播放','Çal'],
- pause:['Пауза','Pause','暂停','Duraklat'],
- muted:['Звук выключен','Muted','已静音','Sessiz'],
- sites:['Сайты радиостанций','Station websites','电台网站','Radyo siteleri'],
- radio:['Радио','Radio','广播','Radyo'],
- priboy:['Прибой','Priboy','Priboy','Priboy'],
+ nav:['Навигатор','Navigation','导航','Navigasyon'],
+ arrival:['Прибытие','Arrival','到达','Varış'],
+ duration:['В пути','Travel time','用时','Süre'],
+ leftDistance:['Осталось','Remaining','剩余','Kalan'],
+ hide:['Свернуть маршрут','Collapse route','收起路线','Rotayı daralt'],
+ expand:['Показать маршрут','Show route','展开路线','Rotayı göster'],
  route:['Маршрут','Route','路线','Rota'],
  start:['Откуда','From','起点','Başlangıç'],
  end:['Куда','To','目的地','Varış'],
@@ -37,14 +32,23 @@ const word=key=>text[key][{ru:0,en:1,zh:2,tr:3}[language]]
 const metres=n=>n>=1000?distance(Math.round(n/100)/10,'км'):distance(Math.round(n/5)*5,'м')
 const normal=s=>s.toLowerCase().replaceAll('ё','е').replace(/[-«».,/]/g,' ').replace(/\s+/g,' ').trim()
 
-export function driveNavigator({panel,view,stop,focus,relocate,roads,places,displayName,sound}){
+export function arrivalEstimate(metres,kph,now){
+ const minutes=Math.ceil(metres*.06/Math.max(1,kph))
+ const end=(Math.floor(now)+minutes)%1440
+ const clock=[Math.floor(end/60),end%60].map(n=>String(n).padStart(2,'0')).join(':')
+ const duration=minutes<60?minutes+' '+t('мин'):Math.floor(minutes/60)+' '+t('ч')+' '+minutes%60+' '+t('мин')
+ return {clock,duration}
+}
+
+export function driveNavigator({panel,view,stop,focus,relocate,roads,places,displayName,clock}){
  const find=selector=>panel.querySelector(selector)
  const open=find('[data-open]'),edit=find('form'),go=find('[data-go]')
- const stations=find('[data-stations]'),bar=find('[data-bar]')
+ const bar=find('[data-bar]'),fold=find('[data-fold-route]')
  const fields=[find('[data-from]'),find('[data-to]')]
  const choices=find('[data-choices]'),error=find('[data-error]')
  const active=find('[data-active]'),arrow=find('[data-arrow]')
  const title=find('[data-title]'),caption=find('[data-caption]')
+ let average=0,startTime,startMinutes
  let network,vehicleWidth,catalog,destination,origin,target,route,field=1,last=0,offSince,visible=false
  for(const el of panel.querySelectorAll('[data-text]'))el.textContent=word(el.dataset.text)
  for(const el of panel.querySelectorAll('[data-label]'))el.setAttribute('aria-label',word(el.dataset.label))
@@ -52,12 +56,11 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
 
  function refresh(){
   panel.hidden=!visible
-  bar.hidden=!edit.hidden||!stations.hidden
+  bar.hidden=!edit.hidden
   open.hidden=!!route
   active.hidden=!route
  }
  function close(){
-  stations.hidden=true
   edit.hidden=true
   origin=undefined
   destination=target
@@ -70,7 +73,6 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   destination=target=origin=route=offSince=undefined
   fields[0].value=word('current')
   fields[1].value=''
-  stations.hidden=true
   edit.hidden=true
   refresh()
  }
@@ -147,33 +149,13 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   fields[1].focus({preventScroll:true})
  }
  open.onclick=find('[data-change]').onclick=show
- const radio=find('[data-radio]'),now=find('[data-now]'),power=find('[data-power]')
- const presets={niva:'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','Volga-3110':'chanson',
-  'Ikarus-280':'chanson',minibus:'pop',BMW:'classic',Dodge:'pop',Lamborghini:'trance'}
- const buttons=[...stations.querySelectorAll('[data-channel]')]
- let channel,paused=false
- function tune(id){
-  channel=id
-  sound.radio(channel,muted=>{
-   const title=word(channel)
-   now.textContent=paused?word('pause'):muted?word('muted'):title
-   radio.setAttribute('aria-label',word('radio')+' · '+title+' · '+now.textContent)
-   radio.classList.toggle('playing',!paused&&!muted)
-  },paused)
-  power.textContent=word(paused?'play':'pause')
-  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.channel===channel))
+ fold.onclick=()=>{
+  const compact=active.classList.toggle('compact')
+  fold.textContent=compact?'⌄':'⌃'
+  fold.setAttribute('aria-expanded',String(!compact))
+  fold.setAttribute('aria-label',word(compact?'expand':'hide'))
+  focus()
  }
- for(const b of buttons){
-  b.textContent=word(b.dataset.channel)
-  b.onclick=()=>{paused=false;tune(b.dataset.channel);close()}
- }
- power.onclick=()=>{paused=!paused;tune(channel);close()}
- radio.onclick=()=>{
-  stop()
-  stations.hidden=false
-  refresh()
- }
- find('[data-close-radio]').onclick=close
  find('[data-close]').onclick=close
  find('[data-end]').onclick=()=>{reset();focus()}
  edit.onsubmit=e=>{
@@ -201,6 +183,10 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
    fields[0].value=word('current')
   }
   route=path
+  average=view().limit
+  startTime=performance.now()
+  startMinutes=clock()
+  if(active.classList.contains('compact'))fold.click()
   target=destination
   offSince=undefined
   last=0
@@ -210,7 +196,8 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
  function update(time){
   if(!route||time-last<90)return
   last=time
-  const {x,z,yaw}=view()
+  const {x,z,yaw,speed,limit}=view()
+  if(speed>1)average+=.008*(speed-average)
   let state=guidance(route,x,z,yaw)
   if(state.nearest>16){
    offSince??=time
@@ -224,6 +211,11 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
    }
   }else offSince=undefined
   const {next,remaining,angle,arrived}=state
+  const eta=arrivalEstimate(arrived?0:remaining,average||limit,startMinutes+(time-startTime)/60000)
+  for(const [key,value] of [['eta',eta.clock],['duration',eta.duration],['left',metres(arrived?0:remaining)]]){
+   const el=find('[data-'+key+']')
+   if(el.textContent!==value)el.textContent=value
+  }
   const toTurn=next?next.at-route.along:Infinity
   const wrong=Math.abs(angle)>2.15
   const near=next&&toTurn<55
@@ -232,21 +224,18 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   const street=next?.name&&!wrong&&!arrived?displayName(next.name):''
   const line=instruction+(street?' · '+street:'')
   const label=target.label+(route.offset>35?' · '+word('approach'):'')
-  const summary=arrived?label:metres(remaining)+' · '+label
   if(title.textContent!==line)title.textContent=line
-  if(caption.textContent!==summary)caption.textContent=summary
+  if(caption.textContent!==label)caption.textContent=label
   arrow.textContent=arrived?'✓':near&&!wrong?(next.angle>0?'↱':'↰'):'↑'
   arrow.style.transform=arrived||near&&!wrong?'':`rotate(${-angle}rad)`
  }
  return {
-  setVisible(show,car){
+  setVisible(show){
    visible=show
-   if(show)tune(presets[car.key.split('_')[0]]??'pop')
-   else sound.radio(null)
    reset()
   },
   escape(){
-   if(edit.hidden&&stations.hidden)return false
+   if(edit.hidden)return false
    close()
    return true
   },

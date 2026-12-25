@@ -7,7 +7,7 @@ import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=4'
 import {horseModel} from './horse-model.js?v=2'
 import {traveller} from './travellers.js?v=374'
-import {margin,cloudBand} from './drone.js?v=374'
+import {margin,cloudBand} from './drone.js?v=375'
 import {datum} from './flight-control.js?v=3'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
@@ -189,7 +189,7 @@ export function excursion(scene,garage){
    cam.near=air?.32:.14;cam.fov=driver?cabinFov:68;cam.updateProjectionMatrix()
    const az=yaw+gaze.yaw,external=smooth(zoom,0,.94)
    const offset=horse?(driver?.14:.29)-slope:vehicle?(driver?0:.14)-slope:air&&driver?0:.24*external
-   const elevation=clamp(offset+orbit*1.3-gaze.pitch,-1.42,1.55)
+   let elevation=clamp(offset+orbit*1.3-gaze.pitch,-1.42,1.55)
    const follow=vehicle?Math.max(7.6,vehicle.length*1.42+2.2):distance[id]
    const radius=driver?0:follow*zoom*max(1,1.13/cam.aspect)
    axis.set(sin(az)*cos(elevation),sin(elevation),cos(az)*cos(elevation))
@@ -204,6 +204,22 @@ export function excursion(scene,garage){
     const seat=vehicle.length*.36,left=vehicle.width*.24
     anchor.set(p.x-seat*sin(yaw)-left*cos(yaw),base+vehicle.eye+seat*sin(slope),p.z-seat*cos(yaw)+left*sin(yaw))
    }else if(vehicle)anchor.y=base+vehicle.height+.7
+   // Lift the boom above a rising shoulder before testing the line of sight.
+   // A single sample on a slope must not snap the camera onto the roof.
+   if(vehicle&&!driver&&radius>0){
+    const horizontal=radius*cos(elevation)
+    const count=Math.ceil(horizontal/.48)
+    let rise=-Infinity
+    for(let i=1;i<=count;i++){
+     const run=horizontal*i/count
+     const y=ground(anchor.x+run*sin(az),anchor.z+run*cos(az))
+     rise=max(rise,(y+.52-anchor.y)/run)
+    }
+    if(rise>Math.tan(elevation)){
+     elevation=clamp(Math.atan(rise),elevation,1.55)
+     axis.set(sin(az)*cos(elevation),sin(elevation),cos(az)*cos(elevation))
+    }
+   }
    let reach=radius
    for(let d=.22;d<=radius+.4;d+=air?1:.32){
     const r=min(d,radius),x=anchor.x+r*axis.x,z=anchor.z+r*axis.z

@@ -1,10 +1,8 @@
-import {t} from './language.js?v=6'
-import {altitude} from './flight-control.js?v=3'
 import * as T from './three.module.min.js'
 
 // NASA Earth Observatory, Blue Marble shaded relief and bathymetry, GIBS EPSG:4326.
 // Ray coordinates are east, up, south. Work in Earth radii to avoid far-plane clipping.
-export function horizon(scene,camera,refresh,height,imagery){
+export function horizon(scene,camera,refresh,imagery){
  const spin=new T.Quaternion(),view=new T.Quaternion(),matrix=new T.Matrix4()
  const uniforms={solar:{value:new T.Vector3()},wind:{value:0},globe:{value:new T.Matrix3()},...imagery,inv:{value:camera.projectionMatrixInverse},basis:{value:camera.matrixWorld},sunlight:{value:1}}
  // Seed once, so the sky and both cloud layers remain stable between frames.
@@ -199,24 +197,7 @@ export function horizon(scene,camera,refresh,height,imagery){
  })
  const layer=new T.Mesh(new T.PlaneGeometry(2,2),mat)
  layer.frustumCulled=false;layer.renderOrder=10000;layer.visible=false;scene.add(layer)
- const dial=document.getElementById('altitude'),readout=dial.querySelector('strong')
- const label=dial.querySelector('.reference'),unit=dial.querySelector('small')
- let agl=dial.getAttribute('aria-pressed')==='true'
- dial.onclick=()=>{
-  agl=!agl
-  dial.setAttribute('aria-pressed',String(agl))
-  label.textContent=t(agl?'Над землёй':'Над уровнем моря')
-  dial.setAttribute('aria-label',t(agl?'Показать высоту над уровнем моря':'Показать высоту над землёй'))
-  refresh()
- }
- let inFlight=false
- const secondary=dial.querySelector('.secondary')
- function update(night,active,returning,position=camera.position,ground=height,flying=false){
-  if(inFlight!==flying){
-   inFlight=flying
-   if(agl===flying)dial.click()
-   secondary.hidden=!flying
-  }
+ function update(night,active,returning,flying=false){
   const y=camera.position.y
   if(y<2000000)spin.identity()
   const fraction=T.MathUtils.smoothstep(y,2000000,8500000)*(1-T.MathUtils.smoothstep(returning,0,.24))
@@ -224,18 +205,7 @@ export function horizon(scene,camera,refresh,height,imagery){
   uniforms.globe.value.setFromMatrix4(matrix.makeRotationFromQuaternion(view))
   uniforms.sunlight.value=1-.86*night
   layer.visible=ready===2&&active&&!flying&&y>3100
-  if(dial.parentElement.classList.contains('guided')){
-   const values=altitude(position,ground),m=agl?values.agl:values.sea
-   const value=(m<100000?m:Math.round(m/1000)).toLocaleString('ru-RU')
-   const suffix=t(m<100000?'м':'км')
-   if(readout.textContent!==value)readout.textContent=value
-   if(unit.textContent!==suffix)unit.textContent=suffix
-   if(flying){
-    const other=agl?values.sea:values.agl
-    const detail=t(agl?'Над уровнем моря':'Над землёй')+' · '+other.toLocaleString('ru-RU')+' '+t('м')
-    if(secondary.textContent!==detail)secondary.textContent=detail
-   }
-  }
+
  }
  const turn=new T.Quaternion(),coastAxis=new T.Vector3()
  let rate=0,last=0

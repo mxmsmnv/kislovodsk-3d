@@ -1,3 +1,4 @@
+import {arrivalEstimate} from '../docs/drive-navigator.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {trafficRoutes} from '../docs/traffic.js'
@@ -31,3 +32,7 @@ const test=driveNetwork([main,crossing],[])
 assert.equal(test.plan({x:0,z:0,yaw:-Math.PI/2},{x:100,z:0}).length,100)
 assert.equal(test.plan({x:100,z:0,yaw:Math.PI/2},{x:0,z:0}),undefined)
 assert.equal(test.plan({x:0,z:0,yaw:-Math.PI/2},{x:50,z:100}),undefined)
+
+assert.deepEqual(arrivalEstimate(30000,60,23*60+45),{clock:'00:15',duration:'30 мин'})
+assert.equal(arrivalEstimate(0,0,780).clock,'13:00')
+assert.equal(arrivalEstimate(110000,60,780).duration,'1 ч 50 мин')

@@ -1,5 +1,7 @@
+import {instruments} from './instruments.js?v=1'
+import {diagnostic} from './diagnostic.js?v=1'
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=6'
+import {t,language,distance} from './language.js?v=7'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -468,16 +470,16 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
 import {garage} from './garage.js?v=383'
-import {excursion} from './excursion.js?v=396'
+import {excursion} from './excursion.js?v=397'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=351'
 import {walk,roadStart} from './walk.js?v=386'
 import {groundWalls,buildingParts} from './ground-walls.js?v=215'
 import {handlebars} from './handlebars.js?v=202'
-import {touchDrive} from './touch-drive.js?v=2'
+import {touchDrive} from './touch-drive.js?v=3'
 import {movement,keyboardNavigation} from './movement.js?v=353'
 import {enterFlight,top} from './flight-control.js?v=3'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=374'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=375'
 import {panels,sightList} from './panels.js?v=369'
 import {clearance,terrainSurface} from './clearance.js?v=484'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -494,7 +496,11 @@ function roadVertex(x,z){
 }
 function bridgeGround(x,z){
  if(airport&&inAirport(x,z))return height(x,z)
- if((z>6250&&highlands)||(inGum(x,z)&&gum))return roadAt(x,z)?.y??height(x,z)
+ if(inGum(x,z)&&gum){
+  const bed=(mara?.surface(x,z,true)??resorts?.surface(x,z,true)??gum.surface(x,z,true))??height(x,z)
+  return roadGrade(x,z,bed)
+ }
+ if(z>6250&&highlands)return roadAt(x,z)?.y??height(x,z)
  if(x< -6050&&z<1900){
   const hit=roadAt(x,z)
   if(hit?.access)return hit.y
@@ -528,7 +534,8 @@ function streetBlocked(x,z,heading=yaw){
  return streetBlocked.turnBlocked(x,z,heading)
 }
 // Sample the full vehicle along its heading, especially the ends of the articulated bus.
-streetBlocked.camera=(x,z)=>streetWalls?.(x,z)??false
+// Road shoulders limit the car, not its trailing camera.
+streetBlocked.camera=(x,z)=>!inGum(x,z)&&(streetWalls?.(x,z)??false)
 function driverPose(x,z,heading,vehicle){
  const pose=vehicleFootprint(x,z,heading,vehicle)
  pose.y=bridgeGround(x,z)
@@ -590,7 +597,7 @@ import {isZmkBuilding,paintZmk,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=486'
-import {horizon} from './horizon.js?v=373'
+import {horizon} from './horizon.js?v=374'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
@@ -651,30 +658,30 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=7'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {registerResortFeatures} from './resort-features.js?v=1'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=5'
-import {resortRoads,resortRivers} from './resort-roads.js?v=3'
-import {resortTrees} from './resort-data.js?v=3'
-import {maraTerrain,buildMara} from './mara-terrain.js?v=8'
-import {maraRoads,maraWater} from './mara.js?v=6'
-import {maraTrees} from './mara-data.js?v=2'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=6'
+import {resortRoads,resortRivers} from './resort-roads.js?v=4'
+import {resortTrees} from './resort-data.js?v=4'
+import {maraTerrain,buildMara} from './mara-terrain.js?v=9'
+import {maraRoads,maraWater} from './mara.js?v=7'
+import {maraTrees} from './mara-data.js?v=3'
 import {horseRide,horseTrails,drawTrail,horsePanel} from './horse.js?v=5'
 import {mountainHerds} from './herds.js?v=3'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
-import {gumTerrain,buildGum,village} from './gum.js?v=11'
+import {gumTerrain,buildGum,village} from './gum.js?v=12'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
-import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,startMountainDrive} from './jily.js?v=33'
+import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=34'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
 import {labStreams} from './labyrinth-data.js?v=1'
 import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=1'
-import {roadMesh} from './jilyTerrain.js?v=30'
+import {roadMesh} from './jilyTerrain.js?v=31'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=30'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=31'
 let elbrus,elbrusScene
 let kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
@@ -682,13 +689,14 @@ import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,ho
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
-import {citySound} from './sound.js?v=358'
-import {driveNavigator} from './drive-navigator.js?v=7'
+import {citySound} from './sound.js?v=359'
+import {carRadio} from './car-radio.js?v=1'
+import {driveNavigator} from './drive-navigator.js?v=8'
 import {miniMap} from './minimap.js?v=85'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza} from './plaza.js?v=114'
-let complex,roadRoutes=[],navigatorRoads=[],directions
+let complex,roadRoutes=[],navigatorRoads=[],directions,radio,debug,meters
 const displayName=name=>translatePlace(t(name),language)
 function showStreet(name){
  const label=name?displayName(name):''
@@ -2968,7 +2976,7 @@ function camera(){
  cam.updateMatrixWorld()
  airNav(cam,flying&&airport&&(airMode==='plane'||airMode==='drone')?cruise:null,yaw,airMode==='plane',approach)
  showFences(cam.position,on,obstacles.ground,viewRange)
- updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,cruise??tripView.position??cam.position,rider?bridgeGround:height,flying)
+ updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,flying)
  ringCliff.visible=hypot(X+2111,Z+4613)<dist+2600*viewRange
  if(searchLight.visible){
   searchLight.intensity=clamp(dist*dist*3.1,1500,44000)
@@ -3321,7 +3329,7 @@ async function setup(){
  updateBoulevardPair=boulevardPair(scene,height)
  const imagery=landscape(ground,near,mountains,refresh,touchDevice,northGround,westernGround,honeyDetailGround,maraScene?.land,resortScene?.land,pass?.land,alpine?.land,airportScene?.land)
  routes=parkRoutes(T,d,[ground,near],refresh,touchDevice,view=>fly(...view))
- updateEarth=horizon(scene,cam,refresh,height,imagery)
+ updateEarth=horizon(scene,cam,refresh,imagery)
  const regions=[airportScene,pass,alpine,maraScene,resortScene].filter(Boolean)
  cullLand=terrainTiles(scene,[ground,mountains,...regions.map(r=>r.land)],near,regions.map(r=>r.road))
 }
@@ -3331,7 +3339,7 @@ let running=!embedded,visible=true,frameId
 const fpsBadge=$('#fps')
 let sampleStart=0,frameCount=0,averageFPS=0
 function countFrame(t){
- if(fpsBadge.hidden)return
+ if(fpsBadge.hidden&&$('#diagnostic').hidden)return
  if(!sampleStart){sampleStart=t;return}
  frameCount++
  const elapsed=t-sampleStart
@@ -3389,7 +3397,7 @@ function frame(t){
  if(dirty){pins(on.lights?night:0);grow();camera()}
  else if(tripView.animating)camera()
  if(flying||modes?.ground){
-  showSpeed(approach?approach.speed*3.6:sampleSpeed(t,carTrip?{x:X,z:Z}:eagleActive?cruise:tripView.position??cam.position,rider?bridgeGround:height))
+  measuredKph=approach?approach.speed*3.6:sampleSpeed(t,carTrip?{x:X,z:Z}:eagleActive?cruise:tripView.position??cam.position,rider?bridgeGround:height)
   if(!radar){
    // Road 841 is the unnamed approach to the mountain route in the city data.
    const jilyRoute=[jilyRoad[0],jilyRoad[1],[...d.r[841][2],...jilyRoad[2].slice(2)]]
@@ -3405,14 +3413,19 @@ function frame(t){
    radar=miniMap($('#miniMap'),city,d,routes,honeyData.rivers,streams,elbrusScene?.userData.map)
   }
   const pos=cruise??tripView.position??cam.position
+  meters({mode:groundMode||airMode,speed:measuredKph,limit:pilot.kph,yaw,
+   position:groundMode?{x:X,z:Z,y:(rider?bridgeGround:obstacles.ground)(X,Z)}:pos,
+   ground:height,vertical:approach?.vertical??cruise?.vertical??0})
   if(carTrip){
    directions.update(t)
-   carControls.display(measuredKph,tripView.driver)
+   radio.update()
+   carControls.display(tripView.driver)
   }
   if(groundMode==='horse')horseStatus()
   const driver=groundMode==='horse'?{x:X,z:Z,trail:horse.route}:carTrip?{x:X,z:Z,show:showStreet,route:directions.route}:null
   radar(t,driver?.x??pos.x,driver?.z??pos.z,yaw,measuredKph,pos.y-(rider?bridgeGround:obstacles.ground)(pos.x,pos.z),driver)
  }
+ debug?.(t)
  if(sound?.due(t)){
   const pos=eagleActive?cruise:tripView.position??cam.position
   sound.update(t,groundMode||(flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
@@ -3718,26 +3731,15 @@ function movableMenu(){
  window.addEventListener('resize',fit)
  $('#resetSight').onclick=clearSight
 }
-const meter=$('#airspeed'),digits=meter.querySelector('strong')
-const speedText=k=>k>=MACH?'1 '+t('Мах'):distance(k,'км/ч')
+const speedText=k=>distance(k,'км/ч')
 const sampleSpeed=groundSpeed()
 let flying=false,eyeHeight=1.65,flightKph=100
 function resetSpeed(){
  sampleSpeed(0,null)
- showSpeed(0)
+ measuredKph=0
 }
 document.addEventListener('visibilitychange',resetSpeed)
 let measuredKph=0
-function showSpeed(value){
- measuredKph=value
- const k=clamp(Math.round(value),0,MACH)
- if(meter.dataset.speed===String(k)&&meter.dataset.limit===String(pilot.kph))return
- meter.dataset.speed=k
- meter.dataset.limit=pilot.kph
- digits.textContent=String(k)
- meter.querySelector('small').textContent=t('км/ч')
- meter.style.setProperty('--fill',100*min(1,k/pilot.kph)+'%')
-}
 const pilot={lean:1,kph:100,x:1,y:1,swap:false}
 function rotatesMap(e){
  return e.shiftKey||e.button===1||e.button===(pilot.swap?2:0)
@@ -3764,9 +3766,7 @@ function pilotSettings(){
    else if(flying&&airMode==='quad')quadKph=pilot.kph
    else flightKph=pilot.kph
   }
-  $('#speedLimit').textContent=speedText(pilot.kph)
   $('#throttle strong').textContent=pilot.kph
-  showSpeed(measuredKph)
   pilot.x=x.checked?-1:1;pilot.y=y.checked?-1:1
   $('#leanValue').textContent=power.value+'%'
   const degrees=n=>(pilot.lean*n).toLocaleString(language,{maximumFractionDigits:1})+'°'
@@ -3880,9 +3880,16 @@ function menu(){
   const label=pinLabel(i),translated=displayName(label)
   return {i,name:norm(displayName(name)),text:norm([translated,label,name,...aliases].join(' '))}
  })
+ meters=instruments($('#cameraPad'))
+ debug=diagnostic($('#debugToggle'),$('#diagnostic'),()=>{
+  const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
+  const position=flying&&cruise?cruise:{x:X,z:Z,y:groundMode?(rider?bridgeGround:obstacles.ground)(X,Z):height(X,Z)}
+  return {mode,position,yaw,pitch,speed:measuredKph,url:viewUrl(),fps:averageFPS}
+ })
+ radio=carRadio($('#carRadio'),sound,()=>cv.focus({preventScroll:true}))
  directions=driveNavigator({
-  panel:$('#driveNav'),displayName,sound,
-  view:()=>({x:X,z:Z,yaw,width:rider.width}),
+  panel:$('#driveNav'),displayName,clock:()=>time*60,
+  view:()=>({x:X,z:Z,yaw,width:rider.width,speed:measuredKph,limit:pilot.kph}),
   stop:()=>{
    carControls.stop()
    keyboard.stop()
@@ -4775,7 +4782,8 @@ function groundPanel(id){
  if(!ridingHorse&&!(id==='walk'&&horseLanding)){
   removeTrail?.();removeTrail=null;tripView.clearHorse()
  }
- directions.setVisible(carTrip,carPicker.car)
+ directions.setVisible(carTrip)
+ radio.setVisible(carTrip,carPicker.car)
  const mobileCar=carTrip&&(touchDevice||navigator.maxTouchPoints>0)
  carControls.show(mobileCar)
  if(!carTrip)showStreet('')
@@ -5036,7 +5044,7 @@ function playbackControls(){
   wake()
   if($('dialog[open]'))return
   if(e.key==='Escape'&&groundMode==='horse'){horseAction('dismount');return}
-  if(e.key==='Escape'&&directions.escape()){e.preventDefault();return}
+  if(e.key==='Escape'&&(radio.escape()||directions.escape())){e.preventDefault();return}
   if(e.key==='Escape'&&modes.ground){leaveGround();return}
   if(e.key==='Escape'&&(restoreViewport||document.body.classList.contains('theater')))toggleScreen()
   else if(e.key==='Escape'&&!e.target.closest('input,dialog'))clearSight()

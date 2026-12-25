@@ -1,5 +1,18 @@
 // Russian source text, followed by English, Simplified Chinese and Turkish.
 export const messages=new Map([
+ ["м/с",["m/s", "米/秒", "m/sn"]],
+ ["мин",["min", "分", "dk"]],
+ ["ч",["h", "小时", "sa"]],
+ ["Звук выключен",["Muted", "静音", "Sessiz"]],
+ ["Включить",["Play", "播放", "Oynat"]],
+ ["Пауза",["Pause", "暂停", "Duraklat"]],
+ ["Путевая скорость",["Ground speed", "地速", "Yer hızı"]],
+ ["Высота местности",["Terrain elevation", "地面海拔", "Arazi rakımı"]],
+ ["Высота дороги",["Road elevation", "道路海拔", "Yol rakımı"]],
+ ["Следующая станция",["Next station", "下一电台", "Sonraki istasyon"]],
+ ["Предыдущая станция",["Previous station", "上一电台", "Önceki istasyon"]],
+ ["Скопировать данные",["Copy details", "复制信息", "Bilgileri kopyala"]],
+ ["Отладочная информация",["Debug information", "调试信息", "Hata ayıklama bilgileri"]],
  ["По тропе",["Follow trail","沿路前行","Patikayı izle"]],
  ["Стоп",["Stop","停止","Dur"]],
  ["Верхом",["Horseback","骑马","At sürüşü"]],

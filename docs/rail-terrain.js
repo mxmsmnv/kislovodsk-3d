@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {roadMesh} from './jilyTerrain.js?v=30'
-import {village} from './gum.js?v=11'
+import {roadMesh} from './jilyTerrain.js?v=31'
+import {village} from './gum.js?v=12'
 import {railNorth,railSouth,railYard,railPlatforms,railBridges,railCrossings,railHouses} from './rail-data.js?v=4'
 import {terminalName,terminalPoint,terminalYaw,terminalPlatform,stationBuildings,platformHeight,railElevation} from './rail-corridor.js?v=4'
 

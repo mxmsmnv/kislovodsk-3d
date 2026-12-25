@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=486">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=487">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -203,6 +203,7 @@
  <label class="toggle">Поменять кнопки мыши местами<input id="swapMouse" type="checkbox" role="switch"></label>
  <label class="toggle">Инверсия по горизонтали<input id="reverseX" type="checkbox" role="switch"></label>
  <label class="toggle">Инверсия по вертикали<input id="reverseY" type="checkbox" role="switch"></label>
+ <label class="toggle">Отладочная информация<input id="debugToggle" type="checkbox" role="switch"></label>
 </section>
 <section id="graphics" hidden>
  <label for="quality">Текстуры дорог и рельефа</label>
@@ -290,8 +291,17 @@
  <div id="cameraPad" role="group" aria-label="Управление камерой">
   <div class="grip"></div>
   <button id="padFold" data-icon="fold" aria-expanded="true" aria-label="Свернуть управление картой"></button>
-  <div id="airspeed" class="instrument"><span>Скорость</span><strong>0</strong><small>км/ч</small><i aria-hidden="true"></i><span>До <b id="speedLimit"></b></span></div>
-  <button class="instrument" type="button" id="altitude" aria-pressed="true" aria-label="Показать высоту над уровнем моря"><span>Высота</span><strong>—</strong><small>м</small><span class="secondary" hidden></span><span class="reference">Над землёй</span></button>
+  <div id="airspeed" class="instrument">
+   <span class="speedTitle">Скорость</span>
+   <div class="gauge"><strong>0</strong><small>км/ч</small></div>
+   <span class="flightReadout" hidden></span>
+   <span class="limitLabel"><b id="speedLimit"></b></span>
+  </div>
+  <button class="instrument" type="button" id="altitude" aria-pressed="false" aria-label="Показать высоту над землёй">
+   <span class="reference">Над уровнем моря</span>
+   <span class="heightValue"><strong>—</strong> <small>м</small></span>
+   <span class="secondary"></span>
+  </button>
   <div id="miniNavigation">
    <canvas id="miniMap" width="320" height="320" role="img" aria-label="Мини-карта по курсу движения, С — север"></canvas>
    <div id="miniStreet" hidden></div>
@@ -333,7 +343,6 @@
  </div>
  <div class="touchGear">
   <button type="button" data-gear="D" aria-pressed="true">D</button><button type="button" data-gear="R" aria-pressed="false">R</button>
-  <output id="touchSpeed"><strong>0</strong> <small>км/ч</small></output>
  </div>
  <div class="pedals">
   <button type="button" data-pedal="brake"><span>Тормоз</span></button>
@@ -351,35 +360,40 @@
  <output></output>
  <button type="button" hidden></button>
 </section>
+<section id="diagnostic" hidden>
+ <button type="button" data-copy-debug aria-label="Скопировать данные">⧉</button>
+ <strong></strong><output></output>
+</section>
+<section id="carRadio" hidden>
+ <div class="radioDeck">
+  <button type="button" data-prev aria-label="Предыдущая станция">‹</button>
+  <button type="button" data-radio aria-expanded="false" aria-controls="stationList">
+   <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+   <span><small>Радио</small><strong data-now></strong></span>
+  </button>
+  <button type="button" data-power></button>
+  <button type="button" data-next aria-label="Следующая станция">›</button>
+ </div>
+ <div id="stationList" data-stations hidden>
+  <header><strong>Радио</strong><button type="button" data-close-radio aria-label="Закрыть">×</button></header>
+  <div data-channels></div>
+ </div>
+</section>
 <section id="driveNav" hidden>
- <div data-bar><button type="button" data-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 21 3 13 20l-2-7z" fill="currentColor"/></svg><span data-text="route"></span></button>
+ <div data-bar><button type="button" data-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 21 3 13 20l-2-7z" fill="currentColor"/></svg><span data-text="nav"></span></button>
  <div data-active hidden>
   <button type="button" data-change data-label="route">
    <span data-arrow aria-hidden="true">↑</span>
    <span><strong data-title></strong><small data-caption></small></span>
   </button>
+  <button type="button" data-fold-route data-label="hide" aria-expanded="true">⌃</button>
   <button type="button" data-end data-label="clear">×</button>
- </div>
- <button type="button" data-radio data-label="radio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 20 3M4 8h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/><circle cx="8" cy="14.5" r="3.3"/><path d="M15 12h4M15 16h4"/></svg><span data-now></span></button></div>
- <div data-stations hidden>
-  <header><strong data-text="radio"></strong><button type="button" data-label="close" data-close-radio>×</button></header>
-  <div data-channels>
-   <button type="button" data-channel="caucasus"></button>
-   <button type="button" data-channel="trance"></button>
-   <button type="button" data-channel="classic"></button>
-   <button type="button" data-channel="chanson"></button>
-   <button type="button" data-channel="pop"></button>
-   <button type="button" data-power></button>
+  <div data-times>
+   <span><small data-text="arrival"></small><strong data-eta></strong></span>
+   <span><small data-text="duration"></small><strong data-duration></strong></span>
+   <span><small data-text="leftDistance"></small><strong data-left></strong></span>
   </div>
-  <details><summary data-text="sites"></summary>
-  <a target="_blank" rel="noopener noreferrer" href="https://kavkazhit.com/">Кавказ Хит · 99,4 FM ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://priboyfm.ru/"><span data-text="priboy"></span> ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://radio.garden/">Radio Garden ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://www.di.fm/trance">DI.FM Trance ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://radio.orpheus.ru/player">Орфей ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://radioshanson.ru/info/online">Радио Шансон ↗</a>
-  <a target="_blank" rel="noopener noreferrer" href="https://europaplus.ru/live">Европа Плюс ↗</a>
-  </details>
+ </div>
  </div>
  <form hidden>
   <header><strong data-text="route"></strong><button type="button" data-label="close" data-close>×</button></header>
@@ -513,7 +527,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=486"></script></body></html>
+</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=487"></script></body></html>
 
 
 

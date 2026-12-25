@@ -1,6 +1,6 @@
-import {resortWater,resortLifts} from './resort-data.js?v=3'
+import {resortWater,resortLifts} from './resort-data.js?v=4'
 import {lifts} from './elbrus-sites.js?v=2'
-import {language} from './language.js?v=6'
+import {language} from './language.js?v=7'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 const notices={

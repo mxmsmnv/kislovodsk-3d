@@ -1,9 +1,9 @@
 import * as T from './three.module.min.js'
 import {relief} from './ranges.js?v=486'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=30'
-import {river,bridge} from './mara-terrain.js?v=8'
-import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortHouses,resortLifts} from './resort-data.js?v=3'
-import {village} from './gum.js?v=11'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=31'
+import {river,bridge} from './mara-terrain.js?v=9'
+import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortHouses,resortLifts} from './resort-data.js?v=4'
+import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math
 export function resortTerrain(bytes){
@@ -56,7 +56,7 @@ function highway(road,art,line,bridges,name,signs){
  const colors=[edge,edge,edge,white,white,asphalt,asphalt,white,white,edge,edge,edge]
  for(let i=0;i<line.length-1;i+=250){
   const p=line.slice(i,i+251)
-  for(const mesh of [roadMesh(p,strips,colors),roadMesh(p,[[-.065,.18],[.065,.18]],[white,white])]){
+  for(const mesh of [roadMesh(p,strips,colors,undefined,false,true),roadMesh(p,[[-.065,.18],[.065,.18]],[white,white],undefined,false,true)]){
    mesh.name=name
    road.add(mesh)
   }
@@ -201,7 +201,7 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  for(const [name,y,outline] of resortLakes)resortLake(road,name,y,outline)
  for(const [name,width,line] of resortStreets){
   const w=width/2
-  const mesh=roadMesh(line,[[-w-.55,-.33],[-w,.12],[w,.12],[w+.55,-.33]],['#999482','#59595a','#59595a','#999482'])
+  const mesh=roadMesh(line,[[-w-.55,-.33],[-w,.12],[w,.12],[w+.55,-.33]],['#999482','#59595a','#59595a','#999482'],undefined,false,true)
   mesh.name=name
   road.add(mesh)
  }

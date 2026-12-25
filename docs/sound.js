@@ -118,7 +118,14 @@ export function citySound($){
     stereo=ctx.createStereoPanner()
     gain.connect(filter).connect(stereo).connect(output)
    }else gain.connect(output)
-   v={src,gain,stereo,start:ctx.currentTime}
+   let analyser,levels
+   if(id==='radio'&&ctx.createAnalyser){
+    analyser=ctx.createAnalyser()
+    analyser.fftSize=256
+    levels=new Uint8Array(analyser.frequencyBinCount)
+    gain.connect(analyser)
+   }
+   v={src,gain,stereo,analyser,levels,start:ctx.currentTime}
    voices.set(id,v)
    src.onended=()=>{if(voices.get(id)===v)voices.delete(id);src.disconnect();gain.disconnect();stereo?.disconnect()}
    if(id==='radio')src.start(0,pausedAt%buffer.duration)
@@ -146,6 +153,12 @@ export function citySound($){
  return {
   visibility,
   get audible(){return level('master')>0},
+  radioLevels(){
+   const v=voices.get('radio')
+   if(!v?.analyser||!level('master')||!level('radio'))return
+   v.analyser.getByteFrequencyData(v.levels)
+   return [1,3,6,11,18].map(i=>.15+.85*v.levels[i]/255)
+  },
   radio(channel,status,paused=false){
    const file=channel?'radio-'+channel:null
    const playing=voices.get('radio')
