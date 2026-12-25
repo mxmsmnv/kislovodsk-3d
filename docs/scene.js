@@ -621,7 +621,7 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=5'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {airportDrive} from './airport-drive.js?v=10'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=12'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=13'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=3'
 import {resortRoads,resortRivers} from './resort-roads.js?v=3'
@@ -2870,7 +2870,8 @@ function camera(){
  mountains.visible=pitch<.54||dist>2700||cam.position.y>650||Z>6250
  if(airportScene){
   airportScene.land.visible=Z< -6000||cam.position.z< -6000||dist>2200||pitch<.54
-  airportScene.road.visible=airportScene.land.visible
+  // Skip the entire corridor when even its closest edge is behind the fog.
+  airportScene.road.visible=airportScene.land.visible&&airportScene.roadInView(cam,scene.fog.far)
  }
  if(pass){
   pass.land.visible=X< -8000||cam.position.x< -9400||dist>2000||pitch<.54

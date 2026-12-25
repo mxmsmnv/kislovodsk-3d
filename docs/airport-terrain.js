@@ -319,5 +319,17 @@ export function buildAirport(scene,art,terrain){
  monastery(art,terrain)
  petrol(art,terrain)
  roadside(art,terrain)
- return {land,road}
+ // All road and rail meshes use world coordinates. Cache the nearest
+ // possible point along any viewing direction for the whole corridor.
+ const bounds=new T.Box3().setFromObject(road)
+ const center=bounds.getCenter(new T.Vector3())
+ const half=bounds.getSize(new T.Vector3()).multiplyScalar(.5)
+ const direction=new T.Vector3()
+ function roadInView(camera,far){
+  camera.getWorldDirection(direction)
+  const depth=direction.dot(center)-direction.dot(camera.position)
+  const extent=Math.abs(direction.x)*half.x+Math.abs(direction.y)*half.y+Math.abs(direction.z)*half.z
+  return depth-extent<far
+ }
+ return {land,road,roadInView}
 }
