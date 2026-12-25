@@ -453,7 +453,8 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
   for(const [i,caption] of ['НВ','ДВ 1','ДВ 2','ТОПЛ'].entries()){
    const y=715+i*42
    text(caption,993,y,12,white)
-   rect(974,y+12,90,8,'#2c444d');rect(974,y+12,[82,51+speed*.1,50+speed*.1,61][i],8,mint)
+   const power=min(1,max(0,speed/limit))
+   rect(974,y+12,90,8,'#2c444d');rect(974,y+12,[82,51+power*39,50+power*40,61][i],8,mint)
    line(1056,y+10,1056,y+23,2,yellow)
   }
   return

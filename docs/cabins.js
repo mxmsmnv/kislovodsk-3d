@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=370'
+import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=371'
 
 // A dedicated near pass keeps the steering column, glass and controls independent
 // of the very long clipping range used by the terrain and the globe.

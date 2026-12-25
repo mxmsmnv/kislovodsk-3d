@@ -1,11 +1,11 @@
 import {vehicleSurface} from './walkTraffic.js?v=369'
 import * as T from './three.module.min.js'
-import {driverCabin} from './cabins.js?v=370'
+import {driverCabin} from './cabins.js?v=371'
 import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=377'
 import {yardAssets} from './yard-assets.js?v=3'
-import {pilotEye} from './su27.js?v=2'
-import {traveller} from './travellers.js?v=372'
+import {pilotEye} from './su27.js?v=3'
+import {traveller} from './travellers.js?v=373'
 import {margin,cloudBand} from './drone.js?v=368'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
@@ -168,7 +168,7 @@ export function excursion(scene,garage){
    const bank=quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
    body.position.set(p.x,base+(walk?.044*Math.abs(sin(phase)):0),p.z)
    body.rotation.set(walk?0:(quad?0:slope)-orbit*1.3-(air?attitude.nose:0),yaw,bank,'YXZ')
-   model.animate(dt,turn,phase,slope,travel)
+   model.animate(dt,turn,phase,slope,travel,speed)
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()
    cam.near=air?.32:.14;cam.fov=driver?cabinFov:68;cam.updateProjectionMatrix()

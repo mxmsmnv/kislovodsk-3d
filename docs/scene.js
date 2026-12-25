@@ -467,8 +467,8 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
-import {garage} from './garage.js?v=371'
-import {excursion} from './excursion.js?v=385'
+import {garage} from './garage.js?v=380'
+import {excursion} from './excursion.js?v=386'
 let tripView,carPicker
 import {goldenEagle} from './eagle.js?v=350'
 import {walk,roadStart} from './walk.js?v=383'
@@ -620,7 +620,7 @@ import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
 import {buildKhasaut} from './khasaut.js?v=5'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
-import {airportDrive} from './airport-drive.js?v=9'
+import {airportDrive} from './airport-drive.js?v=10'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=12'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=3'
@@ -3581,8 +3581,8 @@ function showSpeed(value){
  if(meter.dataset.speed===String(k)&&meter.dataset.limit===String(pilot.kph))return
  meter.dataset.speed=k
  meter.dataset.limit=pilot.kph
- digits.textContent=k>=MACH?'1':String(k)
- meter.querySelector('small').textContent=t(k>=MACH?'Мах':'км/ч')
+ digits.textContent=String(k)
+ meter.querySelector('small').textContent=t('км/ч')
  meter.style.setProperty('--fill',100*min(1,k/pilot.kph)+'%')
 }
 const pilot={lean:1,kph:100,x:1,y:1,swap:false}
