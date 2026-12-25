@@ -13,20 +13,23 @@ const regions=[
  '71','62','57','68','76','33','40','52','152','16','716'
 ]
 // Preserve the original 120 ordinary and eight Chiron registrations.
-const ikarusTile=128
+const ikarusTile=128,nivaTile=129
 const ordinaryTiles=ikarusTile-chironTiles
 export function plateTile(model,rank=0){
  if(model==='Ikarus-280')return ikarusTile
+ if(model==='niva'||model==='Niva-Sport')return nivaTile
  const seed=Math.max(0,Math.min(1-Number.EPSILON,rank))
  return model?.startsWith('Bugatti_CHIRON_')?ordinaryTiles+Math.floor(seed*chironTiles):Math.floor(seed*ordinaryTiles)
 }
 export function plateRegion(tile){
  if(tile===ikarusTile)return '97'
+ if(tile===nivaTile)return '09'
  return tile>=ordinaryTiles?(tile%2?'777':'95'):regions[(tile*17)%regions.length]
 }
 
 export function plateText(tile){
  if(tile===ikarusTile)return 'А001МР'
+ if(tile===nivaTile)return 'Т818АУ'
  const number=String(1+(tile*313+437)%999).padStart(3,'0')
  return letters[tile%12]+number+letters[(tile*7+3)%12]+letters[(tile*11+5)%12]
 }
@@ -46,7 +49,7 @@ function plateAtlas(){
   ctx.fill(path,'evenodd')
   ctx.restore()
  }
- for(let i=0;i<=ikarusTile;i++){
+ for(let i=0;i<=nivaTile;i++){
   const text=plateText(i)
   const region=plateRegion(i),three=region.length===3
   const main=three?[53,113,167,220,279,334]:[58,121,176,230,294,350]
