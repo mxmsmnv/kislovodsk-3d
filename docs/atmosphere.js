@@ -114,11 +114,11 @@ export function atmosphere(scene){
 }
 
 // Change the materials in place. Preserve road markings and the existing colour switch.
-export function seasonMaterials(scene,ground,near,hills,complex,carGroup,west,detail,westPass,resorts){
+export function seasonMaterials(scene,ground,near,hills,complex,carGroup,west,detail,westPass,resorts,access,airport){
  const snow={value:0},spring={value:0},fall={value:0},lighting={value:0},natural={value:1},visited=new Set()
  scene.traverse(m=>{
   if(!m.isMesh||!m.material.isMeshLambertMaterial||m.parent===carGroup||visited.has(m.material))return
-  const mat=m.material,terrain=m===ground||m===near||m===west||m===detail||m===westPass||m===resorts,far=m===hills,plaza=m.parent===complex.house
+  const mat=m.material,terrain=m===ground||m===near||m===west||m===detail||m===westPass||m===resorts||m===access||m===airport,far=m===hills,plaza=m.parent===complex.house
   visited.add(mat)
   const before=mat.onBeforeCompile,prior=mat.customProgramCacheKey()
   mat.customProgramCacheKey=()=>prior+'season'+[terrain,far,plaza].join(',')
@@ -167,9 +167,17 @@ export function seasonMaterials(scene,ground,near,hills,complex,carGroup,west,de
      vec3 tone=diffuseColor.rgb;
      float up=inverseTransformDirection(normal,viewMatrix).y;
      float foliage=step(tone.r*1.12,tone.g)*step(tone.b*1.21,tone.g);
-     float mask=${terrain?'smoothstep(.335,.53,tone.g)+foliage*.9':far?'0.79': 'max(smoothstep(.32,.85,up),foliage*clamp(.42+up,.0,1.))'};
+     // Keep snow continuous across forests and dark roof texels while
+     // preserving river strokes and more rock on steep slopes.
+     ${terrain||far?`
+     float water=smoothstep(.025,.12,tone.b-tone.r)*smoothstep(.012,.075,tone.g-tone.r);
+     float mask=mix(.77,.95,smoothstep(.22,.86,up))*(1.-water*.96);
+     vec3 frost=vec3(.82,.89,.96)*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)/max(tone,vec3(.00001));
+     `:`
+     float mask=max(smoothstep(.32,.85,up),foliage*clamp(.42+up,.0,1.));
      vec3 frost=vec3(.81,.9,1.)*reflectedLight.indirectDiffuse/max(tone,vec3(.03));
      frost+=vec3(.93,.95,1.)*reflectedLight.directDiffuse/max(tone,vec3(.03));
+     `}
      outgoingLight=mix(outgoingLight,frost,snow*clamp(mask,0.,.925));
     }
     ${plaza?`

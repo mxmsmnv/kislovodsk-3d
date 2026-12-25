@@ -52,7 +52,10 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
    gl_FragColor.rgb=mix(localSurface,mix(surface,tint,mist),farBlend);`).replace('#include <fog_fragment>',`
    vec3 distantSurface=gl_FragColor.rgb;
    #include <fog_fragment>
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,distantSurface,farBlend);`)
+   // Fade back to the common fog at the survey horizon so adjacent relief
+   // meshes do not show their outlines against the sky.
+   float skyline=1.-smoothstep(fogFar*.54,fogFar,depth);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,distantSurface,farBlend*skyline);`)
  }
  const m=new T.Mesh(geom,mat);scene.add(m)
  return m

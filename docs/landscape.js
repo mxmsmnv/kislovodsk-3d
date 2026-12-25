@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 
 // Copernicus Sentinel-2 L2A, S2A_38TLP_20250823_0_L2A. Grid spans 32 by 40 km.
 // Fine-scale albedo from Poly Haven, aerial_grass_rock and rocky_terrain_02.
-export function landscape(ground,near,hills,refresh,compact=false,westPass=null,resorts=null){
+export function landscape(ground,near,hills,refresh,compact=false,...surveys){
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
  function load(name,repeat){
@@ -31,11 +31,11 @@ export function landscape(ground,near,hills,refresh,compact=false,westPass=null,
  }
  const shared={regionReady,regionMap:load('kislovodsk-august',false)}
  const fine={detailReady,turfMap:load('aerial_grass_rock',true),stoneMap:load('rocky_terrain_02',true)}
- for(const obj of [ground,near,hills,westPass,resorts]){
+ for(const obj of [ground,near,hills,...surveys]){
   if(!obj)continue
   const mat=obj.material,before=mat.onBeforeCompile
   const key=mat.customProgramCacheKey()
-  mat.customProgramCacheKey=()=>key+'landscape111'
+  mat.customProgramCacheKey=()=>key+'landscape113'
   mat.onBeforeCompile=(s,renderer)=>{
    before.call(mat,s,renderer)
    Object.assign(s.uniforms,shared,fine)
@@ -63,6 +63,8 @@ export function landscape(ground,near,hills,refresh,compact=false,westPass=null,
      float weight=max(outer*high,high*.72);
      weight=max(weight,green*.36*smoothstep(100.,900.,rangeM));
      weight=mix(weight,.96,belt);
+     // Match the satellite layer across the city and western survey edges.
+     weight=max(weight,smoothstep(500.,1500.,rangeM)*smoothstep(6500.,7900.,offset.x));
      // Preserve the narrow river and trail strokes at the edge of the survey.
      float gorge=step(420.,groundPos.z)*step(groundPos.x,-1080.);
      float bank=step(.004,diffuseColor.b-diffuseColor.r)*step(.01,diffuseColor.g-diffuseColor.r);

@@ -28,18 +28,19 @@ function canvas(w,h){
 }
 function weather(scene){
  const [c,map]=canvas(128,128),gradient=c.createRadialGradient(64,64,0,64,64,64)
- gradient.addColorStop(0,'#ffffffef');gradient.addColorStop(.58,'#ecf3ff98');gradient.addColorStop(1,'#ffffff00')
+ gradient.addColorStop(0,'#ffffffb8');gradient.addColorStop(.48,'#ecf3ff75');gradient.addColorStop(1,'#ffffff00')
  c.fillStyle=gradient;c.fillRect(0,0,128,128)
+ const white=new T.Color(0xffffff)
  const bank=new T.Group(),material=new T.SpriteMaterial({map,depthWrite:false,opacity:.75})
  for(const [x,y,z] of clouds)for(let i=0;i<9;i++){
   const p=new T.Sprite(material)
-  p.position.set(x+sin(i*4)*248,y+sin(i*7)*49,z+cos(i*4)*215)
-  p.scale.set(800,280+120*cos(i),1);bank.add(p)
+  p.position.set(x+sin(i*4)*320,y+sin(i*7)*62,z+cos(i*4)*310)
+  p.scale.set(680+240*cos(i),150+80*cos(i*1.4),1);bank.add(p)
  }
  const veil=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshBasicMaterial({side:T.BackSide,transparent:true,depthWrite:false,fog:false}))
  veil.renderOrder=9000
  bank.add(veil);scene.add(bank)
- return {bank,veil}
+ return {bank,veil,material,white}
 }
 
 // Draw the canopy in vehicle coordinates so marks stay on the glass during a head turn.
@@ -231,6 +232,10 @@ export function excursion(scene,garage){
    const wet=air?mist(p.x,p.y,p.z,cloudBand(id==='plane',kph)):0
    if(air){
     sky??=weather(scene);sky.bank.visible=true
+    const light=scene.fog?.color??sky.white
+    const daylight=smooth(.035,.36,light.g)
+    sky.material.color.copy(light).lerp(sky.white,daylight*.85+.16)
+    sky.material.opacity=(.22+.47*daylight)*(1-.65*smooth(540,1950,p.y))
     sky.veil.position.copy(cam.position);sky.veil.material.opacity=wet;sky.veil.visible=wet>0
    }
    if(!quad&&(air||car)&&inside>0){
