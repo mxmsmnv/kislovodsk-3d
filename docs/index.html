@@ -118,27 +118,11 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=398">
-<link rel="stylesheet" href="loader/loader.css?v=1">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=485">
+<link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
-<noscript>
- <style>
-  body {overflow:auto; color:#234a3e; background:#f8f6f1}
-  body > :not(noscript) {display:none!important}
-  .mapOverview {max-width:780px; margin:5vh auto; padding:0 20px; line-height:1.6}
-  .mapOverview img {display:block; width:100%; height:auto; border-radius:12px}
-  .mapOverview a {color:#234a3e; text-decoration:underline}
- </style>
- <article class="mapOverview">
-  <h1>Кисловодск 3D — карта города и Курортного парка</h1>
-  <img src="og-kislovodsk.jpg?v=2" alt="Карта Кисловодска. Эльбрус и вид на Курортный бульвар с музыкальным фонтаном в 3D" width="1200" height="630">
-  <p>На карте Кисловодска можно найти санатории, гостиницы, улицы и достопримечательности. Пройдите от Нарзанной галереи до Колоннады или посмотрите на Курортный бульвар с высоты.</p>
-  <p>В разделе «Слои и терренкуры» доступны пять терренкуров и туристическая тропа национального парка «Кисловодский». Выберите маршрут, чтобы увидеть его на карте и узнать длину.</p>
-  <p>Чтобы открыть интерактивную карту, включите JavaScript в браузере.</p>
-  <a href="survey.html">Журнал сверки улиц и достопримечательностей</a>
- </article>
-</noscript>
+
 <canvas tabindex="0" aria-label="Карта Кисловодска. Самолёт летит вперёд автоматически, A и D меняют курс. На квадрокоптере и вертолёте стрелки или WASD задают движение, R и F или Page Up и Page Down меняют высоту, Q и E меняют курс."></canvas>
 <main id="cityLoad">
   <div class="landscape" aria-hidden="true"></div>
@@ -155,6 +139,29 @@
    </div>
   </div>
   <div id="status" role="alert" hidden></div>
+ <section class="keyGuide" aria-labelledby="keyTitle">
+  <div class="keyHead"><strong id="keyTitle">Управление</strong><span>Кисловодск 3D</span></div>
+  <div class="keyRows">
+   <div>
+    <kbd>Q<small>Курс ↶</small></kbd>
+    <kbd>W<small>Вперёд</small></kbd>
+    <kbd>E<small>Курс ↷</small></kbd>
+    <kbd>R<small>Вверх</small></kbd>
+    <kbd class="shotKey">T<small>Снимок</small></kbd>
+   </div>
+   <div>
+    <kbd>A<small>Влево</small></kbd>
+    <kbd>S<small>Назад</small></kbd>
+    <kbd>D<small>Вправо</small></kbd>
+    <kbd>F<small>Вниз</small></kbd>
+   </div>
+   <div>
+    <kbd>Z<small>Медленнее</small></kbd>
+    <kbd>X<small>Быстрее</small></kbd>
+    <kbd>C<small>Действие</small></kbd>
+   </div>
+  </div>
+ </section>
 </main>
 <div id="ripple" aria-hidden="true"></div><div id="tags"></div><aside class="hide">
 <header><h1>Кисловодск 3D</h1><button id="resetSight" hidden title="Снять выбор достопримечательности" aria-label="Снять выбор достопримечательности">Сбросить</button><button id="fold" aria-label="Свернуть или развернуть меню" aria-expanded="false" aria-controls="foldArea" data-icon="fold"></button></header>
@@ -176,8 +183,8 @@
  <button data-season="winter" data-icon="snowy-line">Зима</button>
 </div></div>
 <section id="traffic" hidden>
-<label class="density" for="flow">Плотность трафика <b id="amount">500%</b></label>
-<input id="flow" aria-label="Плотность трафика" type="range" min="0" max="500" value="500" step="5"><div class="scale" aria-hidden="true"><span>0</span><span>100%</span><span>500%</span></div>
+<label class="density" for="flow">Плотность трафика <b id="amount">100%</b></label>
+<input id="flow" aria-label="Плотность трафика" type="range" min="0" max="500" value="100" step="5"><div class="scale" aria-hidden="true"><span>0</span><span>100%</span><span>500%</span></div>
 </section>
 <label class="toggle"><i></i>Пешеходы<input id="pedestrianToggle" type="checkbox" role="switch" checked></label>
 <section id="sound" hidden aria-label="Звук">
@@ -200,6 +207,7 @@
 <section id="graphics" hidden>
  <label for="quality">Текстуры дорог и рельефа</label>
  <select id="quality"><option value="low">Низкое качество</option><option value="medium">Среднее качество</option><option value="high" selected>Высокое качество</option></select>
+ <label class="toggle">Экономить ресурсы в движении<input type="checkbox" role="switch" id="adaptiveTrip" checked></label>
  <label for="viewRange">Дальность обзора <output id="viewValue">100%</output></label>
  <input id="viewRange" type="range" min="25" max="100" step="5" value="100">
 </section>
@@ -230,7 +238,7 @@
   <div class="grip" title="Перетащить панель"></div>
 <button id="wide" aria-label="Развернуть меню"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h8M4 19h16m-4-10 3 3-3 3"/></svg></button>
   <button id="share" data-icon="share" aria-label="Поделиться картой"></button>
-  <button id="north" aria-label="Север вверх · вид сверху" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5 15 12 12 19 9 12Z"/><path fill="currentColor" d="M12 5 15 12H9Z"/></svg></button>
+  <button id="north" aria-label="На север"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5 15 12 12 19 9 12Z"/><path fill="currentColor" d="M12 5 15 12H9Z"/></svg></button>
   <button id="home" aria-label="Вернуться к Плаза СПА"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
  <path d="M9.5 7.8h3.8a3.6 3.6 0 0 1 0 7.2h-1.5l-2.3 3V7.8Z"/>
  <circle cx="12" cy="2" r="1.35"/><circle cx="12" cy="2" r="1.35" transform="rotate(30 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(60 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(90 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(120 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(150 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(180 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(210 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(240 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(270 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(300 12 12)"/><circle cx="12" cy="2" r="1.35" transform="rotate(330 12 12)"/></svg></button>
@@ -239,14 +247,28 @@
    <path d="M9 12a4 4 0 0 1 4-4h3c3 0 6 4 6 6 0 1.4-1.6 2-4 2h-5a4 4 0 0 1-4-4Zm7-4v5h5"/>
   </svg></button>
   <button id="mode" aria-label="Изменить вид"></button>
-<button id="sights" data-icon="search-line" aria-expanded="false" aria-controls="foldArea" aria-label="Поиск мест и улиц"></button>
-  <button id="tagsMenu" data-icon="pin" data-pref="tags" aria-controls="preferences" aria-expanded="false" aria-label="Слои и терренкуры"></button>
+<button id="sights" aria-expanded="false" aria-label="Достопримечательности"><!-- @license lucide-static v1.94.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-star"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" />
+</svg>
+</button>
+  <button id="tagsMenu" data-icon="pin" data-pref="tags" aria-controls="preferences" aria-expanded="false" aria-label="Метки"></button>
   <button id="timeMenu" data-icon="clock" data-pref="time" aria-controls="preferences" aria-expanded="false" aria-label="Время"></button>
   <button id="cityMenu" data-icon="buildings" data-pref="city" aria-controls="preferences" aria-expanded="false" aria-label="Город"></button>
-
   <button id="gyro" hidden aria-label="Гироскоп" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.94-15.42M13.5 2.1a10 10 0 0 0-9.84 15.42"/></svg></button>
 
-<button id="photo" aria-label="Сделать снимок"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="photo" aria-label="Сделать снимок" aria-keyshortcuts="T" title="Сделать снимок (T)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <button id="demo" aria-label="Демонстрация" aria-pressed="false"><!-- @license lucide-static v0.468.0 - ISC -->
 <svg aria-hidden="true"
   class="lucide lucide-circle-play"
@@ -405,7 +427,7 @@
  <button data-trip="drone">Вертолёт Ка-62 <small>до 300 км/ч</small></button>
  <button data-trip="plane">Самолёт Су-27 <small>до 1 235 км/ч</small></button>
  <button data-trip="map">Вернуться к карте</button>
- <p>Орёл взлетает с памятника № 106 по W, ↑ или R. R — набор высоты, Page Down — снижение. Удерживайте F для пике, отпустите для выхода. Колесо меняет масштаб. В машине, самолёте и вертолёте нажмите V или «Кабина», чтобы сменить вид. В остальных режимах прокрутите вперёд для вида от первого лица. Зажмите кнопку мыши для обзора.</p>
+ <p>Орёл взлетает с памятника № 106 по W, ↑ или R. W / ↑ / R — набор высоты, S / ↓ / Page Down — снижение. Удерживайте F для пике, отпустите для выхода. Колесо меняет дистанцию во всех режимах. Прокрутите вперёд для вида от первого лица. Зажмите кнопку мыши для обзора.</p>
  <p>Пешком A и D — шаг в сторону, на велосипеде, мотоцикле и автомобиле — поворот руля. W — вперёд, S — назад или торможение.</p>
  <p>Z и X меняют скорость, самолёт летит вперёд автоматически. Поворот на самолёте — A и D, на квадрокоптере и вертолёте — Q и E.</p>
  </div>
@@ -442,11 +464,12 @@
  <div class="helpHead"><h2 id="helpTitle">О карте</h2><button id="close" data-icon="x" aria-label="Закрыть"></button></div>
  <div class="helpBody">
  <p>На карте Кисловодска можно найти санатории, гостиницы, улицы и достопримечательности. Пройдите от Нарзанной галереи до Колоннады или посмотрите на Курортный бульвар с высоты.</p>
- <p>В разделе «Слои и терренкуры» доступны пять терренкуров и туристическая тропа национального парка «Кисловодский». Выберите маршрут, чтобы увидеть его на карте и узнать длину.</p>
+ <p>В разделе «Метки» доступны пять терренкуров и туристическая тропа национального парка «Кисловодский». Выберите маршрут, чтобы увидеть его на карте и узнать длину.</p>
  <p><a id="surveyLink" target="_blank" rel="noopener" href="survey.html">Журнал сверки улиц</a></p>
  <p>Пешком нажмите R для бега и пробел для прыжка. Запрыгните на крышу движущегося автомобиля для поездки по его маршруту.</p>
   <details open>
    <summary>Управление мышью и жестами</summary>
+   <p><strong>Снимок карты.</strong> Нажмите T (русская Е) или кнопку с фотоаппаратом, чтобы сохранить кадр в JPG.</p>
    <p><strong>Мышь.</strong> <span id="mouseHelp">Левой кнопкой поворачивайте и наклоняйте карту. Правой перемещайте её.</span> Колесо меняет масштаб. Дважды щёлкните по зданию или улице, чтобы подлететь к выбранному месту. Двойной щелчок по машине копирует ID модели.</p>
    <p><strong>Сенсорный экран.</strong> Проведите одним пальцем, чтобы переместить карту. Поверните два пальца, чтобы развернуть карту. Разведите их для приближения или сведите для отдаления.</p>
    <p><strong>На iPad</strong> можно включить гироскоп на боковой панели. Разрешите доступ к датчику и наклоняйте планшет. Повторное нажатие отключит гироскоп.</p>
@@ -469,7 +492,7 @@
    <summary>Поиск, метки и настройки</summary>
    <p>Нажмите на лупу слева, чтобы открыть поиск и список достопримечательностей. Перетащите панель за заголовок.</p>
    <p><strong>Достопримечательности.</strong> Введите название, улицу или номер из списка. Выберите место для перелёта. Очистите поиск, чтобы вернуться к списку. Прокручивайте список колесом мыши или листайте стрелками внизу. Кнопка «Сбросить» снимает выделение.</p>
-   <p><strong>Слои и терренкуры.</strong> Нажмите значок метки под лупой слева и включите нужные категории. Выберите один или несколько терренкуров. Цвета на дорожках совпадают с отметками у переключателей. Нажмите на метку для перехода к месту, на здание — чтобы увидеть название.</p>
+   <p><strong>Метки.</strong> Нажмите значок метки под лупой слева и включите нужные категории. Выберите один или несколько терренкуров. Цвета на дорожках совпадают с отметками у переключателей. Нажмите на метку для перехода к месту, на здание — чтобы увидеть название.</p>
    <p><strong>Левая панель.</strong> В разделе «Время» выберите время суток, сезон и плотность движения. При 0% машины исчезнут. В разделе «Город» можно менять цвета, видимость слоёв, качество текстур и дальность обзора. В полёте справа внизу показана частота кадров (FPS). Сравнивайте её во время движения.</p><p><strong>Управление.</strong> В настройках выберите язык, поменяйте кнопки мыши местами, измените скорость полёта и силу наклона камеры. При 0% наклон отключается. Когда Земля целиком в кадре, её можно вращать левой кнопкой мыши. При снижении камера вернётся к Кисловодску. Инверсия меняет направление поворота и наклона по каждой оси отдельно.</p>
   </details>
   <details>

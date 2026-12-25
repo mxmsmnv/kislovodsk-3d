@@ -72,7 +72,7 @@ for(const kind of species){
 }
 for(const mobile of [false,true]){
  const factory=(g,m,n)=>{const a=new T.InstancedMesh(g,m,n);a.count=0;return a}
- const {meshes,draw}=canopyBatches(factory,mobile)
+ const {meshes,draw}=canopyBatches(factory,mobile,()=>new T.MeshLambertMaterial())
  let clearance=0
  const obstacles={crown:(x,z,r,h)=>{assert.ok(r>0&&h>0);clearance++}}
  const add=(mesh,x,y,z,w,h,d,tint)=>{
@@ -81,7 +81,7 @@ for(const mobile of [false,true]){
   mesh.count++
  }
  for(const [i,k] of species.entries()){
-  for(const range of [5,180,580,1100])draw(add,obstacles,1,2,3,k,i,12,range**2,true)
+  for(const range of [5,80,580,1100])draw(add,obstacles,1,2,3,k,i,12,range**2,true)
  }
  assert.equal(clearance,species.length*4)
  assert.ok(meshes.every(m=>m.count>0))
