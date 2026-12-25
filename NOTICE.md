@@ -29,8 +29,6 @@
 | pedestrian-voice/ | Восемь оригинальных реплик на русском, сгенерированных в Sound для двух вымышленных голосов. В карту включены только готовые записи и границы реплик. |
 | boulevard-voice/ | Синтезированные реплики для двух вымышленных персонажей у Курортного бульвара. Исходные голосовые образцы в поставку не входят. |
 | three.core.min.js, three.module.min.js | Three.js, [MIT](docs/three-license.txt). |
-| loader/elbrus.webp, loader/title-*.webp | Иллюстрация Эльбруса создана с помощью ImageGen. Надписи подготовлены по мотивам [афиши «Кавказской пленницы» в архиве «Мосфильма»](https://www.mosfilm.ru/cinema/films/kavkazskaya-plennitsa-ili-novye-priklyucheniya-shurika/). Палитра по [сайту «Плаза СПА»](https://kislovodsk.plaza.spa/). |
-| pattaya-*.woff2 | [Pattaya](https://github.com/google/fonts/tree/main/ofl/pattaya), подмножества [Fontsource](https://fontsource.org/fonts/pattaya), [SIL OFL 1.1](docs/pattaya-OFL.txt). |
 | plaza-wordmark.svg | Знак и словесный логотип с [сайта санатория «Плаза СПА»](https://kislovodsk.plaza.spa/), без подписи города. Права на логотип принадлежат правообладателю. |
 | Значки в приложении | [Remix Icon 4.9.1](docs/survey-ui/LICENSE-RemixIcon.txt), [Lucide](docs/lucide-license.txt), [Lucide Lab](docs/lab-license.txt). Значок возврата к санаторию стилизован по [эмблеме «Плаза СПА»](https://plaza.spa/kislovodsk/). |
 
@@ -170,7 +168,7 @@
 
 ### Фасады и территории санаториев
 
-Планы, фотографии и панорамы для отдельных объектов указаны в [журнале проверки](https://kislovodsk.net/survey.html#reviewed-objects). Для «Кругозора» использован [план территории](https://www.krugozor.su/3d_plan.html), для памятника медикам — [фотография скульптуры](https://fotokto.ru/photo/view/8314958.html). Модели и покрытия нарисованы вручную. Расстановка дворовых деталей, размеры и отделка закрытых от обзора сторон приблизительные.
+Планы, фотографии и панорамы для отдельных объектов указаны в [журнале проверки](https://openkislovodsk.github.io/kislovodsk-3d/survey.html#reviewed-objects). Для «Кругозора» использован [план территории](https://www.krugozor.su/3d_plan.html), для памятника медикам — [фотография скульптуры](https://fotokto.ru/photo/view/8314958.html). Модели и покрытия нарисованы вручную. Расстановка дворовых деталей, размеры и отделка закрытых от обзора сторон приблизительные.
 
 Для [дополнительных зданий и адресов](docs/atlasBuildings.js) и продолжения улицы Гастелло использованы данные © [участников OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL 1.0, выгрузка Geofabrik от 23 декабря 2026 года. Высота рассчитана по этажности. При уточнении терренкуров сверены схемы парка [№ 2](https://kispark.ru/routes/terrenkur-2/) и [№ 2Б](https://kispark.ru/routes/terrenkur-2b/) с маршрутами OpenStreetMap [7185230](https://www.openstreetmap.org/relation/7185230) и [7185231](https://www.openstreetmap.org/relation/7185231).
 
@@ -314,3 +312,47 @@
 Пять инструментальных каналов в `docs/audio/radio-*.mp3` и шум рации `squelch.mp3` созданы для карты в OpenAI Sound. Каждый канал содержит одну минутную композицию с плавным переходом к началу. Ссылки на сайты радиостанций открываются в отдельных вкладках. Вымышленные переговоры в кабинах Ка-62 и Су-27 озвучиваются локальным синтезатором речи устройства при наличии голоса на выбранном языке.
 
 Дополнительные ориентиры для рисунков приборных панелей — [ВАЗ-2121](https://www.zr.ru/content/articles/960272-vaz-2121-niva-istoriya-i-foto/), [ВАЗ-2101](https://moje.auto.cz/koprfilmtatra/zigo.html), [ГАЗ-3110](https://www.drom.ru/catalog/gaz/3110_volga/g_1997_3706/), [ГАЗель NEXT](https://gazchile.cl/gazelle-next/), [BMW X5](https://www.press.bmwgroup.com/global/article/attachment/T0281455EN/416377#page=5), [Dodge Challenger](https://www.mideast.dodge.com/content/dam/regional/emea/dodge/en_me/2019-1/challenger/brochure/challenger_no_tags_2019.pdf#page=6), [Huracán EVO](https://www.lamborghini.com/history/huracan-evo).
+
+## Растительность и освещение 2.0.6
+
+Силуэты семи видов деревьев и текстура шума для облаков и гор создаются программно в браузере. Рельеф использует прежние данные высот. Дополнительный рисунок на склонах художественный. Ориентиром для полёта и утреннего света служил [проект Alhambra Давида Ласаро](https://alhambra.lazaroes.com/en/). Его код, модели и изображения в карту не включены.
+
+## Вклад в версию 2.1.0
+
+Региональная карта, навигация, сезонные виды и другие дополнения взяты из [форка Максима (mxmsmnv)](https://github.com/mxmsmnv/kislovodsk-3d/tree/22326573002b32339111087ed2e7bc030230db05). Код распространяется по MIT. Для данных и ресурсов действуют отдельные условия, указанные выше. Оценки этажности GlobalBuildingAtlas предназначены для некоммерческого использования.
+
+### Беркут
+
+Геометрия, анимация и процедурные текстуры беркута и скалы созданы для проекта. Внешние фотографии в карту не включены. Визуальные ориентиры для формы и окраски — [Cornell Lab of Ornithology](https://www.allaboutbirds.org/guide/Golden_Eagle/id) и [беркут в Кавказском заповеднике, Михаил Поляков](https://35photo.pro/polyakovmihail/photo_10928800/).
+
+### Город, парк и западная часть карты
+
+Архитектура, улицы, растительность, канатная дорога, терренкуры и водопады адаптированы из [работы mxmsmnv](https://github.com/mxmsmnv/kislovodsk-3d/tree/7f50918475461b4ba3b3da67820579976fec8e9d), MIT. [Сведения об объектах и источниках](https://github.com/mxmsmnv/kislovodsk-3d/blob/7f50918475461b4ba3b3da67820579976fec8e9d/NOTICE.md).
+
+- `docs/honey-sites.json` — выбранные участки рек, дорог, троп и переправ © [участники OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL 1.0. Координаты пересчитаны в метры сцены.
+- `docs/honey-elevation.bin` — локальная сетка высот с шагом 20 м из [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (плитки Terrarium z14, SRTM/USGS/NASA). Размер сетки 211 × 261, начало X −12000, Z −1000, значения в дециметрах над уровнем моря, Int16 little-endian, X меняется быстрее Z.
+- `docs/terrenkur-data.js` — геометрия шести [маршрутов национального парка «Кисловодский»](https://kispark.ru/routes/), сопоставленная с дорожками OpenStreetMap.
+
+### Фасады и территории санаториев
+
+Дополнения [mxmsmnv](https://github.com/mxmsmnv/kislovodsk-3d/commit/c9a1c3dccaddaa3300328122d673698daf2568ce), MIT. Планы, фотографии и панорамы для отдельных объектов указаны в [журнале проверки](https://kislovodsk.net/survey.html#reviewed-objects). Для «Кругозора» использован [план территории](https://www.krugozor.su/3d_plan.html), для памятника медикам — [фотография скульптуры](https://fotokto.ru/photo/view/8314958.html). Модели и покрытия нарисованы вручную. Расстановка дворовых деталей, размеры и отделка закрытых от обзора сторон приблизительные.
+
+### Транспорт и пешеходы
+
+Модели, адаптация транспорта, движение и пешеходы — [mxmsmnv](https://github.com/mxmsmnv/kislovodsk-3d/tree/c9a1c3dccaddaa3300328122d673698daf2568ce). Лицензии отдельных моделей указаны в каталогах выше.
+
+Маршрут № 1 воссоздан по воспоминанию о рейсе «Автовокзал — улица Гагарина». Для привязки использованы современные дороги и [перечень маршрутов у автовокзала](https://stavtrans.ru/kislovodsk/stations/avtovokzal/). Заводской облик автобуса сопоставлен с [музейным Икарусом-280](https://transport.mos.ru/mostrans/all_news/129194). Модель Rail Island Factory адаптирована по [условиям библиотеки](docs/cars/yard/index.html).
+
+### Терренкуры и панель полёта
+Геометрия шести [маршрутов национального парка «Кисловодский»](https://kispark.ru/routes/), сопоставление с дорожками OpenStreetMap, значок возврата по мотивам эмблемы «Плаза СПА» и компоновка клавиш адаптированы из [форка mxmsmnv](https://github.com/mxmsmnv/kislovodsk-3d/tree/c9a1c3dccaddaa3300328122d673698daf2568ce), MIT. [Источники GPX и схем](https://github.com/mxmsmnv/kislovodsk-3d/blob/c9a1c3dccaddaa3300328122d673698daf2568ce/NOTICE.md). Значки клавиш и взлёта — [Remix Icon 4.9.1](docs/LICENSE-RemixIcon.txt), Remix Design.
+
+### Звуки города
+Эффекты в docs/audio созданы для карты в OpenAI Sound. Записи обрезаны, выровнены по уровню и сжаты в MP3. Для машин и мотоцикла используется один мотор с разной обработкой. Девять клаксонов и велосипедный звонок созданы в OpenAI Sound как имитации, это не заводские записи.
+
+## Три здания в версии 2.0.5
+
+Упрощённые авторские модели, размеры и положение новых контуров ориентировочные. Для сверки использованы [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) и панорамы Яндекса. Снимки в проект не включены.
+
+- Победы, 151. Девять этажей по [карточке дома](https://nashdom.info/building/d-470272), [вид с проспекта](https://yandex.com/maps/11062/kislovodsk/?l=stv%2Csta&panorama%5Bpoint%5D=42.7269%2C43.93606&panorama%5Bdirection%5D=278%2C13&panorama%5Bfull%5D=true).
+- Ленина, 24. Пансионат по [городскому перечню проектов](https://kislovodsk-kurort.org/uploads/images/docum/ekonomika/1_2022/---2021-_2_3.pdf#page=8). Девять уровней по [виду с улицы](https://yandex.com/maps/11062/kislovodsk/?l=stv%2Csta&panorama%5Bpoint%5D=42.73116%2C43.90106&panorama%5Bdirection%5D=158%2C32&panorama%5Bfull%5D=true), оценка.
+- Дзержинского, 20. Сохранён исходный контур. [Домпаспорт](https://dompassport.ru/ulica/kislovodsk/dzerzhinskogo/) указывает 11 этажей. В модели девять видимых уровней по [панораме](https://yandex.com/maps/11062/kislovodsk/?l=stv%2Csta&panorama%5Bpoint%5D=42.72819%2C43.9035&panorama%5Bdirection%5D=65%2C13&panorama%5Bfull%5D=true) и [объявлению о квартире](https://realty.yandex.ru/offer/7567068763317880813/).

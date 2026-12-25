@@ -283,4 +283,3 @@ export function register(city,places){
  }
  return {keys,index,hidden,facades,aliasTo,records}
 }
-
