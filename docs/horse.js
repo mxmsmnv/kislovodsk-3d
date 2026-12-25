@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {mountainRoutes} from './jily.js?v=34'
-import {t,distance} from './language.js?v=8'
+import {t,distance} from './language.js?v=9'
 
 // These are playable bridle paths in the simulation. Each follows a surveyed
 // ridge, with a lateral offset that keeps the horse off the carriageway.

@@ -1,4 +1,4 @@
-import {t,distance} from './language.js?v=8'
+import {t,distance} from './language.js?v=9'
 import {datum} from './flight-control.js?v=3'
 
 const start=Math.PI*.76, sweep=Math.PI*1.48

@@ -221,6 +221,10 @@
 
 ## Берёзовское и Аликоновское ущелья
 
+Игровые полёты на параплане и воздушном шаре идут вдоль русла Берёзовой. Маршрут и точки обзора в `docs/gorge-flight.js` рассчитаны по местному рельефу, [линии реки](https://www.openstreetmap.org/way/33747954) и ориентирам у [Французского бастиона](https://c-f-r.ru/rocks/10). Это виртуальные точки старта.
+
+Модели `docs/paraglider.js` и `docs/balloon.js` созданы для карты, MIT. Для пропорций крыла и строп использовано [руководство Ozone Mojo 6](https://cdn1.flyozone.com/wp-content/uploads/sites/1/2021/03/Mojo-6-manual-EN-v1.1.pdf#page=29). Устройство корзины, горелки и купола сверено по [схеме FAA](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/Balloon_Flying_Handbook_FAA-H-8083-11B/bfh_chapter_2.pdf#page=4) и [руководству Lindstrand](https://diamondballoons.co.uk/downloads/technical/misc/LTL-HAB-Maintenance-Manual-Issue-7-2.pdf#page=12).
+
 Линии в `docs/gorge-lines.js` — © [участники OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Использована [выгрузка Geofabrik](https://download.geofabrik.de/russia/north-caucasus-fed-district.html). Русла [Берёзовой](https://www.openstreetmap.org/way/33747954) и [Аликоновки](https://www.openstreetmap.org/way/316252029) присоединены к участкам городской карты и Медовым водопадам. Для тропы использованы линии 587120535, 587120537, 587120534, 1529955433, 1529955432, 1524140167 и 1524140166. Изгибы русел и тропы местами уточнены для согласования с существующей картой. Деревянные мостики у Аликоновки и Берёзовой отмечены по линиям 587120531 и 713489585.
 
 Скальные выходы и растительность смоделированы по уклонам местности и [описанию Берёзовского ущелья](https://miodresort.ru/berezovskoe-ushchele). Для тропы использовано [описание пешего маршрута](https://veravkislovodske.ru/medovye). Положение отдельных скал и деревьев условно. У замка на участке X −4516, Z 419 тропа пересекает русло. Переправа здесь не подтверждена, поэтому в пешем режиме проход через воду закрыт.

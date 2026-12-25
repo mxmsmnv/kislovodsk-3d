@@ -1301,3 +1301,68 @@ body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{b
  body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided,
  body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 130px)!important}
 }
+
+#scenicBar{
+ position:fixed;z-index:4;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:flex;gap:14px;align-items:center;max-width:calc(100vw - 150px);
+ background:#152b38ed;color:#fff;font:600 14px/1.25 'Segoe UI',sans-serif;
+ border:1px solid #ffffff50;border-radius:13px;padding:7px 8px 7px 14px;box-shadow:0 3px 16px #00203533
+}
+#scenicBar[hidden],body.quiet #scenicBar{display:none}
+#scenicBar small{display:block;color:#c3d9e5;font-size:11px;font-weight:500}
+#scenicBar strong{display:block;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scenicBar button{
+ width:auto;height:auto;min-height:38px;padding:7px 12px;flex-shrink:0;border-radius:8px;
+ background:#ffffff1a;color:#fff;font-size:13px
+}
+#scenicBar button[aria-pressed=true]{background:#87e2de;color:#143343}
+#scenicBar button:hover{box-shadow:inset 0 0 0 2px #ffffff66}
+#cameraPad.scenic #flightGuide #driverView span{font-size:12px;text-align:center;line-height:1.12}
+@media(max-width:640px){
+ #scenicBar{width:calc(100vw - 130px);max-width:330px;gap:5px;padding:5px 6px}
+ #scenicBar div{min-width:0;flex:1}
+ #scenicBar small{font-size:10px}
+ #scenicBar strong{font-size:12px;white-space:normal}
+ #scenicBar button{font-size:11px;max-width:43%;padding:5px}
+ #cameraPad.scenic #flightGuide #driverView:not([hidden]){min-height:34px}
+ #cameraPad.scenic #flightGuide #driverView span{font-size:10px}
+}
+
+#gorgeLaunch{
+ position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);
+ display:flex;gap:6px;white-space:nowrap
+}
+#gorgeLaunch[hidden]{display:none}
+#mountainStops #gorgeLaunch button{
+ width:auto;padding:0 15px;font-size:14px;font-weight:600;
+ background:#15303eeb;color:#fff;box-shadow:0 3px 12px #17354740
+}
+#mountainStops #gorgeLaunch button:hover{background:#276275}
+
+@media(max-width:640px){
+ nav #cameraPad.guided.scenic:not(.tripFolded)>.instrument{width:clamp(86px,25vw,130px)}
+ body:has(#cameraPad.scenic) nav #mapActions{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 174px)}
+ body:has(#cameraPad.scenic) #fps{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 230px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ nav #cameraPad.guided.scenic:not(.tripFolded){--radar:84px}
+ nav #cameraPad.guided.scenic:not(.tripFolded)>.instrument{
+  width:clamp(94px,12vw,124px);left:calc(100% + 7px);height:calc(50% - 2px);
+  justify-content:center;gap:3px;padding:4px;font-size:9px
+ }
+ nav #cameraPad.guided.scenic:not(.tripFolded)>#airspeed{top:-1px;bottom:auto}
+ #cameraPad.scenic #airspeed .gauge{width:auto;aspect-ratio:auto;flex-direction:row}
+ #cameraPad.scenic #airspeed .gauge::before{display:none}
+ #cameraPad.scenic .instrument strong{font-size:20px}
+ #cameraPad.scenic .instrument .secondary{padding:0;border:0}
+ #cameraPad.scenic #flightGuide{--key:clamp(24px,7dvh,32px)}
+ #cameraPad.scenic #flightGuide #driverView span{font-size:11px}
+ nav #cameraPad.guided.scenic:not(.tripFolded)>#altitude{left:calc(100% + 7px)}
+}
+
+@media(max-width:700px){
+ #mountainStops:has(#gorgeLaunch:not([hidden])){bottom:calc(max(18px,env(safe-area-inset-bottom)) + 182px)}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #mountainStops:has(#gorgeLaunch:not([hidden])){bottom:max(12px,env(safe-area-inset-bottom))}
+}

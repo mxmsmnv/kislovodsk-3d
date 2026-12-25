@@ -1,5 +1,6 @@
+import {scenic} from './gorge-flight.js?v=1'
 import {altitude,datum} from './flight-control.js?v=3'
-import {distance,speedLimit,t} from './language.js?v=8'
+import {distance,speedLimit,t} from './language.js?v=9'
 
 export function instruments(panel){
  const speed=panel.querySelector('#airspeed'),dial=panel.querySelector('#altitude')
@@ -13,7 +14,7 @@ export function instruments(panel){
  }
  function showHeight(){
   const {mode,position,ground}=last
-  const air=mode==='plane'||mode==='drone'||mode==='quad'
+  const air=mode==='plane'||mode==='drone'||mode==='quad'||scenic(mode)
   const {sea,agl:above}=air?altitude(position,ground):{sea:Math.round(position.y+datum),agl:0}
   const local=air&&agl
   if(dial.disabled===air)dial.disabled=!air
@@ -34,7 +35,7 @@ export function instruments(panel){
  return state=>{
   last=state
   const {mode,speed:kph,limit,vertical,yaw,position}=state
-  const air=mode==='plane'||mode==='drone'||mode==='quad'
+  const air=mode==='plane'||mode==='drone'||mode==='quad'||scenic(mode)
   write(title,t(air?'Путевая скорость':'Скорость'))
   write(digits,String(Math.round(kph)))
   write(limitLabel,speedLimit(limit))

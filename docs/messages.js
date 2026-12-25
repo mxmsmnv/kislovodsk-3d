@@ -1,5 +1,17 @@
 // Russian source text, followed by English, Simplified Chinese and Turkish.
 export const messages=new Map([
+ ["Параплан и шар летят вдоль Берёзовой. A и D — поворот, R и F — высота, C — автопилот, V — смена вида.",[
+  "The paraglider and balloon follow the Beryozovaya River. A and D steer, R and F change altitude, C toggles autopilot and V switches the view.",
+  "滑翔伞和热气球沿别廖佐瓦亚河飞行。A 和 D 转向，R 和 F 调节高度，C 切换自动驾驶，V 切换视角。",
+  "Yamaç paraşütü ve balon Beryozovaya Nehri boyunca uçar. A ve D yön, R ve F yükseklik, C otomatik pilot, V kamera görünümünü değiştirir."]],
+ ["Параплан",["Paraglider","滑翔伞","Yamaç paraşütü"]],
+ ["Воздушный шар",["Hot air balloon","热气球","Sıcak hava balonu"]],
+ ["Берёзовское ущелье",["Beryozovka Gorge","别廖佐夫卡峡谷","Beryozovka Vadisi"]],
+ ["Вдоль реки",["Follow river","沿河飞行","Nehri izle"]],
+ ["Свободный полёт",["Free flight","自由飞行","Serbest uçuş"]],
+ ["Из корзины",["From basket","吊篮视角","Sepetten"]],
+ ["От первого лица",["First person","第一人称","Birinci şahıs"]],
+ ["Автопилот",["Autopilot","自动驾驶","Otomatik pilot"]],
  ["Поездка",["Trip","行程","Yolculuk"]],
  ["В пути",["On the road","行驶中","Yolda"]],
  ["м/с",["m/s", "米/秒", "m/sn"]],
