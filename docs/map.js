@@ -17,7 +17,8 @@ import {castleWater} from './castleGorge.js?v=2'
 import {birchChannel} from './birchWalk.js?v=2'
 import {yanChannel} from './yanovsky.js?v=2'
 import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.js?v=2'
-import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=30'
+import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=3'
+import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=32'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,localityAt,streetGroups,withLocality} from './locality.js?v=4'
 import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=2'
@@ -54,6 +55,7 @@ const svg=k=>'<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',svg(el.dataset.icon)))
 let streets,streetsRaw,visibleHomes=[],visibleRoads=[],houseNames,houseSearch=[]
 const hint=$('#objectHint')
+let elbrusImage
 let W,H,dpr,X,Y,S,tilt=true,chosen=-1,places=[],data,queued=false,markers=[],timer
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),cx=()=>W/2+(mobile.matches||$('aside').classList.contains('hide')?0:160),cy=()=>H*.54,sy=()=>S*(tilt?.68:1)
 function resize(){
@@ -299,6 +301,14 @@ function draw(){
  const local=k=>(data[k]||[]).filter(visible)
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#efeada';c.fillRect(0,0,W,H)
  c.translate(A,B);c.scale(S,sy());c.lineCap='round';c.lineJoin='round'
+ if(inElbrus(X,Y)){
+  if(!elbrusImage){
+   elbrusImage=new Image()
+   elbrusImage.onload=request
+   elbrusImage.src='elbrus.jpg?v=1'
+  }
+  if(elbrusImage.naturalWidth)drawElbrus(c,elbrusImage)
+ }
  const greens=local('g'),roads=local('r').filter(o=>S>.2||o.v>=4.5||o.name),homes=S>.12?local('b'):[],paths=local('p')
  visibleHomes=homes;visibleRoads=roads
  for(let o of greens){
@@ -345,7 +355,7 @@ function draw(){
  markers=[];let boxes=[]
  const overlap=([x,y,u,v])=>boxes.some(([l,t,r,b])=>l<u+6&&r>x-6&&t<v+6&&b>y-6)
  c.textAlign='center';c.textBaseline='middle'
- for(let i of [chosen,6,...places.flatMap(([n],i)=>/^санаторий /i.test(n)?[i]:[])]){
+ for(let i of [chosen,6,...places.flatMap(([n,x,z],i)=>/^санаторий /i.test(n)||inElbrus(x,z)?[i]:[])]){
  if(i<0||!places[i]||markers.some(m=>m[4]===i))continue
  let [name,x,y,k]=places[i];name=displayName(withLocality(name,localityAt(x,y)));x=x*S+A;y=y*sy()+B
  if(x<0||x>W||y<0||y>H)continue
@@ -407,6 +417,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  raw.p.push(minutkaApproach)
  p.push([minutkaName,...minutkaCenter,'pin',null,minutkaAlias])
  registerJily(p)
+ registerElbrus(p)
  addMaraPlan(raw)
  addResortPlan(raw)
  registerGorges(p)

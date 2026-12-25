@@ -468,15 +468,15 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
 import {garage} from './garage.js?v=380'
-import {excursion} from './excursion.js?v=386'
+import {excursion} from './excursion.js?v=388'
 let tripView,carPicker
 import {goldenEagle} from './eagle.js?v=350'
-import {walk,roadStart} from './walk.js?v=383'
-import {groundWalls,buildingParts} from './ground-walls.js?v=212'
+import {walk,roadStart} from './walk.js?v=385'
+import {groundWalls,buildingParts} from './ground-walls.js?v=214'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=2'
 import {movement,keyboardNavigation} from './movement.js?v=352'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=368'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=370'
 import {panels,sightList} from './panels.js?v=367'
 import {clearance,terrainSurface} from './clearance.js?v=366'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -518,7 +518,7 @@ function streetBlocked(x,z,heading=yaw){
  return streetBlocked.turnBlocked(x,z,heading)
 }
 // Sample the full vehicle along its heading, especially the ends of the articulated bus.
-streetBlocked.camera=(x,z)=>streetWalls(x,z)
+streetBlocked.camera=(x,z)=>streetWalls?.(x,z)??false
 function driverPose(x,z,heading,vehicle){
  const pose=vehicleFootprint(x,z,heading,vehicle)
  pose.y=bridgeGround(x,z)
@@ -600,7 +600,7 @@ import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=4'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=4'
 import {dress} from './architecture.js?v=36'
-import {ranges,lakeBed,borgustan} from './ranges.js?v=361'
+import {ranges,lakeBed,borgustan} from './ranges.js?v=362'
 import {waterfront} from './waterfront.js?v=37'
 import {landmarks,sportsGrade,sites} from './landmarks.js?v=373'
 import {approachView,approachStep} from './map-approach.js?v=2'
@@ -618,46 +618,49 @@ import {ringClearing,isRingPath,addRingPaths,paintRingGround} from './ringMounta
 import {gorgeCliffs} from './gorgeRelief.js?v=2'
 import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
-import {buildKhasaut} from './khasaut.js?v=5'
+import {buildKhasaut} from './khasaut.js?v=6'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
-import {airportDrive} from './airport-drive.js?v=10'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=20'
+import {airportDrive} from './airport-drive.js?v=12'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=21'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=3'
+import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=3'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=3'
 import {regionalRoads} from './kmv-roads.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=4'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=3'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=3'
 import {resortTrees} from './resort-data.js?v=3'
-import {maraTerrain,buildMara} from './mara-terrain.js?v=6'
+import {maraTerrain,buildMara} from './mara-terrain.js?v=7'
 import {maraRoads,maraWater} from './mara.js?v=6'
 import {maraTrees} from './mara-data.js?v=2'
 import {mountainHerds} from './herds.js?v=3'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
-import {gumTerrain,buildGum,village} from './gum.js?v=9'
+import {gumTerrain,buildGum,village} from './gum.js?v=10'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
-import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,startMountainDrive} from './jily.js?v=30'
+import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,startMountainDrive} from './jily.js?v=32'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
 import {labStreams} from './labyrinth-data.js?v=1'
 import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=1'
-import {roadMesh} from './jilyTerrain.js?v=28'
+import {roadMesh} from './jilyTerrain.js?v=29'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=28'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=29'
+let elbrus,elbrusScene
 let kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
-import {buildHoneyRoad} from './honeyRoad.js?v=6'
+import {buildHoneyRoad} from './honeyRoad.js?v=7'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
 import {citySound} from './sound.js?v=357'
 import {driveNavigator} from './drive-navigator.js?v=7'
-import {miniMap} from './minimap.js?v=82'
+import {miniMap} from './minimap.js?v=83'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza} from './plaza.js?v=114'
@@ -699,6 +702,10 @@ function houseGrade(x,z,original){
  return original+(target-original)*(1-T.MathUtils.smoothstep(edge,0,30))
 }
 function height(x,z){
+ if(elbrus&&z>=54000){
+  const y=elbrus.surface(x,z)
+  if(y!=null)return y
+ }
  if(airport&&(inAirport(x,z)||regionalTerrain(x,z))){
   const y=airportGround(x,z,airport)
   if(y!=null)return y
@@ -2856,7 +2863,7 @@ function camera(){
   cam.rotation.set(-pitch,yaw,0,'YXZ')
  }
  const trip=modes?.riding?null:groundMode||(flying&&!eagleActive&&cruise&&!flight?airMode:null)
- if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetWalls,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph)
+ if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph)
  else tripView.stop(cam)
  if(eagleActive)eagle.view(cam,gaze,obstacles,on.trees)
  cam.updateMatrixWorld()
@@ -2906,6 +2913,10 @@ function camera(){
    }
   }
  }
+ if(elbrusScene){
+  elbrusScene.visible=Z>28000||cam.position.z>28000||dist>15000||pitch<.54
+  $('#elbrusPanorama').hidden=!inElbrus(X,Z)&&!inElbrus(cam.position.x,cam.position.z)
+ }
  if(alpine){
   alpine.land.visible=Z>4900||dist>2200||cam.position.z>4900||pitch<.54
   alpine.road.visible=alpine.land.visible
@@ -2951,7 +2962,7 @@ async function setup(){
  ambient=new T.HemisphereLight(0xffffff,0xaaa4a0,1)
  searchLight.visible=false
  scene.add(sun,sun.target,ambient,searchLight,searchLight.target)
- art=studio(scene,null,touchDevice);terrain();mountains=ranges(scene,ridgeData,height,!!highlands,!!gum,!!airport,!!resorts)
+ art=studio(scene,null,touchDevice);terrain();mountains=ranges(scene,ridgeData,height,!!highlands,!!gum,!!airport,!!resorts,!!elbrus)
  if(airport){
   airportScene=buildAirport(scene,art,airport,refresh)
   flights=airportFlights(airportScene.road,airport)
@@ -2976,6 +2987,7 @@ async function setup(){
   buildKhasaut(alpine.road,art,highlands,city)
   valleyForest(city,roadAt)
  }
+ if(elbrus)elbrusScene=buildElbrus(scene,art,elbrus,refresh)
  const available={jily:highlands,lab:highlands,bermamyt:highlands,khasaut:highlands,honey:honeyData,gum,mara,dombay:resorts,arkhyz:resorts}
  const overviewRoutes=mountainRoutes.filter(({prefix})=>available[prefix.slice(0,-1)])
  if(airport){
@@ -3285,7 +3297,7 @@ function frame(t){
    if(airport)routes.push(...roadLabels)
    const streams=[...(resorts?resortRivers:[]),...(mara?maraWater:[]),...(gum?gumStreams:[]),...(highlands?[...khasautStreams,valleyWater,...fallStreams,...labStreams]:[])]
    navigatorRoads=routes
-   radar=miniMap($('#miniMap'),city,d,routes,honeyData.rivers,streams)
+   radar=miniMap($('#miniMap'),city,d,routes,honeyData.rivers,streams,elbrusScene?.userData.map)
   }
   const pos=cruise??tripView.position??cam.position
   if(carTrip){
@@ -3322,7 +3334,8 @@ function frame(t){
   if(!dirty&&moved&&(chosen===pin.i||on.tagsight)&&t-tagTime>=80)drawTags(t)
  }
  if(dirty){updateNear();lights();drawTags(t)}
- if(dirty||changing)art.update(X,Z,dist,{...on,bronzeEagle:!eagleActive},night,exposure.buildingLight,exposure.late,viewRange)
+ const overElbrus=flying&&inElbrus(cam.position.x,cam.position.z)
+ if(dirty||changing)art.update(overElbrus?cam.position.x:X,overElbrus?cam.position.z:Z,dist,{...on,bronzeEagle:!eagleActive},night,exposure.buildingLight,exposure.late,viewRange)
  dirty=false
  trains(t*.001)
  herds(t*.001,cam.position,on.trees)
@@ -3945,9 +3958,10 @@ function menu(){
   let url=new URL(location.href);url.searchParams.delete('embed')
   const [x,z,r,a,p]=flight?.intro?flight.to:[X,Z,dist,yaw,pitch]
   url.hash=['v3',round(x),round(z),round(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,Object.keys(on).map(key=>(key==='tagsight'?'1':'')+Number(on[key])).join(''),round(flow*100),seasons.indexOf(season)].join(',')
-  if(routes.selection()||flying&&airMode==='plane')url.hash+=','+routes.selection()
-  if(flying&&airMode==='plane'&&cruise){
-   url.hash+=['','plane',round(cruise.x),round(cruise.z),round(cruise.y),pilot.kph].join(',')
+  const shareFlight=flying&&cruise&&(airMode==='plane'||airMode==='drone'&&inElbrus(cruise.x,cruise.z))
+  if(routes.selection()||shareFlight)url.hash+=','+routes.selection()
+  if(shareFlight){
+   url.hash+=['',airMode,round(cruise.x),round(cruise.z),round(cruise.y),pilot.kph].join(',')
   }
   return url
  }
@@ -3993,14 +4007,14 @@ function restore(initial=false){
  bound();filters();changeLighting(false)
  const atPlaza=chosen===6&&plazaView().every((n,i)=>n===[X,Z,dist,yaw,pitch][i])
  if(initial&&!recovering&&(!location.hash||atPlaza&&time===13&&season==='summer'))approachPlaza()
- if(a[0]==='v3'&&a[12]==='plane'&&a.length>=17&&!embedded){
+ if(a[0]==='v3'&&['plane','drone'].includes(a[12])&&a.length>=17&&!embedded){
   const [x,z,y,kph]=a.slice(13,17).map(Number)
   if([x,z,y,kph].every(Number.isFinite)&&inMap(x,z)&&y>=0&&y<=42000000){
    camera()
-   travel('plane')
+   travel(a[12])
    Object.assign(cruise,{x,z,y})
    const speed=$('#flightSpeed')
-   speed.value=clamp(kph,5,MACH)
+   speed.value=clamp(kph,5,a[12]==='plane'?MACH:300)
    speed.dispatchEvent(new Event('input',{bubbles:true}))
   }
  }
@@ -4962,6 +4976,7 @@ function interact(){
   blocked:streetBlocked,ride:()=>rider,
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
+   if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
    if(regionalTerrain(x,z)&&!airportLot(x,z))return true
    if(streetBlocked(x,z)||walkers.blocked(x,z,feet,from))return true
    if(walkers.enabled&&updateBoulevardPair?.blocked(x,z,feet,from))return true
@@ -4971,6 +4986,10 @@ function interact(){
 
   pilot,attitude,quad:()=>airMode==='quad',
   startCar(view){
+   if(inElbrus(view.X,view.Z)&&!inHighlands(view.X,view.Z)){
+    if(!elbrus||rider||!onSummit(view.X,view.Z))return null
+    return {X:summit[0],Z:summit[1],yaw:view.yaw}
+   }
    if(rider&&airportTrip?.trip?.starting)return airportTrip.start()
    if(rider&&airport&&inAirport(view.X,view.Z)){
     const hit=airportAt(view.X,view.Z,225)
@@ -5030,6 +5049,7 @@ async function start(){
  const weights=[9,15,9,3,7,3,2,5,2,1,1]
  function completed(value,i){loaded+=weights[i];progress(loaded);return value}
  const relief=readAsset(new URL('./jily-relief.bin?v=8',import.meta.url)).then(mountainTerrain).catch(()=>null)
+ const elbrusRelief=readAsset(new URL('./elbrus-height.bin?v=1',import.meta.url)).then(elbrusTerrain).catch(()=>null)
  const kmvAssets=readAsset(new URL('./kmv-objects.bin?v=1',import.meta.url)).catch(()=>null)
  const airportRelief=readAsset(new URL('./airport-relief.bin?v=5',import.meta.url)).then(airportTerrain).catch(()=>null)
  const resortRelief=readAsset(new URL('./resort-relief.bin?v=4',import.meta.url)).then(resortTerrain).catch(()=>null)
@@ -5066,6 +5086,7 @@ async function start(){
  mara=await maraRelief
  resorts=await resortRelief
  airport=await airportRelief
+ elbrus=await elbrusRelief
  kmvObjects=await kmvAssets
  westHeight=honeyElevation(honeyHeights,ridgeData,honeyData.rivers,await north)
  await paintStep(58)
@@ -5177,6 +5198,22 @@ async function start(){
  districtPins(places,atlas)
  if(highlands||gum||airport)registerJily(places,atlas,!!gum,!!highlands,!!airport,!!resorts)
  if(airport)registerPeaks(places,atlas)
+ if(elbrus){
+  registerElbrus(places,atlas)
+  const tour=$('#elbrusTour'),frame=tour.querySelector('iframe')
+  const title={ru:'Панорамы Эльбруса',en:'Elbrus panoramas',zh:'厄尔布鲁士山全景',tr:'Elbrus panoramaları'}
+  $('#elbrusPanorama').textContent=frame.title=title[document.documentElement.lang]??title.ru
+  $('#elbrusPanorama').onclick=()=>{
+   keyboard.stop()
+   const url=new URL(tour.querySelector('a').href)
+   // The tour accepts the starting scene as a query parameter.
+   if((cruise?.z??Z)<64500)url.searchParams.set('startscene','scene_f09')
+   frame.src=url.href
+   tour.showModal()
+  }
+  tour.querySelector('button').onclick=()=>tour.close()
+  tour.onclose=()=>frame.removeAttribute('src')
+ }
  registerGorges(places,atlas)
  const addresses=await houseAddresses
  const index=houseIndex(city.b,places,addresses)

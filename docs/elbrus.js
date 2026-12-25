@@ -1,0 +1,185 @@
+import * as T from './three.module.min.js'
+import {elbrusBounds as bounds,summit} from './elbrus-places.js?v=3'
+import {lodges,lifts,valleyPaths,forest} from './elbrus-sites.js?v=2'
+
+const {west,east,north,south}=bounds
+const step=20,cols=(east-west)/step+1,rows=(south-north)/step+1
+const clamp=T.MathUtils.clamp
+
+export function elbrusTerrain(bytes){
+ const samples=new Uint16Array(bytes)
+ if(samples.length!==cols*rows)throw Error('Invalid Elbrus elevation grid')
+ const at=(i,j)=>samples[j*cols+i]*.1-880
+ function surface(x,z){
+  if(x<west||x>east||z<north||z>south)return
+  const u=(x-west)/step,v=(z-north)/step
+  const i=Math.min(cols-2,Math.floor(u)),j=Math.min(rows-2,Math.floor(v)),a=u-i,b=v-j
+  const p=at(i+1,j),q=at(i,j+1)
+  return a+b<=1?at(i,j)*(1-a-b)+p*a+q*b:at(i+1,j+1)*(a+b-1)+p*(1-b)+q*(1-a)
+ }
+ return {surface,at}
+}
+
+// A common edge on all patches prevents cracks when the more detailed
+// summit patches come into view. Only the interior changes sampling density.
+function patch(terrain,i0,j0,i1,j1,stride){
+ const pos=[],uv=[],indices=[]
+ const n=Math.ceil((i1-i0)/stride),m=Math.ceil((j1-j0)/stride)
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+  const u=Math.min(i1,i0+i*stride),v=Math.min(j1,j0+j*stride)
+  const x=west+u*step,z=north+v*step
+  let height=terrain.at(u,v)
+  // Interpolate only at shared borders, using the same edge vertices
+  // on the 20 m and 80 m grids. Interior samples preserve the full DEM.
+  if(stride===1&&(i===0||i===n)&&j%4){
+   height=T.MathUtils.lerp(terrain.at(u,v-j%4),terrain.at(u,Math.min(j1,v-j%4+4)),j%4/4)
+  }
+  if(stride===1&&(j===0||j===m)&&i%4){
+   height=T.MathUtils.lerp(terrain.at(u-i%4,v),terrain.at(Math.min(i1,u-i%4+4),v),i%4/4)
+  }
+  pos.push(x,height,z)
+  uv.push(u/(cols-1),1-v/(rows-1))
+  const a=j*(n+1)+i
+  if(i&&j)indices.push(a-n-2,a-1,a-n-1,a-n-1,a-1,a)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(indices)
+ g.computeVertexNormals()
+ return g
+}
+
+function rocks(art,ground){
+ art.level('land',2500)
+ art.identify('Скалы Пастухова')
+ // The outcrops run up the southern slope in narrow, broken bands.
+ const stone=['#5b5753','#454443','#766e67','#504d4a']
+ for(let i=0;i<114;i++){
+  const f=i/113
+  const x=-20982-66*f+Math.sin(i*.46)*6,z=63316-474*f
+  const side=Math.sin(i*3.27)
+  const width=5+7*(.5+.5*Math.cos(i*2.42))
+  for(const k of [-1,1]){
+   const u=x+side*width*.55+k*6,v=z+Math.cos(i*1.13)*3
+   const h=3.3+Math.abs(Math.sin(i*1.29))*6
+   const q=art.place(u,ground(u,v),v,-.15+Math.sin(i)*.24)
+   q.part('stone',0,.28*h,0,width*1.48,h,12,stone[(i+k+1)%4],.55*Math.sin(i),.12)
+   q.part('stone',1.6,.32*h,1.4,width*.8,h*.68,9.4,stone[(i+2)%4],.14,-.26)
+  }
+ }
+ art.identify('Эльбрус · Западная вершина')
+ const [x,z]=summit
+ const q=art.place(x,ground(x,z),z)
+ for(let i=0;i<13;i++)q.part('stone',Math.sin(i*2.3)*1.15,.24,Math.cos(i*2.3)*1.15,.94,.84,1.3,stone[i%4])
+ q.cyl(0,1.66,0,.045,3.28,'#4c5358')
+ q.box(.53,2.89,0,1.06,.49,.05,'#bd443b')
+ art.identify(null)
+}
+
+function valley(art,ground){
+ const colors=['#bea58a','#d8d4c3','#978878','#c7bdac']
+ const roofs=['#574c49','#3b5057','#834837','#454644']
+ art.level('public',4200)
+ for(const [i,[x,z,w,d,a,levels]] of lodges.entries()){
+  const h=(levels??(w*d>150?3:1))*3.1
+  const q=art.place(x,ground(x,z),z,a)
+  q.box(0,h*.5-1,0,w,h+2,d,colors[i%4])
+  q.part('mansard',0,h+.82,0,w+.65,1.8,d+.62,roofs[(i*3)%4])
+  for(const side of [-1,1])for(let j=0;j<h/3.1;j++){
+   q.box(0,1.82+3.1*j,d*.5*side,w*.82,1.27,.18,'#394e56')
+  }
+ }
+ for(const [kind,points] of valleyPaths){
+  const water=kind==='river',w=water?8:kind==='primary'?7.2:4
+  for(let i=1;i<points.length;i++){
+   const [x,z]=points[i-1],[u,v]=points[i],d=Math.hypot(x-u,z-v)
+   if(!d)continue
+   const a=ground(x,z),b=ground(u,v)
+   const q=art.place((x+u)/2,(a+b)*.5,(z+v)*.5,Math.atan2(v-z,u-x))
+   q.box(0,.17,0,d+.45,.44,w,water?'#608590':'#676665',0,Math.atan2(b-a,d))
+  }
+ }
+ art.level('trees',1650)
+ for(let i=0;i<forest.length;i+=2){
+  const x=forest[i],z=forest[i+1]
+  const y=ground(x,z)
+  if(y>1980||y<1030)continue
+  const h=13+4*Math.sin(i*.73)
+  const q=art.place(x,y,z)
+  q.cyl(0,h*.22,0,.42,h*.5,'#64513f')
+  q.part('spire',0,h*.64,0,h*.61,h*.91,h*.61,i%4?'#335437':'#3a563e')
+ }
+}
+
+function cableways(art,ground){
+ art.level('public',2800)
+ const gray='#636d72'
+ for(const [name,kind,points] of lifts){
+  art.identify(name||'Канатная дорога')
+  const chair=kind==='chair_lift'
+  for(let i=0;i<points.length;i++){
+   const [x,z]=points[i],a=ground(x,z)
+   const q=art.place(x,a,z)
+   const h=i===0||i===points.length-1?8:13
+   if(h===8){
+    q.box(0,3.2,0,chair?11:24,7.1,chair?10:17,'#b5b6b1')
+    q.box(0,7,0,chair?12:26,.84,chair?11:19,'#48555f')
+   }else{
+    q.cyl(0,6.4,0,.76,13,gray)
+    q.box(0,12.8,0,5.5,.68,.69,gray)
+   }
+   if(i===0)continue
+   const [u,v]=points[i-1],b=ground(u,v),last=i===1?8:13
+   const distance=Math.hypot(x-u,z-v)
+   const r=art.place((x+u)/2,(a+b+h+last)/2,(z+v)/2,Math.atan2(z-v,x-u))
+   for(const side of [-1,1]){
+    r.rod(-distance/2,(b+last-a-h)/2,side*2,distance/2,(a+h-b-last)/2,side*2,.09,gray)
+    if(chair||kind==='cable_car')continue
+    r.box(0,-1.18,side*2,1.6,1.9,1.7,'#bcc3c5')
+    r.box(0,-1,side*2,1.68,1.02,1.78,'#354852')
+    r.box(0,-2,side*2,1.69,.5,1.79,'#ce3f35')
+   }
+  }
+ }
+ art.identify(null)
+}
+
+export function buildElbrus(scene,art,terrain,refresh){
+ const group=new T.Group()
+ const map=new T.TextureLoader().load(new URL('./elbrus.jpg?v=1',import.meta.url).href,refresh)
+ group.userData.map=map
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ const material=new T.MeshLambertMaterial({map,side:T.DoubleSide})
+ material.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 slopePos;\n'+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slopePos=position;')
+  s.fragmentShader='varying vec3 slopePos;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   // Keep crags and snow ripples legible below the satellite pixel scale.
+   vec2 p=slopePos.xz+.39*slopePos.y;
+   float fade=1.-smoothstep(90.,1100.,length(vViewPosition));
+   vec2 cell=floor(p*4.);
+   float noise=fract(52.982*fract(dot(cell,vec2(.06711056,.00583715))))-.5;
+   float ripple=sin(p.x*.43+sin(p.y*.24))*cos(p.y*.36);
+   outgoingLight*=1.+fade*(.12*noise+.05*ripple);
+   float snowline=smoothstep(1950.,3200.,slopePos.y);
+   outgoingLight+=diffuseColor.rgb*mix(.7,.12,snowline);
+   outgoingLight+=vec3(.018,.026,.015)*(1.-snowline);
+   #include <opaque_fragment>`)
+ }
+ // Use 20 m detail across the caldera and the upper glacier, with wider
+ // sampling on the distant valleys. Match the outermost grid at the seams.
+ for(let j=(54000-north)/step;j<rows-1;j+=100)for(let i=0;i<cols-1;i+=100){
+  const x=west+(i+50)*step,z=north+(j+50)*step
+  const summitArea=Math.hypot(x-summit[0],z-summit[1])<5800
+  const stride=summitArea||Math.hypot(x+18700,z-69000)<6500?1:4
+  const mesh=new T.Mesh(patch(terrain,i,j,Math.min(cols-1,i+100),Math.min(rows-1,j+100),stride),material)
+  mesh.name='Эльбрус'
+  group.add(mesh)
+ }
+ scene.add(group)
+ rocks(art,terrain.surface)
+ valley(art,terrain.surface)
+ cableways(art,terrain.surface)
+ return group
+}

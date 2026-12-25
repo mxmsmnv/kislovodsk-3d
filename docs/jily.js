@@ -1,3 +1,4 @@
+import {elbrusAir,inElbrus} from './elbrus-places.js?v=3'
 import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=3'
 import {resortStreets} from './resort-data.js?v=3'
 import {maraLine,maraStreets} from './mara-data.js?v=2'
@@ -34,9 +35,13 @@ export function inHighlands(x,z){
  return z>6250&&z<=south&&x>=(z<=25200?plateauWest:z>=labNorth&&z<=labSouth?labWest:west)&&x<=0
 }
 export function inMap(x,z){
- return inAirport(x,z)||inGum(x,z)||x>=-11360&&x<=6820&&z>=-7300&&z<=6250||inHighlands(x,z)
+ return inElbrus(x,z)||inAirport(x,z)||inGum(x,z)||x>=-11360&&x<=6820&&z>=-7300&&z<=6250||inHighlands(x,z)
 }
 export function clampMap(x,z){
+ if(z>south&&x<=elbrusAir[1]||z>=elbrusAir[2]&&x<west){
+  const [l,r,t,b]=elbrusAir
+  return [Math.max(l,Math.min(r,x)),Math.min(b,z)]
+ }
  if(z< -7300&&x>=airportWest||x>6820&&z< -6000)return [Math.max(airportWest,Math.min(airportEast,x)),Math.max(airportNorth,z)]
  if(x<=resortEast&&z>=resortNorth)return [Math.max(resortWest,x),Math.min(resortSouth,z)]
  if(x<gumWest&&z<=maraSouth)return [Math.max(maraWest,x),Math.max(maraNorth,z)]

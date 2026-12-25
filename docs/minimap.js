@@ -1,10 +1,11 @@
+import {drawElbrus,inElbrus} from './elbrus-places.js?v=3'
 import {localityAt,streetAt,withLocality} from './locality.js?v=4'
 import {distance,language} from './language.js?v=2'
 // Ground speed in km/h, altitude and visible radius in metres.
 export const mapRadius=(speed,agl)=>Math.min(8500,75+3.45*Math.max(0,speed)+1.15*Math.max(0,agl-3))
 
 // North-up cache. Only rotate and crop it between neighbourhood changes.
-export function miniMap(canvas,city,data,mountainRoads,waterfalls=[],streamsInWest=[]){
+export function miniMap(canvas,city,data,mountainRoads,waterfalls=[],streamsInWest=[],elbrusMap){
  const streets=[...data.r,...(mountainRoads||[])].filter(([width,name])=>name&&width>=3)
  const pad=canvas.closest('#cameraPad')
  let nearby=[],street='',labelX,labelZ,labelYaw,nearX,nearZ
@@ -33,6 +34,7 @@ export function miniMap(canvas,city,data,mountainRoads,waterfalls=[],streamsInWe
   const r=320/zoom
   g.fillStyle='#414f54'
   g.fillRect(x-r-1,z-r-1,2*r+2,2*r+2)
+  if(elbrusMap?.image&&inElbrus(x,z))drawElbrus(g,elbrusMap.image)
   g.lineJoin=g.lineCap='round'
   function layer(rows,index,color,width=0){
    g.beginPath()

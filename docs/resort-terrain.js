@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=28'
-import {river,bridge} from './mara-terrain.js?v=6'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=29'
+import {river,bridge} from './mara-terrain.js?v=7'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortHouses,resortLifts} from './resort-data.js?v=3'
-import {village} from './gum.js?v=9'
+import {village} from './gum.js?v=10'
 
 const {hypot,atan2,PI}=Math
 export function resortTerrain(bytes){

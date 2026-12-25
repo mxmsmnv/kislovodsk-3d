@@ -1,7 +1,8 @@
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=3'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=6'
 import {airportWest,airportEast,airportNorth} from './airport.js?v=5'
-import {south,west,plateauWest,labWest,labNorth,labSouth,gumWest,gumNorth,gumSouth} from './jily.js?v=30'
+import {south,west,plateauWest,labWest,labNorth,labSouth,gumWest,gumNorth,gumSouth} from './jily.js?v=32'
+import {elbrusAir} from './elbrus-places.js?v=3'
 const {max,min,sin,cos,PI}=Math
 const clamp=(v,a,b)=>max(a,min(v,b))
 
@@ -9,6 +10,7 @@ export const MACH=1235 // Fixed reference for horizontal ground speed, km/h.
 // The flight area is a union. Shared edges between adjacent surveys are not
 // cloud walls, even when the aircraft flies exactly along a tile boundary.
 const regions=[
+ elbrusAir,
  [resortWest,resortEast,resortNorth,resortSouth],
  [airportWest,airportEast,airportNorth,-7300],[6820,airportEast,airportNorth,-6000],
  [maraWest,gumWest,maraNorth,maraSouth],[gumWest,-11360,gumNorth,gumSouth],
