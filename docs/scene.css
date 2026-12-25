@@ -1065,3 +1065,11 @@ body.horse #cameraPad #flightGuide button{touch-action:none;-webkit-touch-callou
  #horseBriefing form{padding:14px;gap:10px}
  #horseBriefing ol{font-size:13px}
 }
+
+#cameraPad #altitude .secondary{font-size:10px;line-height:1.24;letter-spacing:0;text-align:center;text-transform:none}
+#cameraPad #altitude .secondary[hidden]{display:none}
+#cameraPad #altitude .reference{letter-spacing:.025em;line-height:1.2;text-wrap:balance}
+@media(max-width:640px){
+ #cameraPad #altitude .secondary{grid-column:1/-1;font-size:9px}
+ #cameraPad #altitude:has(.secondary:not([hidden]))>span:first-child{display:none}
+}

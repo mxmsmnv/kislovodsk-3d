@@ -468,7 +468,7 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
 import {garage} from './garage.js?v=382'
-import {excursion} from './excursion.js?v=390'
+import {excursion} from './excursion.js?v=392'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=350'
 import {walk,roadStart} from './walk.js?v=385'
@@ -476,7 +476,8 @@ import {groundWalls,buildingParts} from './ground-walls.js?v=214'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=2'
 import {movement,keyboardNavigation} from './movement.js?v=352'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=370'
+import {enterFlight,top} from './flight-control.js?v=2'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=372'
 import {panels,sightList} from './panels.js?v=368'
 import {clearance,terrainSurface} from './clearance.js?v=366'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -571,7 +572,7 @@ import {isZmkBuilding,paintZmk,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=366'
-import {horizon} from './horizon.js?v=369'
+import {horizon} from './horizon.js?v=371'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
@@ -2776,10 +2777,14 @@ const maxZoom=42000000
 const armLength=d=>min(d,6800)
 const zoomLift=d=>max(0,d-6800)
 let cruise=null,settling=null
+function flightFloor(x,z){
+ return obstacles.floorAt(x,z,on.trees)
+}
 function holdAltitude(){
  if(!cruise){
   const [x,z]=flightStart(cam.position.x,cam.position.z)
   cruise={turnFov:cam.fov,x,z,y:cam.position.y,lens:Math.tan(PI/8)/Math.tan(cam.fov*PI/360)}
+  if(airMode!=='eagle')enterFlight(cruise,flightFloor,airMode==='plane')
  }
  settling=null
 }
@@ -2816,11 +2821,10 @@ function camera(){
  let h=focusHeight(),s=radius*cos(pitch)
  const pose=flight?.pose,rise=radius*sin(pitch)+(flight?.intro?0:zoomLift(dist))
  const cx=pose?.x??cruise?.x??(X+s*sin(yaw)),cz=pose?.z??cruise?.z??(Z+s*cos(yaw))
- const protect=cruise||flight?.home||flight?.approach||(!modes?.ground&&$('#cameraPad').classList.contains('guided'))
- const floorY=eagleActive?cruise.y:protect?obstacles.swept(tripView.position?.x??cam.position.x,tripView.position?.z??cam.position.z,cx,cz,on.trees):on.houses&&!modes?.ground?obstacles.orbitFloor(cx,cz):height(cx,cz)+8
+ const protect=flight?.home||flight?.approach||(!modes?.ground&&$('#cameraPad').classList.contains('guided'))
+ const floorY=cruise?cruise.y:protect?obstacles.swept(tripView.position?.x??cam.position.x,tripView.position?.z??cam.position.z,cx,cz,on.trees):on.houses&&!modes?.ground?obstacles.orbitFloor(cx,cz):height(cx,cz)+8
  if(cruise){
   const c=cruise
-  c.y=max(c.y,floorY)
   h=c.y-rise
  }else if(pose){
   h=T.MathUtils.lerp(pose.y-rise,h,T.MathUtils.smoothstep(flight.progress,.87,1))
@@ -2869,7 +2873,7 @@ function camera(){
  if(eagleActive)eagle.view(cam,gaze,obstacles,on.trees)
  cam.updateMatrixWorld()
  showFences(cam.position,on,obstacles.ground,viewRange)
- updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,eagleActive?cruise:tripView.position??cam.position,rider?bridgeGround:height)
+ updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,cruise??tripView.position??cam.position,rider?bridgeGround:height,flying)
  ringCliff.visible=hypot(X+2111,Z+4613)<dist+2600*viewRange
  if(searchLight.visible){
   searchLight.intensity=clamp(dist*dist*3.1,1500,44000)
@@ -4018,10 +4022,11 @@ function restore(initial=false){
  if(initial&&!recovering&&(!location.hash||atPlaza&&time===13&&season==='summer'))approachPlaza()
  if(a[0]==='v3'&&['plane','drone'].includes(a[12])&&a.length>=17&&!embedded){
   const [x,z,y,kph]=a.slice(13,17).map(Number)
-  if([x,z,y,kph].every(Number.isFinite)&&inMap(x,z)&&y>=0&&y<=42000000){
+  if([x,z,y,kph].every(Number.isFinite)&&inMap(x,z)&&y>=-880&&y<=maxZoom){
    camera()
    travel(a[12])
    Object.assign(cruise,{x,z,y})
+   enterFlight(cruise,flightFloor,a[12]==='plane')
    const speed=$('#flightSpeed')
    speed.value=clamp(kph,5,a[12]==='plane'?MACH:300)
    speed.dispatchEvent(new Event('input',{bubbles:true}))
@@ -4858,7 +4863,7 @@ function idleFrame(t){
    else{
     pitch+=(.33-pitch)*(1-Math.exp(-dt*.7))
     const offset=height(cruise.x,cruise.z)+93-cruise.y
-    cruise.y+=clamp(offset*.45+lift/dt*18,-max(18,cruise.y*.45),32)*dt
+    cruise.y=min(top,cruise.y+clamp(offset*.45+lift/dt*18,-max(18,cruise.y*.45),32)*dt)
    }
    const velocity=[0,forward/dt,0,turn/dt]
    modes.move({dt,forward,turn,cruising:flying&&airMode==='plane',lift:eagleActive?lift:0,right:0,tilt:0,zoom:0,velocity,target:velocity})
@@ -5045,7 +5050,7 @@ function interact(){
    return roof!=null&&(feet==null||feet+.12<roof)
   },
 
-  pilot,attitude,quad:()=>airMode==='quad',
+  pilot,attitude,quad:()=>airMode==='quad',surface:height,floor:flightFloor,
   startCar(view){
    if(horseLanding)return horseLanding
    if(inElbrus(view.X,view.Z)&&!inHighlands(view.X,view.Z)){

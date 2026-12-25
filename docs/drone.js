@@ -1,3 +1,4 @@
+import {controlFlight,enterFlight,top} from './flight-control.js?v=2'
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=3'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=6'
 import {airportWest,airportEast,airportNorth} from './airport.js?v=5'
@@ -56,7 +57,7 @@ export function margin(x,z){
  return Math.sqrt(nearest)*(inside(x,z)?1:-1)
 }
 export const cloudBand=(plane,kph)=>plane?max(48,kph/3.6*1.45):max(27,kph/3.6*4.2)
-export function drone({camera,pilot,attitude,quad=()=>false}){
+export function drone({camera,pilot,attitude,quad=()=>false,surface,floor=surface}){
  return {move({right,forward,lift,turn,tilt,zoom,velocity,target,dt,cruising=false}){
   if(!dt)return
   let {X,Z,dist,yaw,pitch,cruise}=camera.read()
@@ -88,7 +89,7 @@ export function drone({camera,pilot,attitude,quad=()=>false}){
   attitude.nose+=((quad()?fpv(1):lean(1,8))-attitude.nose)*blend
   const bank=cruising?-turn/dt*pilot.lean*10*PI/180:quad()?fpv(0):lean(0,10)
   attitude.bank+=(bank-attitude.bank)*blend
-  // Keep the existing vertical/zoom gain. Horizontal distances are in metres.
+  // The zoom gain is independent of the aircraft’s vertical speed.
   const speed=.4*(1+(pilot.kph-110)/300)
   const scale=min(MACH,pilot.kph)/3.6/max(1,Math.hypot(right,forward)/dt)
   // The aircraft is the pivot. The bounded map target follows its heading.
@@ -106,7 +107,15 @@ export function drone({camera,pilot,attitude,quad=()=>false}){
     dx=-cruise.x*gain;dz=-cruise.z*gain
    }
   }
-  const x=cruise.x+dx,z=cruise.z+dz
+  if(floor){
+   if(cruise.vertical==null)enterFlight(cruise,floor,cruising)
+   const heading=controlFlight(cruise,dx,dz,yaw,dt,lift||0,cruising,surface,floor)
+   if(heading!==yaw){
+    attitude.bank+=(yaw-heading)/dt*blend*.18
+    yaw=heading
+   }
+  }
+  const x=floor?cruise.x:cruise.x+dx,z=floor?cruise.z:cruise.z+dz
   if(inside(x,z)){
    cruise.x=x;cruise.z=z
   }else{
@@ -122,10 +131,7 @@ export function drone({camera,pilot,attitude,quad=()=>false}){
    cruise.x-=step*sin(inward)
    cruise.z-=step*cos(inward)
   }
-  if(lift){
-   const climb=max(clamp(dist*.25,12,240),cruise.y*.65)*speed
-   cruise.y=min(42000000,cruise.y+lift*climb)
-  }
+  if(!floor&&lift)cruise.y=min(top,cruise.y+lift*(cruising?85:24))
   if(zoom)dist=clamp(dist*Math.exp(zoom*.85*speed),42,6800)
   if(tilt)pitch=clamp(pitch+tilt*.75,.15,1.5707)
   const reach=dist*cruise.lens*cos(pitch)

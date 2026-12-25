@@ -7,7 +7,8 @@ import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=3'
 import {horseModel} from './horse-model.js?v=2'
 import {traveller} from './travellers.js?v=373'
-import {margin,cloudBand} from './drone.js?v=370'
+import {margin,cloudBand} from './drone.js?v=372'
+import {datum} from './flight-control.js?v=2'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
 const distance={horse:5.6,walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
@@ -161,7 +162,8 @@ export function excursion(scene,garage){
    const quad=id==='quad',heli=id==='drone',air=quad||id==='plane'||heli,car=id==='niva',walk=id==='walk'
    const dx=previous?p.x-previous.x:0,dz=previous?p.z-previous.z:0
    const travel=hypot(dx,dz)*(-dx*sin(yaw)-dz*cos(yaw)<0?-1:1)
-   const change=previous?yaw-previous.yaw:0
+   const change=previous?Math.atan2(sin(yaw-previous.yaw),cos(yaw-previous.yaw)):0
+   const previousY=previous?.y
    previous={x:p.x,y:p.y,z:p.z,yaw}
    const blend=1-Math.exp(-dt*10)
    turn+=((steer??clamp(change/max(.001,dt),-1,1))-turn)*blend
@@ -171,9 +173,8 @@ export function excursion(scene,garage){
    const body=model.body
    const support=vehicle&&vehicleSurface(ground,p.x,p.z,-sin(yaw),-cos(yaw),vehicle.length,vehicle.width)
    const base=support?.y??(air?p.y:ground(p.x,p.z))
-   const tilt=support?support.slope:air?Math.atan2(p.y-(model.y??p.y),max(.4,Math.abs(travel))):
+   const tilt=support?support.slope:air?Math.atan2(p.y-(previousY??p.y),max(.4,Math.abs(travel))):
     Math.atan2(ground(p.x-sin(yaw),p.z-cos(yaw))-ground(p.x+sin(yaw),p.z+cos(yaw)),2)
-   model.y=p.y
    slope+=(clamp(tilt,-.45,.45)-slope)*(dt?blend:air?0:1)
    if(support){slope=tilt;previous.y=base+vehicle.eye}
    const orbit=air?smooth(p.y,12000,150000):0
@@ -239,8 +240,9 @@ export function excursion(scene,garage){
     pane.rotation.set(-.085-orbit*1.3+(air?slope*.42:slope),yaw,bank*.69,'YXZ')
     pane.scale.setScalar(1+reach/.87)
     pane.position.set(0,0,-.87-reach).applyQuaternion(pane.quaternion).add(cam.position)
-    const alt=vehicle?vehicle.eye:p.y-ground(p.x,p.z)
-    dash.draw(time/1000,dt,car,speed,wet,alt)
+    const agl=vehicle?vehicle.eye:p.y-ground(p.x,p.z)
+    const alt=air?p.y+datum:agl
+    dash.draw(time/1000,dt,car,speed,wet,agl)
     cabin={key:modelKey,orientation:pane.quaternion,opacity:inside,reverse:travel<0,speed,alt,yaw,bank,slope,turn,limit:vehicle?.limit??(id==='plane'?1235:300)}
    }else{
     cabin=null
