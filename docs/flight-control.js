@@ -42,7 +42,9 @@ function passage(c,heading,range,clearance,surface){
 
 export function controlFlight(c,dx,dz,yaw,dt,climb,plane,surface,floor){
  const rate=plane?85:24
- const wanted=clamp(climb/dt,-1,1)*rate
+ // Ease the climb into the ceiling and leave descent immediately available.
+ const demand=clamp(climb/dt,-1,1)*rate
+ const wanted=demand>0?min(demand,max(0,top-c.y)*.7):demand
  const change=(wanted-c.vertical)*(-Math.expm1(-dt/.42))
  const rise=wanted*dt-change*.42
  c.vertical+=change

@@ -4,11 +4,11 @@ import {driverCabin} from './cabins.js?v=371'
 import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=377'
 import {yardAssets} from './yard-assets.js?v=3'
-import {pilotEye} from './su27.js?v=3'
+import {pilotEye} from './su27.js?v=4'
 import {horseModel} from './horse-model.js?v=2'
-import {traveller} from './travellers.js?v=373'
-import {margin,cloudBand} from './drone.js?v=372'
-import {datum} from './flight-control.js?v=2'
+import {traveller} from './travellers.js?v=374'
+import {margin,cloudBand} from './drone.js?v=373'
+import {datum} from './flight-control.js?v=3'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
 const distance={horse:5.6,walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
@@ -181,8 +181,8 @@ export function excursion(scene,garage){
    const orbit=air?smooth(p.y,12000,150000):0
    const bank=quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
    body.position.set(p.x,base+(walk?.044*Math.abs(sin(phase)):0),p.z)
-   body.rotation.set(walk?0:(quad?0:slope)-orbit*1.3-(air?attitude.nose:0),yaw,bank,'YXZ')
-   model.animate(dt,turn,phase,slope,travel,speed,horse?.mount)
+   body.rotation.set(p.landingPitch??(walk?0:(quad?0:slope)-orbit*1.3-(air?attitude.nose:0)),yaw,bank,'YXZ')
+   model.animate(dt,turn,phase,slope,travel,speed,horse?.mount??p.gear)
    if(horse)model.showRider(!driver)
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()

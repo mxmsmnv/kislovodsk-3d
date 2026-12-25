@@ -1073,3 +1073,36 @@ body.horse #cameraPad #flightGuide button{touch-action:none;-webkit-touch-callou
  #cameraPad #altitude .secondary{grid-column:1/-1;font-size:9px}
  #cameraPad #altitude:has(.secondary:not([hidden]))>span:first-child{display:none}
 }
+
+#airMarks{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#airMarks span{
+ position:absolute;top:0;left:0;background:#102d3ae6;color:white;border:1px solid #ffffff78;
+ border-radius:6px;padding:5px 8px;white-space:nowrap;font:600 13px/1.2 'Segoe UI',sans-serif
+}
+#airMarks span::after{
+ content:'';position:absolute;top:100%;left:50%;height:10px;border-left:2px solid white
+}
+#airMarks span:first-child{background:#694916;color:#fff5d5}
+#airNav{
+ position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ z-index:6;box-sizing:border-box;width:max-content;max-width:calc(100vw - 134px);
+ border-radius:10px;color:white;background:#142e3bf2;padding:8px 12px;
+ font:500 14px/1.35 'Segoe UI',sans-serif;text-align:center;font-variant-numeric:tabular-nums
+}
+#airNav div{display:flex;align-items:center;gap:8px}
+#airNav .bearing{font-size:22px;line-height:1;color:#ffda91}
+#airNav .range{white-space:nowrap}
+#airNav output{display:block;margin:3px 0;color:#e3f3fc}
+#airNav button{
+ width:100%;height:auto;min-height:34px;padding:6px;background:#efd097;color:#1f241f;
+ border:0;border-radius:6px;font:600 14px/1.25 'Segoe UI',sans-serif
+}
+#airNav button:hover,#airNav button:focus-visible{background:#ffe6af}
+body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset-top) + 116px))}
+#flightGuide.landing [data-key],#flightGuide.landing #throttle{opacity:.4;pointer-events:none}
+@media(max-width:560px){
+ #airNav{font-size:12px;padding:7px}
+ #airNav strong{line-height:1.12}
+ #airNav button{min-height:40px;font-size:13px}
+ #airMarks span{font-size:11px}
+}

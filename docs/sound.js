@@ -1,4 +1,4 @@
-import {airRadio} from './air-radio.js?v=1'
+import {airRadio} from './air-radio.js?v=2'
 import {t} from './language.js?v=3'
 const {min,max,hypot,sin,cos}=Math
 const unit=v=>max(0,min(1,v))
@@ -180,7 +180,7 @@ export function citySound($){
    fire()
   },
   due:t=>ctx?.state==='running'&&shown&&t-last>=90,
-  update(t,mode,speed,pos,yaw,agl,night,fleet,dive,inCabin){
+  update(t,mode,speed,pos,yaw,agl,night,fleet,dive,inCabin,approach){
    last=t
    const flight=inCabin&&(mode==='drone'||mode==='plane')?mode:null
    const volume=level('master')*level('dispatch')
@@ -189,7 +189,7 @@ export function citySound($){
     voices.get('dispatch').src.stop()
     voices.delete('dispatch')
    }
-   if(dispatch.update(t,flight,agl,volume))play('dispatch',.42)
+   if(dispatch.update(t,flight,agl,volume,approach))play('dispatch',.42)
    if(station&&!radioPaused&&mode==='niva'&&level('master'))play('radio',1)
    else if(voices.has('radio')){
     voices.get('radio').src.stop()
@@ -212,7 +212,7 @@ export function citySound($){
    play('birds',near*(1-night)*(.75-.6*travel))
    play('wind',air*min(1,.08+.65*travel+.18*unit(alt/300)+(dive ? .42:0)),.72+.57*travel+(dive ? .28:0))
    play('rotor',mode==='quad' ? .33:mode==='drone' ? .84:0,mode==='quad'?2.1+.44*travel:.94+.15*travel)
-   play('jet',mode==='plane' ? .72+.28*unit(speed/900):0,.77+.55*unit(speed/1050))
+   play('jet',mode==='plane' ? (approach?.stage==='parked'?.25:.72+.28*unit(speed/900)):0,.77+.55*unit(speed/1050))
    play('moto',mode==='moto' ? .47+.51*travel:0,.72+.78*travel)
    play('bike',mode==='bike'?unit(speed/6):0,.7+.7*unit(speed/30))
    play('steps',mode==='walk'?unit(speed/2):0,.77+.9*unit(speed/15))

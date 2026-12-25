@@ -467,17 +467,17 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
-import {garage} from './garage.js?v=382'
-import {excursion} from './excursion.js?v=394'
+import {garage} from './garage.js?v=383'
+import {excursion} from './excursion.js?v=395'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=350'
 import {walk,roadStart} from './walk.js?v=385'
 import {groundWalls,buildingParts} from './ground-walls.js?v=214'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=2'
-import {movement,keyboardNavigation} from './movement.js?v=352'
-import {enterFlight,top} from './flight-control.js?v=2'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=372'
+import {movement,keyboardNavigation} from './movement.js?v=353'
+import {enterFlight,top} from './flight-control.js?v=3'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=373'
 import {panels,sightList} from './panels.js?v=368'
 import {clearance,terrainSurface} from './clearance.js?v=366'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -572,7 +572,7 @@ import {isZmkBuilding,paintZmk,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=368'
-import {horizon} from './horizon.js?v=371'
+import {horizon} from './horizon.js?v=372'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
@@ -622,12 +622,14 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=6'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {airportDrive} from './airport-drive.js?v=12'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=21'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=22'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=3'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=3'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=3'
 import {regionalRoads} from './kmv-roads.js?v=1'
-import {airportFlights} from './kmv-flights.js?v=6'
+import {beginApproach,canLand,depart,stepApproach} from './approach.js?v=1'
+import {airNavigation} from './air-nav.js?v=1'
+import {airportFlights} from './kmv-flights.js?v=7'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=3'
@@ -660,7 +662,7 @@ import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,ho
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
-import {citySound} from './sound.js?v=357'
+import {citySound} from './sound.js?v=358'
 import {driveNavigator} from './drive-navigator.js?v=7'
 import {miniMap} from './minimap.js?v=84'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
@@ -2776,7 +2778,48 @@ const maxZoom=42000000
 // Above the survey keep the horizontal offset local and lift the eye vertically.
 const armLength=d=>min(d,6800)
 const zoomLift=d=>max(0,d-6800)
-let cruise=null,settling=null
+let cruise=null,settling=null,approach=null
+const airNav=airNavigation($('#airNav'),$('#airMarks'),height,()=>{
+ if(!flying||airMode!=='plane'||!cruise||!airport)return
+ if(approach)depart(approach)
+ else{
+  if(!canLand(cruise))return
+  wake();stopMotion();resetGaze();keyboard.stop()
+  approach=beginApproach(cruise,yaw,pilot.kph)
+  cruise.vertical=cruise.avoid=0
+  $('#flightGuide').classList.add('landing')
+  $('#flightSpeed').disabled=true
+ }
+ cv.focus({preventScroll:true})
+ refresh()
+})
+function finishApproach(){
+ if(!approach)return
+ approach=null
+ $('#flightGuide').classList.remove('landing')
+ $('#flightSpeed').disabled=false
+ if(cruise){
+  delete cruise.gear
+  delete cruise.landingPitch
+ }
+}
+function landFrame(dt){
+ if(!dt)return
+ const level=cruise.y
+ const released=stepApproach(approach,cruise,dt,flightFloor)
+ approach.vertical=(cruise.y-level)/dt
+ yaw=approach.yaw
+ const reach=dist*cruise.lens*cos(pitch)
+ X=cruise.x-reach*sin(yaw)
+ Z=cruise.z-reach*cos(yaw)
+ if(released){
+  const speed=$('#flightSpeed')
+  speed.value=approach.speed*3.6
+  finishApproach()
+  speed.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ refresh()
+}
 function flightFloor(x,z){
  return obstacles.floorAt(x,z,on.trees)
 }
@@ -2825,6 +2868,7 @@ function camera(){
  const floorY=cruise?cruise.y:protect?obstacles.swept(tripView.position?.x??cam.position.x,tripView.position?.z??cam.position.z,cx,cz,on.trees):on.houses&&!modes?.ground?obstacles.orbitFloor(cx,cz):height(cx,cz)+8
  if(cruise){
   const c=cruise
+  if(flying&&!eagleActive)c.y=min(c.y,top)
   h=c.y-rise
  }else if(pose){
   h=T.MathUtils.lerp(pose.y-rise,h,T.MathUtils.smoothstep(flight.progress,.87,1))
@@ -2872,6 +2916,7 @@ function camera(){
  else tripView.stop(cam)
  if(eagleActive)eagle.view(cam,gaze,obstacles,on.trees)
  cam.updateMatrixWorld()
+ airNav(cam,flying&&airport&&(airMode==='plane'||airMode==='drone')?cruise:null,yaw,airMode==='plane',approach)
  showFences(cam.position,on,obstacles.ground,viewRange)
  updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,cruise??tripView.position??cam.position,rider?bridgeGround:height,flying)
  ringCliff.visible=hypot(X+2111,Z+4613)<dist+2600*viewRange
@@ -3270,7 +3315,8 @@ function frame(t){
  }
  const delta=walkFrame==null?0:Math.min(.085,Math.max(0,(t-walkFrame)/1000))
  if(airportTrip)airportTrip.update(delta)
- if(flights)flights(t*.001,cam)
+ if(approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
+ if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
  if(carTrip&&!demo)carControls.step(delta)
  walkFrame=t
  if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t)}
@@ -3296,7 +3342,7 @@ function frame(t){
  if(dirty){pins(on.lights?night:0);grow();camera()}
  else if(tripView.animating)camera()
  if(flying||modes?.ground){
-  showSpeed(sampleSpeed(t,carTrip?{x:X,z:Z}:eagleActive?cruise:tripView.position??cam.position,rider?bridgeGround:height))
+  showSpeed(approach?approach.speed*3.6:sampleSpeed(t,carTrip?{x:X,z:Z}:eagleActive?cruise:tripView.position??cam.position,rider?bridgeGround:height))
   if(!radar){
    // Road 841 is the unnamed approach to the mountain route in the city data.
    const jilyRoute=[jilyRoad[0],jilyRoad[1],[...d.r[841][2],...jilyRoad[2].slice(2)]]
@@ -3322,7 +3368,7 @@ function frame(t){
  }
  if(sound?.due(t)){
   const pos=eagleActive?cruise:tripView.position??cam.position
-  sound.update(t,groundMode||(flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin)
+  sound.update(t,groundMode||(flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
  }
  if(!changing&&!dirty&&!tripView.animating&&(!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<40))return
  updateClocks()
@@ -3412,9 +3458,8 @@ function approachFrame(f,t){
  refresh()
 }
 function fly(x,z,r,a=yaw,p=pitch){
- if(eagleActive)guide(false)
+ if(flying)guide(false)
  leaveGround()
- if(flying){keyboard?.stop();resetGaze()}
  releaseAltitude()
  stopMotion()
  finishLayerTransition()
@@ -4549,7 +4594,7 @@ function highlightTrip(id){
 }
 let airMode='plane',heliKph=100,quadKph=100
 function guide(active){
- if(!active)tripView.stop(cam)
+ if(!active){finishApproach();tripView.stop(cam)}
  if(eagleActive&&!active){
   $('#flightGuide [data-key=KeyF]').setAttribute('aria-label','F · '+t('Снизиться'))
   eagle.exit();eagleActive=false;modes.select('drone')
@@ -4824,7 +4869,7 @@ function wake(){
  refresh()
 }
 function startDemo(){
- if(groundMode==='horse')return
+ if(approach||groundMode==='horse')return
  keyboard.stop()
  stopGyro()
  stopMotion()
@@ -5080,7 +5125,7 @@ function interact(){
  $('#horseStatus [data-exit]').onclick=()=>horseAction('dismount')
  modes=movement(world,{horse:()=>horse,drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
  keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&airMode==='plane',returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
-  busy:()=>groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
+  busy:()=>!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
    carControls?.stop()
    if(airportTrip?.trip)airportTrip.stop()

@@ -94,6 +94,7 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   }
   if(modes.ground&&!(code==='KeyC'&&canSignal())&&!/^(Key[WASDQEZX]|Arrow(Up|Down|Left|Right))$/.test(code))return
   const fixedWing=plane()
+  if(fixedWing&&$('#flightSpeed').disabled)return
   if(fixedWing&&['KeyQ','KeyE'].includes(code)){
    e.preventDefault();return
   }

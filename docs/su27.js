@@ -231,7 +231,31 @@ export function su27({root,add,rod,oval,joint}){
   root.add(plume)
   return plume
  })
- return (dt,turn,phase,climb,travel,speed=0)=>{
+ let wheels
+ function landingGear(){
+  const tire=new T.CylinderGeometry(.38,.38,.3,18).rotateZ(PI/2)
+  const rubber=new T.MeshLambertMaterial({color:0x171b20})
+  const steel=new T.MeshLambertMaterial({color:metal})
+  const strut=new T.CylinderGeometry(.105,.105,1.75,10)
+  const hub=new T.CylinderGeometry(.18,.18,.32,12).rotateZ(PI/2)
+  return [[0,-6.3],[-2.12,1.35],[2.12,1.35]].map(([x,z])=>{
+   const leg=joint(root,x,-.49,z)
+   const wheel=new T.Mesh(tire,rubber)
+   const piston=new T.Mesh(strut,steel)
+   wheel.position.y=-1.75
+   piston.position.y=-.875
+   wheel.add(new T.Mesh(hub,steel))
+   leg.add(piston,wheel)
+   return {leg,wheel}
+  })
+ }
+ return (dt,turn,phase,climb,travel,speed=0,gear=0)=>{
+  if(gear&&!wheels)wheels=landingGear()
+  if(wheels)for(const {leg,wheel} of wheels){
+   leg.visible=gear>0
+   leg.scale.y=gear
+   wheel.rotation.x-=travel/.38
+  }
   const thrust=T.MathUtils.smoothstep(speed,300,1235)
   material.opacity=.68*thrust
   for(const plume of plumes){

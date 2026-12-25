@@ -1,4 +1,4 @@
-import {controlFlight,enterFlight,top} from './flight-control.js?v=2'
+import {controlFlight,enterFlight,top} from './flight-control.js?v=3'
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=3'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=6'
 import {airportWest,airportEast,airportNorth} from './airport.js?v=5'

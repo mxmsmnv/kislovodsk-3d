@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 import {language} from './language.js?v=6'
 
 // The runway axis follows the mapped 12/30 centreline from the west.
-const start=[27461.69,-37349.18],end=[30763.68,-35278.34]
+export const start=[27461.69,-37349.18],end=[30763.68,-35278.34]
 const dx=end[0]-start[0],dz=end[1]-start[1],length=Math.hypot(dx,dz)
 const angle=Math.atan2(dz,dx),c=dx/length,s=dz/length
 const flightInterval=95
@@ -20,8 +20,15 @@ const names={
 
 // Keep the apron and the runway clear of small DEM bumps. The mesh, the
 // runway markings and the aircraft all use the same longitudinal grade.
-function runwayElevation(d){
+export function runwayElevation(d){
  return -568+6*T.MathUtils.smoothstep(d,1250,2600)
+}
+export const runwayLength=length
+export function runwayPoint(d,side=0){
+ return {x:start[0]+c*d-s*side,z:start[1]+s*d+c*side}
+}
+export function runwayDistance(x,z){
+ return Math.hypot(x-start[0]-dx*.5,z-start[1]-dz*.5)
 }
 export function gradeRunway(geometry){
  const p=geometry.attributes.position
@@ -126,9 +133,16 @@ export function airportFlights(road,terrain){
   toggle.setAttribute('aria-expanded',String(!body.hidden))
  }
  let last=-1,locale
- return (time,camera)=>{
+ return (time,camera,player=null,reserved=false)=>{
   const near=Math.hypot(camera.position.x-29500,camera.position.z+35400)<4000
-  panel.hidden=!near
+  // Reserve both the final approach and the runway for the player.
+  const occupied=reserved||player&&runwayDistance(player.x,player.z)<8500
+  panel.hidden=!near||occupied
+  if(occupied){
+   jet.visible=false
+   last=-1
+   return
+  }
   const phase=(time+18)%flightInterval
   const seconds=phase-40
   jet.visible=near&&seconds<38

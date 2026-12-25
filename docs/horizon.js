@@ -1,5 +1,5 @@
 import {t} from './language.js?v=6'
-import {altitude} from './flight-control.js?v=2'
+import {altitude} from './flight-control.js?v=3'
 import * as T from './three.module.min.js'
 
 // NASA Earth Observatory, Blue Marble shaded relief and bathymetry, GIBS EPSG:4326.
