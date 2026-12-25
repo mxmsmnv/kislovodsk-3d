@@ -1,4 +1,4 @@
-import {t} from './language.js?v=7'
+import {t} from './language.js?v=8'
 import {datum} from './flight-control.js?v=3'
 
 export function diagnostic(toggle,panel,read){

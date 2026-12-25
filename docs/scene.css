@@ -1218,3 +1218,86 @@ body.touchDriving #cameraPad .instrument .secondary{padding:0;border:0}
  #diagnostic{top:12px;font-size:10px;width:194px}
  #carRadio{width:230px}
 }
+
+/* The exterior view uses one shared dashboard, the cabin has its own instruments. */
+#carCluster{
+ position:fixed;z-index:3;left:50%;bottom:max(12px,env(safe-area-inset-bottom));
+ transform:translateX(-50%);width:min(54vw,90dvh,850px,calc(100vw - 410px));aspect-ratio:780/272;
+ pointer-events:none;container-type:inline-size;filter:drop-shadow(0 5px 9px #0006);
+ color:#f9fafc;font:600 14px/1.12 'Segoe UI',Arial,sans-serif;
+ font-variant-numeric:tabular-nums;text-align:center
+}
+#carCluster canvas{position:absolute;inset:0;width:100%;height:100%}
+#carCluster :is(.velocity,.elevation,.tripCentre){position:absolute}
+#carCluster :is(.velocity,.elevation){
+ top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center
+}
+#carCluster .velocity{left:82.56%}
+#carCluster .elevation{left:17.44%}
+#carCluster :is(.velocity,.elevation) strong{font-size:6.7cqw;line-height:1;letter-spacing:-.05em}
+#carCluster .elevation strong{font-size:5.3cqw}
+#carCluster :is(.velocity,.elevation) small{font-size:2.2cqw;color:#d5dce1}
+#carCluster [data-readout=slope]{font-size:2.1cqw;color:#55c3ff;margin-top:1.1cqw}
+#carCluster .tripCentre{left:34%;width:32%;top:18%;bottom:18%;display:flex;flex-direction:column;justify-content:space-between}
+#carCluster .indicators,#carCluster .tripInfo,#carCluster .turn{display:flex;align-items:center;justify-content:space-between}
+#carCluster .indicators{color:#808990;line-height:1;font-size:3.7cqw;padding:0 2cqw}
+#carCluster .indicators .lit{color:#b9fc65;text-shadow:0 0 1.5cqw #a3eb59}
+#carCluster .tuner{opacity:.25;font-size:1.6cqw;letter-spacing:.2cqw}
+body:has(#carRadio.playing) #carCluster .tuner{opacity:1;color:#ffc76b}
+#carCluster .turn{gap:1.4cqw;text-align:left;min-height:8cqw}
+#carCluster .turn b{font:700 5.5cqw/1 Arial;flex:none;text-align:center;width:5cqw;color:#67d3ff}
+#carCluster .turn div{flex:1;min-width:0}
+#carCluster .turn strong{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ font-size:2.45cqw;overflow:hidden;overflow-wrap:anywhere
+}
+#carCluster .turn small{display:block;color:#b9c7d2;font-size:2cqw;margin-top:.5cqw}
+#carCluster .tripInfo{padding:0 .9cqw;font-size:3.2cqw}
+#carCluster .tripInfo span{display:block}
+#carCluster .tripInfo small{display:block;color:#b3bbc5;font-size:1.65cqw;font-weight:500}
+#carCluster [data-readout=gear]{font-size:4.6cqw;color:#61bbff}
+#carCluster [data-readout=limit]{color:#ffc76b}
+#carCluster[hidden],body.inCabin #carCluster,
+body:has(#carCluster:not([hidden])) nav #cameraPad.guided.onGround>.instrument{display:none}
+body.quiet #carCluster{opacity:0}
+body:not(.touchDriving):has(#carCluster:not([hidden])) nav #cameraPad.guided:not(.tripFolded){
+ --radar:clamp(90px,min(14vw,19dvh),148px);
+ left:calc(max(16px,env(safe-area-inset-left)) + clamp(24px,calc((100dvh - 224px)/13),46px) + 12px);
+ bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--radar) + 66px)
+}
+body:not(.touchDriving):has(#carCluster:not([hidden])) #cameraPad.guided #miniNavigation{
+ inset:calc(100% + 9px) auto auto 50%;transform:translateX(-50%)
+}
+body:not(.touchDriving):has(#carCluster:not([hidden])) #miniStreet{
+ font-size:12px;max-height:54px;overflow:hidden
+}
+@media(max-height:540px){
+ body:not(.touchDriving):has(#carCluster:not([hidden])) nav #cameraPad.guided:not(.tripFolded){
+  --radar:84px;bottom:max(12px,env(safe-area-inset-bottom))
+ }
+ body:not(.touchDriving):has(#carCluster:not([hidden])) #cameraPad.guided #miniNavigation{
+  inset:auto auto calc(100% + 9px) 50%
+ }
+ body:not(.touchDriving):has(#carCluster:not([hidden])) #cameraPad.guided #miniStreet{display:none}
+}
+@media(max-width:680px){
+ #carCluster{width:min(88vw,470px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 196px)}
+ body:not(.touchDriving):has(#carCluster:not([hidden])) nav #cameraPad.guided:not(.tripFolded){bottom:max(12px,env(safe-area-inset-bottom))}
+ body:not(.touchDriving):has(#carCluster:not([hidden])) #cameraPad.guided #miniNavigation{
+  inset:auto auto 0 calc(100% + 9px);transform:none
+ }
+ #carCluster .turn strong{font-size:2.85cqw}
+ #carCluster .tripInfo small{font-size:2.1cqw}
+ #carCluster .tripInfo{font-size:3.5cqw}
+ #carCluster .turn small{font-size:2.5cqw}
+ #carCluster :is(.velocity,.elevation) small,#carCluster [data-readout=slope]{font-size:2.6cqw}
+ #carCluster .tripCentre{top:16%;bottom:16%}
+}
+body.touchDriving #carCluster{width:min(90vw,540px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 94px)}
+body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided{bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 102px + min(31.4vw,188px))!important}
+body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 102px + min(31.4vw,188px))}
+@media(max-height:540px) and (orientation:landscape){
+ body.touchDriving #carCluster{width:min(46vw,90dvh);bottom:max(10px,env(safe-area-inset-bottom))}
+ body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided,
+ body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 130px)!important}
+}

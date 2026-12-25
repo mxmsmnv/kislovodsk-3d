@@ -1,7 +1,8 @@
+import {carCluster} from './car-cluster.js?v=1'
 import {instruments} from './instruments.js?v=1'
 import {diagnostic} from './diagnostic.js?v=1'
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=7'
+import {t,language,distance} from './language.js?v=8'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -470,17 +471,17 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
 import {garage} from './garage.js?v=383'
-import {excursion} from './excursion.js?v=397'
+import {excursion} from './excursion.js?v=398'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=351'
 import {walk,roadStart} from './walk.js?v=386'
 import {groundWalls,buildingParts} from './ground-walls.js?v=215'
 import {handlebars} from './handlebars.js?v=202'
-import {touchDrive} from './touch-drive.js?v=3'
+import {touchDrive} from './touch-drive.js?v=4'
 import {movement,keyboardNavigation} from './movement.js?v=353'
 import {enterFlight,top} from './flight-control.js?v=3'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=375'
-import {panels,sightList} from './panels.js?v=369'
+import {panels,sightList} from './panels.js?v=370'
 import {clearance,terrainSurface} from './clearance.js?v=484'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
 import {alignParkCrossings,alignKislovodskayaBridgePaths,buildBridges,postOfficeJunction,paintPostOffice} from './bridges.js?v=26'
@@ -691,12 +692,12 @@ let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
 import {citySound} from './sound.js?v=359'
 import {carRadio} from './car-radio.js?v=1'
-import {driveNavigator} from './drive-navigator.js?v=8'
+import {driveNavigator} from './drive-navigator.js?v=9'
 import {miniMap} from './minimap.js?v=85'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza} from './plaza.js?v=114'
-let complex,roadRoutes=[],navigatorRoads=[],directions,radio,debug,meters
+let complex,roadRoutes=[],navigatorRoads=[],directions,radio,debug,meters,cluster
 const displayName=name=>translatePlace(t(name),language)
 function showStreet(name){
  const label=name?displayName(name):''
@@ -2964,6 +2965,11 @@ function camera(){
  const trip=modes?.riding?null:groundMode||(flying&&!eagleActive&&cruise&&!flight?airMode:null)
  if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph,trip==='horse'?horse:null)
  else tripView.stop(cam)
+ if(carTrip&&!tripView.driver&&innerWidth>680&&(!document.body.classList.contains('touchDriving')||innerHeight<=540)){
+  // Keep the rear bumper above the instruments while looking down the road.
+  const lift=innerHeight<=540?.18:.12
+  cam.setViewOffset(innerWidth,innerHeight,0,Math.round(innerHeight*lift),innerWidth,innerHeight)
+ }
  if(eagleActive)eagle.view(cam,gaze,obstacles,on.trees)
  // A 65 cm near plane loses metres of depth precision in an aerial view.
  // Scale it with clearance to keep the water, road markings and terrain
@@ -3413,13 +3419,19 @@ function frame(t){
    radar=miniMap($('#miniMap'),city,d,routes,honeyData.rivers,streams,elbrusScene?.userData.map)
   }
   const pos=cruise??tripView.position??cam.position
-  meters({mode:groundMode||airMode,speed:measuredKph,limit:pilot.kph,yaw,
+  if(!carTrip)meters({mode:groundMode||airMode,speed:measuredKph,limit:pilot.kph,yaw,
    position:groundMode?{x:X,z:Z,y:(rider?bridgeGround:obstacles.ground)(X,Z)}:pos,
    ground:height,vertical:approach?.vertical??cruise?.vertical??0})
   if(carTrip){
    directions.update(t)
    radio.update()
    carControls.display(tripView.driver)
+   if(!tripView.driver){
+    const data=tripView.dashboard
+    cluster({...data,speed:measuredKph,limit:pilot.kph,maximum:carPicker.car.limit,
+     reverse:document.body.classList.contains('touchDriving')?carControls.reverse:data.reverse,
+     ground:bridgeGround(X,Z),street:miniStreet.textContent,route:directions.display})
+   }
   }
   if(groundMode==='horse')horseStatus()
   const driver=groundMode==='horse'?{x:X,z:Z,trail:horse.route}:carTrip?{x:X,z:Z,show:showStreet,route:directions.route}:null
@@ -3880,6 +3892,7 @@ function menu(){
   const label=pinLabel(i),translated=displayName(label)
   return {i,name:norm(displayName(name)),text:norm([translated,label,name,...aliases].join(' '))}
  })
+ cluster=carCluster($('#carCluster'))
  meters=instruments($('#cameraPad'))
  debug=diagnostic($('#debugToggle'),$('#diagnostic'),()=>{
   const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
@@ -4782,6 +4795,7 @@ function groundPanel(id){
  if(!ridingHorse&&!(id==='walk'&&horseLanding)){
   removeTrail?.();removeTrail=null;tripView.clearHorse()
  }
+ $('#carCluster').hidden=!carTrip
  directions.setVisible(carTrip)
  radio.setVisible(carTrip,carPicker.car)
  const mobileCar=carTrip&&(touchDevice||navigator.maxTouchPoints>0)

@@ -88,6 +88,7 @@ export function touchDrive({panel,view,move,start,refresh,horn,cabin}){
   if(!panel.hidden&&!panel.contains(e.target)&&!e.target.closest('canvas'))stop()
  },true)
  return {
+  get reverse(){return reverse},
   get moving(){return speed>0||held.size>0},
   show(visible){
    stop()

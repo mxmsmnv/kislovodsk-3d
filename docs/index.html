@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=487">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=488">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -364,6 +364,32 @@
  <button type="button" data-copy-debug aria-label="Скопировать данные">⧉</button>
  <strong></strong><output></output>
 </section>
+<section id="carCluster" role="img" hidden>
+ <canvas aria-hidden="true"></canvas>
+ <div class="elevation">
+  <strong data-readout="height"></strong><small>м</small>
+  <span data-readout="slope"></span>
+ </div>
+ <div class="velocity">
+  <strong data-readout="speed"></strong><small>км/ч</small>
+ </div>
+ <div class="tripCentre">
+  <div class="indicators">
+   <b data-readout="left">←</b>
+   <span class="tuner" aria-hidden="true">▂▅▇▃▆</span>
+   <b data-readout="right">→</b>
+  </div>
+  <div class="turn">
+   <b data-readout="arrow"></b>
+   <div><strong data-readout="line"></strong><small data-readout="detail"></small></div>
+  </div>
+  <div class="tripInfo">
+   <span><strong data-readout="gear"></strong></span>
+   <span><strong data-readout="trip"></strong><small>Поездка</small></span>
+   <span><strong data-readout="limit"></strong><small>км/ч</small></span>
+  </div>
+ </div>
+</section>
 <section id="carRadio" hidden>
  <div class="radioDeck">
   <button type="button" data-prev aria-label="Предыдущая станция">‹</button>
@@ -527,7 +553,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=487"></script></body></html>
+</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=488"></script></body></html>
 
 
 

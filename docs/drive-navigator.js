@@ -1,5 +1,5 @@
 import {driveNetwork,guidance} from './drive-routing.js?v=2'
-import {language,distance,t} from './language.js?v=7'
+import {language,distance,t} from './language.js?v=8'
 
 const text={
  nav:['Навигатор','Navigation','导航','Navigasyon'],
@@ -48,7 +48,7 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
  const choices=find('[data-choices]'),error=find('[data-error]')
  const active=find('[data-active]'),arrow=find('[data-arrow]')
  const title=find('[data-title]'),caption=find('[data-caption]')
- let average=0,startTime,startMinutes
+ let average=0,startTime,startMinutes,display
  let network,vehicleWidth,catalog,destination,origin,target,route,field=1,last=0,offSince,visible=false
  for(const el of panel.querySelectorAll('[data-text]'))el.textContent=word(el.dataset.text)
  for(const el of panel.querySelectorAll('[data-label]'))el.setAttribute('aria-label',word(el.dataset.label))
@@ -70,7 +70,7 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   focus()
  }
  function reset(){
-  destination=target=origin=route=offSince=undefined
+  destination=target=origin=route=offSince=display=undefined
   fields[0].value=word('current')
   fields[1].value=''
   edit.hidden=true
@@ -228,6 +228,8 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   if(caption.textContent!==label)caption.textContent=label
   arrow.textContent=arrived?'✓':near&&!wrong?(next.angle>0?'↱':'↰'):'↑'
   arrow.style.transform=arrived||near&&!wrong?'':`rotate(${-angle}rad)`
+  display={line:instruction,arrow:arrow.textContent,rotation:arrow.style.transform,
+   remaining:metres(arrived?0:remaining),eta:eta.clock}
  }
  return {
   setVisible(show){
@@ -240,6 +242,7 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
    return true
   },
   update,
+  get display(){return active.classList.contains('compact')?null:display},
   get route(){return route}
  }
 }

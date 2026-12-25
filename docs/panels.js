@@ -165,8 +165,8 @@ export function panels($,hide,travel,section,garage){
   function move(x,y){
    const guided=panel===pad&&pad.classList.contains('guided')&&!pad.classList.contains('tripFolded')
    const box=panel.getBoundingClientRect()
-   const left=guided?box.left-$('#miniMap').getBoundingClientRect().left:0
-   const right=guided?$('#altitude').getBoundingClientRect().right-box.right:0
+   const left=guided?Math.max(0,box.left-$('#miniMap').getBoundingClientRect().left):0
+   const right=guided?Math.max(0,$('#altitude').getBoundingClientRect().right-box.right):0
    panel.style.left=px(clamp(x,6+left,innerWidth-panel.offsetWidth-right-6))
    panel.style.top=px(clamp(y,6,innerHeight-panel.offsetHeight-6))
    panel.style.right=panel.style.bottom='auto'

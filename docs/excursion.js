@@ -89,7 +89,7 @@ export function excursion(scene,garage){
  const cache=new Map(),rides=new Map(),anchor=new T.Vector3(),axis=new T.Vector3()
  let drawCabin,cabin,flares,driver=false,cabinFov=68
  let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
- let parked
+ let parked,trip=0,reverse=false
  function stop(cam){
   if(!id)return
   flares?.clear()
@@ -130,6 +130,7 @@ export function excursion(scene,garage){
   get animating(){return id&&(id==='quad'||id==='drone'||id==='plane'||zoom!==goal||Math.abs(turn)>.001)},
   get first(){return !!id&&!model.body.visible},
   get position(){return previous},
+  get dashboard(){return {trip,reverse,slope,steering:turn}},
   get driver(){return driver},
   get inCabin(){return !!cabin},
   toggleDriver(){if(id==='niva'||id==='drone'||id==='plane'||id==='horse')driver=!driver},
@@ -155,7 +156,7 @@ export function excursion(scene,garage){
      }
      scene.add(m.body);cache.set(modelKey,m)
     }
-    model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=0
+    model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=trip=0;reverse=false
     dash?.reset()
    }
    const dt=clamp((time-last)/1000,0,.2)
@@ -163,6 +164,10 @@ export function excursion(scene,garage){
    const quad=id==='quad',heli=id==='drone',air=quad||id==='plane'||heli,car=id==='niva',walk=id==='walk'
    const dx=previous?p.x-previous.x:0,dz=previous?p.z-previous.z:0
    const travel=hypot(dx,dz)*(-dx*sin(yaw)-dz*cos(yaw)<0?-1:1)
+   if(vehicle&&travel){
+    trip+=Math.abs(travel)
+    reverse=travel<0
+   }
    const change=previous?Math.atan2(sin(yaw-previous.yaw),cos(yaw-previous.yaw)):0
    const previousY=previous?.y
    previous={x:p.x,y:p.y,z:p.z,yaw}

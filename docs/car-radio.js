@@ -1,4 +1,4 @@
-import {language,t} from './language.js?v=7'
+import {language,t} from './language.js?v=8'
 
 const channels={
  caucasus:['Кавказ','Caucasus','高加索','Kafkasya'],

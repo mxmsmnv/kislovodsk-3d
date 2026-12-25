@@ -1,5 +1,7 @@
 // Russian source text, followed by English, Simplified Chinese and Turkish.
 export const messages=new Map([
+ ["Поездка",["Trip","行程","Yolculuk"]],
+ ["В пути",["On the road","行驶中","Yolda"]],
  ["м/с",["m/s", "米/秒", "m/sn"]],
  ["мин",["min", "分", "dk"]],
  ["ч",["h", "小时", "sa"]],

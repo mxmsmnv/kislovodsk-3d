@@ -1,5 +1,5 @@
 import {altitude,datum} from './flight-control.js?v=3'
-import {distance,speedLimit,t} from './language.js?v=7'
+import {distance,speedLimit,t} from './language.js?v=8'
 
 export function instruments(panel){
  const speed=panel.querySelector('#airspeed'),dial=panel.querySelector('#altitude')
