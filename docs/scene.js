@@ -500,7 +500,7 @@ import {pedestrians} from './pedestrians.js?v=366'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=350'
 import {boulevardPair} from './boulevardPair.js?v=6'
 import {vehicles as createVehicles} from './vehicles.js?v=377'
-import {createParking} from './parking.js?v=377'
+import {createParking} from './parking.js?v=378'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
 import {trafficPlan,signalLights} from './junctions.js?v=376'
@@ -629,7 +629,9 @@ import {resortTrees} from './resort-data.js?v=3'
 import {maraTerrain,buildMara} from './mara-terrain.js?v=6'
 import {maraRoads,maraWater} from './mara.js?v=6'
 import {maraTrees} from './mara-data.js?v=2'
-import {mountainHerds} from './herds.js?v=2'
+import {mountainHerds} from './herds.js?v=3'
+import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
+import {airportLine} from './airport-data.js?v=1'
 import {gumTerrain,buildGum,village} from './gum.js?v=9'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
 import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,startMountainDrive} from './jily.js?v=30'
@@ -644,7 +646,7 @@ import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.j
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
 import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=28'
-let highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=6'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
@@ -2421,6 +2423,7 @@ function traffic(){
  lampSites=lampSites.filter(([x,z])=>!herzenLamp(x,z))
  lampSites=zaryaLights(lampSites,d.r).filter(a=>!forestLamp(a,d.r))
  roadRoutes=routes;carGroup=new T.Group();scene.add(carGroup)
+ airCars=distantObjects(carGroup,'Автомобили · дальний план',1500,true)
  trafficControl=trafficPlan(roadRoutes,conflicts,bridgeGround,ikarusRoute)
  routeSign=ikarusDisplay(carGroup)
  signalUpdate=signalLights(trafficControl.signals,carGroup,T,batch,put,upload,bridgeGround,touchDevice)
@@ -2555,6 +2558,7 @@ function drive(t){
  nearCars.begin(cam)
  routeSign.hide()
  const radius2=clamp(dist*1.6,430,2100)**2
+ const eye=cam.position,overview=eye.y-height(eye.x,eye.z)>240
  for(let m of [...targets,headlights,beams,tail])m.count=0
  for(let car of fleet.values()){
   let alpha=car.pose?.ridden?1:opacity(car,t)
@@ -2565,6 +2569,15 @@ function drive(t){
   if(alpha<.002)continue
   const {x,z,dx,dz}=car.pose
   let r=(X-x)**2+(Z-z)**2
+  if(overview){
+   const dx=eye.x-x,dz=eye.z-z
+   if(dx*dx+dz*dz>6500**2)continue
+   const y=bridgeGround(x,z)
+   if(r>radius2||dx*dx+dz*dz+(eye.y-y)**2>350**2){
+    if(nearCars.visible(x,y,z,L))airCars.add(x,y+1.5,z,color)
+    continue
+   }
+  }
   if(r>radius2)continue
   if(!nearCars.visible(x,bridgeGround(x,z),z,L))continue
   const [half,width]=nearCars.parkedFootprint(car)
@@ -2624,7 +2637,8 @@ function drive(t){
   const att=m.geometry.attributes.carOpacity
   if(m.count){att.clearUpdateRanges();att.addUpdateRange(0,m.count);att.needsUpdate=true}
  }
- parking.update(cam,obstacles,overBridge,nearCars.draw)
+ parking.update(cam,obstacles,overBridge,nearCars.draw,overview?airCars:null)
+ airCars.finish()
  nearCars.finish()
  upload(...targets,headlights,beams,tail)
 }
@@ -2868,6 +2882,7 @@ function camera(){
  }
  relays.update(X,Z,max(dist,2850),on,night,exposure?.buildingLight||0,exposure?.late||0,viewRange)
  mountains.visible=pitch<.54||dist>2700||cam.position.y>650||Z>6250
+ airRoads(cam,cam.position.y-height(cam.position.x,cam.position.z))
  if(airportScene){
   airportScene.land.visible=Z< -6000||cam.position.z< -6000||dist>2200||pitch<.54
   // Skip the entire corridor when even its closest edge is behind the fog.
@@ -2951,6 +2966,10 @@ async function setup(){
   buildKhasaut(alpine.road,art,highlands,city)
   valleyForest(city,roadAt)
  }
+ const available={jily:highlands,lab:highlands,bermamyt:highlands,khasaut:highlands,honey:honeyData,gum,mara,dombay:resorts,arkhyz:resorts}
+ const overviewRoutes=mountainRoutes.filter(({prefix})=>available[prefix.slice(0,-1)])
+ if(airport)overviewRoutes.push({prefix:'airport-',points:airportLine})
+ airRoads=mountainOverview(scene,overviewRoutes)
  herds=mountainHerds(scene,{jily:highlands,lab:highlands,bermamyt:highlands,khasaut:highlands,gum,mara,dombay:resorts,arkhyz:resorts})
  await paintStep(72)
  buildings()

@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {distantObjects} from './mountain-view.js?v=1'
 import {pastures} from './herd-sites.js?v=1'
 
 const {sin,cos,PI,hypot}=Math
@@ -168,6 +169,7 @@ export function mountainHerds(scene,terrains){
   const parts=[batch(torso),batch(head),batch(legs[0]),batch(legs[1]),batch(tail),batch(shadow,shade)]
   batches.push({type,sites,parts,neck,body})
  }
+ const distant=distantObjects(scene,'Стада · дальний план',pastures.reduce((n,p)=>n+p[6],0))
  let tick=-1
  return (time,eye,enabled)=>{
   const now=Math.floor(time*15)
@@ -176,9 +178,13 @@ export function mountainHerds(scene,terrains){
   for(const {type,sites,parts,neck,body} of batches){
    let index=0
    if(enabled)for(const site of sites){
-    if(hypot(site.x-eye.x,site.z-eye.z)>530)continue
+    const range=hypot(site.x-eye.x,site.z-eye.z)
+    if(range>6500)continue
     for(const {x,y,z,slope,scale,color,phase,graze,step} of site.animals){
-     if(Math.abs(y-eye.y)>260)continue
+     if(range>530||Math.abs(y-eye.y)>260){
+      if(Math.abs(y-eye.y)<6500)distant.add(x,y+kinds[type].size,z,color)
+      continue
+     }
      const wave=time*.43+phase
      const dip=graze?T.MathUtils.smoothstep(sin(wave*.42),-.85,.16):Math.max(0,sin(wave))*.27
      const pace=step?.5-.5*cos(time*.48+phase):0
@@ -223,5 +229,6 @@ export function mountainHerds(scene,terrains){
     }
    }
   }
+  distant.finish()
  }
 }
