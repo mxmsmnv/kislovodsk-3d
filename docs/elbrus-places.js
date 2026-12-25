@@ -1,3 +1,5 @@
+import {peakRadius} from './peak-orbit.js?v=1'
+
 // Map metres, east and south. The airspace is inset from the relief tile
 // so the outer boundary and its turnaround stay beyond the resort valleys.
 export const elbrusBounds={west:-39560,east:-2360,north:46280,south:80380}
@@ -33,7 +35,9 @@ export function registerElbrus(list,atlas){
   const i=list.length
   list.push([n,x,z,atlas?'sight':'pin',null,alias])
   if(!atlas)continue
-  const rec={i,code:'elbrus-'+id,n,x,z,r,p,a,k:'sight',alias,panorama:true,top:0}
+  const {west,east,south}=elbrusBounds
+  const rec={i,code:'elbrus-'+id,n,x,z,r,p,a,k:'sight',alias,panorama:true,top:0,
+   peakRadius:peakRadius(x,z,west,east,54000,south)}
   atlas.index.set(i,rec);atlas.keys.set(rec.code,rec);atlas.records.push(rec)
  }
 }

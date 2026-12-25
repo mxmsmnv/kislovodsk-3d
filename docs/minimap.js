@@ -1,4 +1,4 @@
-import {drawElbrus,inElbrus} from './elbrus-places.js?v=3'
+import {drawElbrus,inElbrus} from './elbrus-places.js?v=4'
 import {localityAt,streetAt,withLocality} from './locality.js?v=4'
 import {distance,language} from './language.js?v=2'
 // Ground speed in km/h, altitude and visible radius in metres.

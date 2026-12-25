@@ -17,8 +17,9 @@ import {castleWater} from './castleGorge.js?v=2'
 import {birchChannel} from './birchWalk.js?v=2'
 import {yanChannel} from './yanovsky.js?v=2'
 import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.js?v=2'
-import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=3'
-import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=32'
+import {registerResortFeatures} from './resort-features.js?v=1'
+import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
+import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=33'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,localityAt,streetGroups,withLocality} from './locality.js?v=4'
 import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=2'
@@ -418,6 +419,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  p.push([minutkaName,...minutkaCenter,'pin',null,minutkaAlias])
  registerJily(p)
  registerElbrus(p)
+ registerResortFeatures(p,null,true,true)
  addMaraPlan(raw)
  addResortPlan(raw)
  registerGorges(p)

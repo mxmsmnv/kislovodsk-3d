@@ -1,11 +1,11 @@
 import {gradeRunway} from './kmv-flights.js?v=7'
 import {terminalFacade} from './kmv-terminal.js?v=1'
-import {kmvBounds,regionalCover} from './kmv.js?v=3'
+import {kmvBounds,regionalCover} from './kmv.js?v=4'
 import {stationRoads} from './rail-data.js?v=4'
-import {buildRail} from './rail-terrain.js?v=6'
+import {buildRail} from './rail-terrain.js?v=7'
 import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
 import * as T from './three.module.min.js'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=29'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=30'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
 import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,roadLabels} from './airport.js?v=5'
 
@@ -205,14 +205,24 @@ function roadside(art,terrain){
 }
 export function buildAirport(scene,art,terrain,refresh){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
- const land=new T.Mesh(terrain.geometry,material),road=new T.Group()
+ // The render cutout must not replace the elevation index used for
+ // road queries and the cached terrain cells.
+ const renderGeometry=new T.BufferGeometry()
+ for(const [name,attribute] of Object.entries(terrain.geometry.attributes))renderGeometry.setAttribute(name,attribute)
+ const land=new T.Mesh(renderGeometry,material),road=new T.Group()
  const {position}=terrain.geometry.attributes
  const indices=terrain.geometry.index.array,kept=[]
  for(let i=0;i<indices.length;i+=3){
   const a=indices[i],b=indices[i+1],c=indices[i+2]
-  if([a,b,c].every(k=>position.getZ(k)<=-9000||position.getX(k)>=8000))kept.push(a,b,c)
+  if([a,b,c].some(k=>position.getZ(k)<=-9000||position.getX(k)>=8000))kept.push(a,b,c)
  }
- terrain.geometry.setIndex(kept)
+ renderGeometry.setIndex(kept)
+ // Trim crossing triangles at the city edge, without losing the outer half.
+ material.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   if(groundPos.z> -9000. && groundPos.x<8000.)discard;
+   #include <opaque_fragment>`)
+ }
  regionalCover(land,refresh)
  const tint=new T.Color(),colors=terrain.geometry.attributes.color
  for(let i=0;i<position.count;i++){

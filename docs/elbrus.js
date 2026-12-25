@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {elbrusBounds as bounds,summit} from './elbrus-places.js?v=3'
+import {elbrusBounds as bounds,summit} from './elbrus-places.js?v=4'
 import {lodges,lifts,valleyPaths,forest} from './elbrus-sites.js?v=2'
 
 const {west,east,north,south}=bounds
@@ -77,28 +77,84 @@ function rocks(art,ground){
  art.identify(null)
 }
 
-function valley(art,ground){
+// Follow the survey with a continuous ribbon. The Baksan data extends
+// well beyond the height grid, so clip at the last in-bounds point.
+export function valleyRibbon(points,ground,width,water){
+ const vertices=[],indices=[],shades=[]
+ const color=new T.Color(water?'#608590':'#676665')
+ const trim=new T.Color(water?'#37636b':'#b09e82')
+ const samples=[]
+ for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],[u,v]=points[i]
+  const length=Math.hypot(u-x,v-z)
+  if(!length||ground(x,z)==null)continue
+  const end=ground(u,v)==null?T.MathUtils.clamp((east-x)/(u-x),0,1):1
+  const count=Math.ceil(length*end/7)
+  for(let k=0;k<=count;k++){
+   if(!k&&samples.length)continue
+   const t=end*k/count
+   samples.push([x+(u-x)*t,z+(v-z)*t])
+  }
+  if(end!==1)break
+ }
+ if(samples.length<2)return
+ for(let i=0;i<samples.length;i++){
+  const [x,z]=samples[i]
+  const [a,b]=samples[Math.max(0,i-1)],[u,v]=samples[Math.min(i+1,samples.length-1)]
+  const length=Math.hypot(u-a,v-b)
+  if(!length)continue
+  const ax=(v-b)/length,az=(a-u)/length
+  const base=vertices.length/3
+  for(const offset of [-1,-.86,0,.86,1]){
+   const px=Math.min(east,x+ax*offset*width/2),pz=z+az*offset*width/2
+   const h=ground(px,pz)??ground(x,z)
+   vertices.push(px,h+(Math.abs(offset)===1?-.18:.23),pz)
+   const shade=Math.abs(offset)===1?trim:color
+   shades.push(shade.r,shade.g,shade.b)
+  }
+  if(base)for(let j=0;j<4;j++){
+   const a=base+j
+   indices.push(a-5,a,a-4,a-4,a,a+1)
+  }
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+ geometry.setIndex(indices)
+ geometry.computeVertexNormals()
+ return geometry
+}
+
+function valley(group,art,ground){
  const colors=['#bea58a','#d8d4c3','#978878','#c7bdac']
  const roofs=['#574c49','#3b5057','#834837','#454644']
  art.level('public',4200)
  for(const [i,[x,z,w,d,a,levels]] of lodges.entries()){
   const h=(levels??(w*d>150?3:1))*3.1
-  const q=art.place(x,ground(x,z),z,a)
-  q.box(0,h*.5-1,0,w,h+2,d,colors[i%4])
+  const base=ground(x,z)
+  if(base==null)continue
+  const q=art.place(x,base,z,a)
+  // Anchor buildings to both the uphill and downhill corners.
+  let foot=base-2
+  for(const u of [-w/2,w/2])for(const v of [-d/2,d/2]){
+   const y=ground(x+u*Math.cos(a)-v*Math.sin(a),z+u*Math.sin(a)+v*Math.cos(a))
+   foot=Math.min(foot,y??base)
+  }
+  q.box(0,(h+foot-base)/2,0,w,h+base-foot,d,colors[i%4])
   q.part('mansard',0,h+.82,0,w+.65,1.8,d+.62,roofs[(i*3)%4])
   for(const side of [-1,1])for(let j=0;j<h/3.1;j++){
    q.box(0,1.82+3.1*j,d*.5*side,w*.82,1.27,.18,'#394e56')
   }
  }
+ const channel=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:24})
+ const road=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  for(const [kind,points] of valleyPaths){
   const water=kind==='river',w=water?8:kind==='primary'?7.2:4
-  for(let i=1;i<points.length;i++){
-   const [x,z]=points[i-1],[u,v]=points[i],d=Math.hypot(x-u,z-v)
-   if(!d)continue
-   const a=ground(x,z),b=ground(u,v)
-   const q=art.place((x+u)/2,(a+b)*.5,(z+v)*.5,Math.atan2(v-z,u-x))
-   q.box(0,.17,0,d+.45,.44,w,water?'#608590':'#676665',0,Math.atan2(b-a,d))
-  }
+  const geometry=valleyRibbon(points,ground,w,water)
+  if(!geometry)continue
+  const mesh=new T.Mesh(geometry,water?channel:road)
+  mesh.name=water?'Река · Баксанское ущелье':'Дорога · Баксанское ущелье'
+  group.add(mesh)
  }
  art.level('trees',1650)
  for(let i=0;i<forest.length;i+=2){
@@ -125,6 +181,12 @@ function cableways(art,ground){
    if(h===8){
     q.box(0,3.2,0,chair?11:24,7.1,chair?10:17,'#b5b6b1')
     q.box(0,7,0,chair?12:26,.84,chair?11:19,'#48555f')
+    const width=chair?11:24,depth=chair?10:17
+    for(const side of [-1,1]){
+     q.box(0,4.1,side*depth/2,width-.8,3.5,.24,'#334b57')
+     for(let n=1;n<5;n++)q.box(width*(n/5-.5),4.1,side*(depth/2+.15),.23,3.7,.18,'#d6d6d1')
+     q.box(side*width/2,3.6,0,.28,4.65,depth-1,'#50646c')
+    }
    }else{
     q.cyl(0,6.4,0,.76,13,gray)
     q.box(0,12.8,0,5.5,.68,.69,gray)
@@ -179,7 +241,7 @@ export function buildElbrus(scene,art,terrain,refresh){
  }
  scene.add(group)
  rocks(art,terrain.surface)
- valley(art,terrain.surface)
+ valley(group,art,terrain.surface)
  cableways(art,terrain.surface)
  return group
 }

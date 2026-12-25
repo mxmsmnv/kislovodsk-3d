@@ -6,6 +6,8 @@ import {mist} from '../docs/excursion.js'
 import {elbrusTerrain} from '../docs/elbrus.js'
 import {inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
 import {clampMap,inMap} from '../docs/jily.js'
+import {registerPeaks,kmvBounds} from '../docs/kmv.js'
+import {peakLimit} from '../docs/peak-orbit.js'
 
 test('Elbrus survey includes both summits, the Pastukhov rocks and the Baksan valley',()=>{
  const bytes=readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url))
@@ -23,6 +25,22 @@ test('Elbrus survey includes both summits, the Pastukhov rocks and the Baksan va
  assert.equal(surface(-21340,61480)+880,5621)
  assert.ok(Math.abs(surface(-20958,63220)+880-4650)<30)
  assert.ok(!onSummit(summit[0]+33,summit[1]))
+})
+
+test('A selected peak keeps the orbit inside its survey after a rounded link is restored',()=>{
+ const atlas={index:new Map(),keys:new Map(),records:[]},places=[]
+ registerPeaks(places,atlas)
+ registerElbrus(places,atlas)
+ for(const record of atlas.records){
+  const {x,z,code}=record
+  const limit=peakLimit(record,Math.round(x),Math.round(z))
+  assert.ok(limit>0&&limit<=10000,code)
+  assert.equal(peakLimit(record,x+2,z),0)
+  if(code.startsWith('elbrus-'))assert.ok(z-limit>=54000)
+  else assert.ok(x-limit>=kmvBounds.x0&&x+limit<=kmvBounds.right&&z-limit>=kmvBounds.z0&&z+limit<=kmvBounds.bottom)
+ }
+ assert.equal(peakLimit(null,0,0),0)
+ assert.equal(peakLimit({n:'Плаза',x:0,z:0},0,0),0)
 })
 
 test('Both aircraft cross the former Jily-Su boundary and fly past Elbrus without turning back',()=>{

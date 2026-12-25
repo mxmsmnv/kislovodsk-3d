@@ -1,12 +1,52 @@
 import * as T from './three.module.min.js'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=29'
-import {river,bridge} from './mara-terrain.js?v=7'
+import {relief} from './ranges.js?v=486'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=30'
+import {river,bridge} from './mara-terrain.js?v=8'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortHouses,resortLifts} from './resort-data.js?v=3'
-import {village} from './gum.js?v=10'
+import {village} from './gum.js?v=11'
 
 const {hypot,atan2,PI}=Math
 export function resortTerrain(bytes){
- return mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600})
+ const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600})
+ // The original grid cut around Mara leaves one diagonal face short of
+ // the rectangular join. Close it using its measured corner vertices.
+ const g=terrain.geometry,p=g.attributes.position
+ const corners=[[-56000,6800],[-56200,7000],[-56000,7200]]
+ const ids=corners.map(([x,z])=>{
+  for(let i=0;i<p.count;i++)if(p.getX(i)===x&&p.getZ(i)===z)return i
+ })
+ if(ids.every(Number.isInteger)){
+  const source=g.index.array,indices=new Uint32Array(source.length+3)
+  indices.set(source)
+  indices.set(ids,source.length)
+  g.setIndex(new T.BufferAttribute(indices,1))
+ }
+ for(const [,water,outline] of resortLakes)gradeShore(g,water-880,outline)
+ return terrain
+}
+
+// The DEM samples nearby hills at some shoreline vertices. Bring those
+// vertices down to the mapped waterline, blending only the adjacent bank.
+function gradeShore(geometry,level,outline){
+ const points=geometry.getAttribute('position')
+ const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1])
+ const margin=24,left=Math.min(...xs)-margin,right=Math.max(...xs)+margin
+ const north=Math.min(...zs)-margin,south=Math.max(...zs)+margin
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),z=points.getZ(i)
+  if(x<left||x>right||z<north||z>south)continue
+  let inside=false,dist=Infinity
+  for(let j=1;j<outline.length;j++){
+   const [a,b]=outline[j-1],[u,v]=outline[j],dx=u-a,dz=v-b
+   const t=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
+   dist=Math.min(dist,hypot(x-a-t*dx,z-b-t*dz))
+   if((b>z)!==(v>z)&&x<a+dx*(z-b)/dz)inside=!inside
+  }
+  const blend=inside?0:T.MathUtils.smoothstep(dist,2,margin)
+  const y=points.getY(i)
+  points.setY(i,T.MathUtils.lerp(Math.min(level-.45,y),y,blend))
+ }
+ geometry.computeVertexNormals()
 }
 
 function highway(road,art,line,bridges,name,signs){
@@ -48,7 +88,7 @@ function resortLake(road,name,y,outline){
  mesh.setAttribute('position',new T.Float32BufferAttribute(outline.flatMap(([x,z])=>[x,y-880,z]),3))
  mesh.setIndex(T.ShapeUtils.triangulateShape(outline.map(([x,z])=>new T.Vector2(x,z)),[]).flat())
  mesh.computeVertexNormals()
- const lake=new T.Mesh(mesh,new T.MeshLambertMaterial({color:'#397f87',side:T.DoubleSide}))
+ const lake=new T.Mesh(mesh,new T.MeshPhongMaterial({color:'#397f87',specular:'#365364',shininess:22,side:T.DoubleSide}))
  lake.name=name
  road.add(lake)
 }
@@ -147,12 +187,17 @@ function cableways(art,road,height){
  return update
 }
 
-export function buildResorts(scene,art,terrain,height){
- const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+export function buildResorts(scene,art,terrain,height,hasMara=true){
+ // The higher-resolution Mara survey owns this shared rectangle.
+ const material=relief(scene,hasMara?[[-70000,7000,-56000,18000]]:[])
  const land=new T.Mesh(terrain.geometry,material),road=new T.Group()
  land.name='Теберда · Домбай · Архыз'
  scene.add(land,road)
- for(const [name,width,line] of resortWater)river(road,name,width,line)
+ for(const [name,width,line] of resortWater){
+  // Retain the survey profile unless it runs below the local valley floor.
+  const profile=line.map(([x,z,h])=>[x,z,Math.max(h,(terrain.surface(x,z,true)??-Infinity)+880)])
+  river(road,name,width,profile)
+ }
  for(const [name,y,outline] of resortLakes)resortLake(road,name,y,outline)
  for(const [name,width,line] of resortStreets){
   const w=width/2

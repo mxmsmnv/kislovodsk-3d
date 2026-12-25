@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {peakRadius} from './peak-orbit.js?v=1'
 
 // Regional relief is aligned with the outer DEM grid. Keep the original
 // road and railway grades in the corridor and use extra samples on the hills.
@@ -25,7 +26,9 @@ export function registerPeaks(places,atlas){
   const i=places.length,code='kmv-'+i
   const n='Гора '+name,alias=name+' Пятигорье Кавказские Минеральные Воды '+height+' м'
   places.push([n,x,z,'sight',null,alias])
-  const rec={i,code,n,x,z,k:'sight',alias,top:0,r:height>1000?2350:1450,a:-1.12,p:.56,panorama:true}
+  const {x0,z0,right,bottom}=kmvBounds
+  const rec={i,code,n,x,z,k:'sight',alias,top:0,r:height>1000?2350:1450,a:-1.12,p:.56,panorama:true,
+   peakRadius:peakRadius(x,z,x0,right,z0,bottom)}
   atlas.index.set(i,rec);atlas.keys.set(code,rec);atlas.records.push(rec)
  }
 }

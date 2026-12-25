@@ -184,8 +184,13 @@ export function horizon(scene,camera,refresh,height,imagery){
      vec3 light=mix(vec3(.021,.034,.069),vec3(.48+.64*sqrt(max(mu,0.))),daylight);
      light*=mix(vec3(1.),vec3(1.13,.73,.58),terminator);
      vec3 color=mix(land,vec3(.34,.55,.79),mist)*mix(vec3(sunlight),light,orbital);
-     float range=length(n.xz)*R;
-     float blend=max(smoothstep(16400.,40000.,range)*smoothstep(3100.,7600.,h-880.),smoothstep(8200.,18000.,h));
+     // Use the union of the actual terrain footprints, not a circle around
+     // Kislovodsk. A high camera over a summit still sees the surveyed mesh.
+     vec2 metres=n.xz*R;
+     vec2 main=max(vec2(-78000.,-74000.)-metres,metres-vec2(66460.,85960.));
+     vec2 west=max(vec2(-136000.,-5200.)-metres,metres-vec2(-56000.,75600.));
+     float beyond=min(max(main.x,main.y),max(west.x,west.y));
+     float blend=max(smoothstep(-6500.,1200.,beyond)*smoothstep(3100.,7400.,h-880.),smoothstep(16000.,36000.,h));
      color=mix(space+vec3(.045,.19,.44),color,smoothstep(0.,limb,det)*orbital+1.-orbital);
      gl_FragColor=vec4(color,blend);
     }

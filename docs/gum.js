@@ -1,7 +1,8 @@
+import {relief} from './ranges.js?v=486'
 import {gumStreams} from './gum-water.js?v=1'
 import * as T from './three.module.min.js'
 import {gumLine,gumBridges,lookout,villages,parkingLoop} from './gum-road.js?v=2'
-import {roadMesh,mountainTerrain} from './jilyTerrain.js?v=29'
+import {roadMesh,mountainTerrain} from './jilyTerrain.js?v=30'
 
 export function gumTerrain(bytes){
  return mountainTerrain(bytes,{x0:-46800,z0:-9000,step:.625,right:-12000,bottom:18000})
@@ -81,8 +82,8 @@ function viewpoint(art,height,road){
  }
 }
 
-export function buildGum(scene,art,terrain,height,hills){
- const land=new T.Mesh(terrain.geometry,hills.material)
+export function buildGum(scene,art,terrain,height){
+ const land=new T.Mesh(terrain.geometry,relief(scene))
  const road=new T.Group()
  scene.add(land,road)
  land.name='Перевал Гум-Баши'

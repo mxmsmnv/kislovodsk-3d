@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=29'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=30'
 import {maraLine,maraBridges,maraHouses,maraRivers,maraStreets} from './mara-data.js?v=2'
 import {maraName} from './mara.js?v=6'
 

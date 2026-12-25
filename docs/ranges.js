@@ -1,29 +1,86 @@
-import {kmvBounds,regionalTerrain} from './kmv.js?v=3'
+import {kmvBounds} from './kmv.js?v=4'
+import {elbrusBounds} from './elbrus-places.js?v=4'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
+// Add a row or column at each survey boundary. A cell can then end
+// exactly on that boundary instead of straddling it by up to 620 m.
+function axisSamples(axis,edges){
+ const samples=Array.from(new Set([...axis,...edges.filter(x=>x>axis[0]&&x<axis.at(-1))])).sort((a,b)=>a-b)
+ let i=0
+ return samples.map(value=>{
+  while(i<axis.length-2&&axis[i+1]<value)i++
+  return {value,i,f:(value-axis[i])/(axis[i+1]-axis[i])}
+ })
+}
+
 // Extend the local height field with a sampled DEM in the same east/south axes.
 export function ranges(scene,data,height,highlands=false,gum=false,airport=false,resorts=false,elbrus=false){
  const [nx,nz]=new Int32Array(data,0,2),x=new Int32Array(data,8,nx),z=new Int32Array(data,8+4*nx,nz),h=new Int16Array(data,8+4*(nx+nz))
+ const {west,east,south}=elbrusBounds
+ const surveys=[
+  [-8000,-9000,8000,7000],[-12000,-6400,-8000,3600],
+  ...(airport?[[kmvBounds.x0,kmvBounds.z0,kmvBounds.right,-9000],[8000,-9000,kmvBounds.right,kmvBounds.bottom]]:[]),
+  ...(gum?[[-46800,-9000,-12000,18000],[-70000,7000,-46800,18000]]:[]),
+  ...(highlands?[[-32120,7000,0,54000]]:[]),
+  ...(resorts?[[-136000,-5200,-56000,75600]]:[]),
+  ...(elbrus?[[west,54000,east,south]]:[])
+ ]
+ const xs=axisSamples(x,surveys.flatMap(([l,,r])=>[l,r]))
+ const zs=axisSamples(z,surveys.flatMap(([,t,,b])=>[t,b]))
+ const size=xs.length
  const geom=new T.BufferGeometry(),pts=[],idx=[],shade=[],ref=new T.Color()
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const k=j*nx+i,u=x[i],v=z[j],r=Math.hypot(u,v)
+ for(let j=0;j<zs.length;j++)for(let i=0;i<size;i++){
+  const k=j*size+i,u=xs[i].value,v=zs[j].value,r=Math.hypot(u,v)
+  const at=zs[j].i*nx+xs[i].i
+  const a=T.MathUtils.lerp(h[at],h[at+1],xs[i].f)
+  const b=T.MathUtils.lerp(h[at+nx],h[at+nx+1],xs[i].f)
   const edge=Math.max(Math.abs(u)-8000,Math.abs(v+1000)-8000)
-  const q=Math.min(1,Math.max(0,edge/900)),y=height(u,v)*(1-q)+(h[k]-880)*q
-  // Small curvature correction for the far skyline.
-  pts.push(u,y-Math.max(0,r-9000)**2/14000000-(edge<=0?6:0),v)
+  // The outer grid was sampled with a curvature correction. Keep it
+  // except at survey edges where the detailed DEM sets the shared height.
+  let y=T.MathUtils.lerp(a,b,zs[j].f)-880-Math.max(0,r-9000)**2/14000000
+  const gap=surveys.reduce((d,[l,t,r,b])=>Math.min(d,Math.max(l-u,t-v,u-r,v-b)),Infinity)
+  if(gap===0)y=height(u,v)
+  pts.push(u,y,v)
   const rough=Math.sin(i*12.23+j*39.13)*.5+.5, snow=y+rough*185
   ref.set('#aaba88').lerp(new T.Color('#7f935f'),T.MathUtils.smoothstep(edge,170,4900)).lerp(new T.Color('#716d64'),T.MathUtils.clamp((y-840)/1080,0,1))
   ref.lerp(new T.Color('#fbfdff'),T.MathUtils.clamp((snow-2320)/680,0,1)).multiplyScalar(.92+.12*rough)
   shade.push(ref.r,ref.g,ref.b)
-  if(airport&&i&&j&&regionalTerrain(x[i-1],v)&&u<=kmvBounds.right&&z[j-1]>=kmvBounds.z0)continue
-  if(gum&&i&&j&&x[i-1]>=-46800&&u<=-12000&&z[j-1]>=-9000&&v<=18000)continue
-  if(highlands&&i&&j&&x[i-1]>=-32120&&u<=0&&z[j-1]>=7000&&v<=54000)continue
-  if(i&&j&&(u<=-7800||x[i-1]>=7800||v<=-8820||z[j-1]>=6820))idx.push(k-nx-1,k-1,k,k-nx-1,k,k-nx)
+  if(i&&j&&!surveys.some(([l,t,r,b])=>xs[i-1].value>=l&&zs[j-1].value>=t&&u<=r&&v<=b)){
+   idx.push(k-size-1,k-1,k,k-size-1,k,k-size)
+  }
  }
  geom.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  geom.setAttribute('color',new T.Float32BufferAttribute(shade,3))
  geom.setIndex(idx);geom.computeVertexNormals()
- let mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,fog:true})
+ const m=new T.Mesh(geom,relief(scene));scene.add(m)
+ // Sample the exact triangles on the far side of a survey seam.
+ function cell(axis,value){
+  let l=0,r=axis.length-1
+  while(r-l>1){
+   const i=(l+r)>>1
+   if(axis[i].value<=value)l=i
+   else r=i
+  }
+  return l
+ }
+ m.userData.surface=(u,v)=>{
+  if(u<x[0]||u>x.at(-1)||v<z[0]||v>z.at(-1))return
+  const i=cell(xs,u),j=cell(zs,v),k=j*size+i
+  const a=(u-xs[i].value)/(xs[i+1].value-xs[i].value)
+  const b=(v-zs[j].value)/(zs[j+1].value-zs[j].value)
+  const p=geom.attributes.position
+  return a>=b?p.getY(k)*(1-a)+p.getY(k+1)*(a-b)+p.getY(k+size+1)*b:
+   p.getY(k)*(1-b)+p.getY(k+size)*(b-a)+p.getY(k+size+1)*a
+ }
+ return m
+}
+
+// Clip only the shared parts of the detailed surveys. The outer grid
+// already ends at the same boundaries and needs no clipping in the shader.
+export function relief(scene,cutouts=[]){
+ const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,fog:true})
+ const mask=cutouts.map(([l,t,r,b])=>`if(groundPos.x>=${l}.&&groundPos.x<=${r}.&&groundPos.z>=${t}.&&groundPos.z<=${b}.)discard;`).join('\n')
+ mat.customProgramCacheKey=()=>mask
  mat.onBeforeCompile=s=>{
   s.uniforms.strata={value:reliefNoise()}
   s.uniforms.haze={value:scene.fog.color}
@@ -34,12 +91,9 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
    float depth=length(vViewPosition);
    vec3 norm=inverseTransformDirection(normal,viewMatrix);
    float day=smoothstep(.018,.28,haze.g);
-   ${airport?'if(groundPos.x >= -1200. && groundPos.x <= 36480. && groundPos.z >= -40000. && groundPos.z < -8000.) discard;':''}
-   ${gum?'if(groundPos.x >= -70000. && groundPos.x < -46800. && groundPos.z >= 7000. && groundPos.z <= 18000.) discard;':''}
-   ${resorts?'if(groundPos.x >= -136000. && groundPos.x <= -56000. && groundPos.z >= -5200. && groundPos.z <= 75600. && (groundPos.x < -70000. || groundPos.z < 7000. || groundPos.z > 18000.))discard;':''}
-   ${elbrus?'if(groundPos.x>=-39560. && groundPos.x<=-2360. && groundPos.z>=54000. && groundPos.z<=80380.) discard;':''}
-   if(groundPos.x< -7999. && groundPos.x> -12000. && groundPos.z> -6400. && groundPos.z<3600.)discard;
-   float rock=smoothstep(1300.,2600.,groundPos.y);
+   ${mask}
+   float highland=smoothstep(13500.,21000.,length(groundPos.xz));
+   float rock=max(smoothstep(1300.,2600.,groundPos.y),.68*smoothstep(.08,.44,1.-norm.y)*highland);
    float cap=smoothstep(2080.,2850.,groundPos.y+350.*norm.y-320.*abs(norm.x));
    vec3 tint=mix(haze,haze*vec3(.48,.72,1.08),.76*day);
    float mist=.27*smoothstep(3000.,31000.,depth)+.16*smoothstep(20000.,68000.,depth);
@@ -48,15 +102,21 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
    float crag=texture2D(strata,slopeUV/7100.).r-.5;
    float bands=texture2D(strata,(slopeUV+vec2(0.,groundPos.y*2.7))/2450.).r-.5;
    cap=smoothstep(.06,.94,cap+.76*crag+.32*bands);
-   float relief=clamp(1.+day*(.97*crag+.65*bands),.62,1.4);
+   float fine=texture2D(strata,slopeUV/780.).r-.5;
+   float relief=clamp(1.+(.45+.55*day)*(.75*crag+.54*bands+.33*fine),.62,1.4);
    float face=clamp(.57+.65*norm.x+.27*norm.y-.17*norm.z,0.,1.);
    vec3 stone=vec3(.19,.235,.31)*(.43+.74*face);
    vec3 ice=mix(vec3(.31,.44,.63),vec3(1.,.992,.98),face);
    vec3 surface=mix(gl_FragColor.rgb,mix(stone,ice,cap),rock*day);
+   // Distant hills and detailed surveys use one base palette at their
+   // boundaries. The higher scree and permanent ice retain local detail.
+   float baseWeight=highland*(1.-rock);
+   vec3 meadow=vec3(.17,.22,.095)*(.76+.45*face);
+   surface=mix(surface,meadow,.44*baseWeight*day);
    mist=mix(mist*(1.-cap*.74),1.,smoothstep(78600.,92500.,depth));
    // Blend in linear colour, then taper the city fog in output colour space.
    vec2 rim=abs(groundPos.xz+vec2(0.,1000.));
-   float farBlend=smoothstep(8000.,11000.,max(rim.x,rim.y));
+   float farBlend=smoothstep(10500.,18000.,max(rim.x,rim.y));
    gl_FragColor.rgb=mix(localSurface,mix(surface*relief,tint,mist),farBlend);`).replace('#include <fog_fragment>',`
    vec3 distantSurface=gl_FragColor.rgb;
    #include <fog_fragment>
@@ -65,8 +125,7 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
    float skyline=1.-smoothstep(fogFar*.54,fogFar,depth);
    gl_FragColor.rgb=mix(gl_FragColor.rgb,distantSurface,farBlend*skyline);`)
  }
- const m=new T.Mesh(geom,mat);scene.add(m)
- return m
+ return mat
 }
 export function lakeBed(lake,dem,city){
  const shore=lake.shore

@@ -4,6 +4,7 @@ import * as T from './three.module.min.js'
 // Copernicus Sentinel-2 L2A, S2A_38TLP_20250823_0_L2A. Grid spans 32 by 40 km.
 // Fine-scale albedo from Poly Haven, aerial_grass_rock and rocky_terrain_02.
 export function landscape(ground,near,hills,refresh,compact=false,...surveys){
+ const airport=surveys.at(-1)
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
  function load(name,repeat){
@@ -73,7 +74,7 @@ export function landscape(ground,near,hills,refresh,compact=false,...surveys){
      weight*=1.-gorge*max(bank,path)*.96*(1.-smoothstep(640.,1500.,rangeM));
      vec3 lit=outgoingLight/max(diffuseColor.rgb,vec3(.025));
      // Undo the distant mesh tint near the seam so illumination also matches.
-     ${obj===hills?'lit/=mix(vec3(.68,.77,.71),vec3(1.),smoothstep(0.,3800.,edge));':''}
+     ${obj===hills?'lit/=vec3(.68,.77,.71);':''}
      vec3 mapped=sat*clamp(lit,vec3(.04),vec3(2.2))*1.36;
      outgoingLight=mix(outgoingLight,mapped,regionReady*inSurvey*weight);
      // Fine mottling for the local foothills between the road map and outer DEM.
@@ -84,6 +85,21 @@ export function landscape(ground,near,hills,refresh,compact=false,...surveys){
       float scale=smoothstep(900.,2450.,rangeM)*(1.-smoothstep(10000.,15500.,rangeM));
       outgoingLight*=1.+scale*(.67*surfaceNoise+sunward);
      }
+     ${obj===airport?`
+     // Aerial coverage must retain the slope, including where the land
+     // cover in the foothills is a flat polygon or a single land-use colour.
+     float reliefWeight=smoothstep(600.,1600.,rangeM);
+     float ridges=texture2D(landGrain,(groundPos.xz+groundPos.y*.32)/1700.).r-.5;
+     float fineNoise=texture2D(landGrain,groundPos.xz/510.).r-.5;
+     float facing=clamp(.72*grad.x-.37*grad.z,-.42,.42);
+     float crest=smoothstep(.03,.32,slope);
+     float exposed=smoothstep(1250.,2150.,groundPos.y+220.*ridges);
+     float alpine=smoothstep(2100.,3050.,groundPos.y+280.*ridges-260.*crest);
+     vec3 cliffs=mix(vec3(.29,.27,.22),vec3(.86,.91,.99),alpine);
+     float gravel=clamp(max(.67*crest,exposed)*(.8+.5*ridges),0.,1.);
+     outgoingLight=mix(outgoingLight,lit*cliffs,gravel*reliefWeight*(1.-stream));
+     outgoingLight*=1.+reliefWeight*(.58*ridges+.42*fineNoise+.9*facing);
+     `:''}
      if(rangeM<1450.&&detailReady>.99){
       vec2 uv=groundPos.xz+groundPos.y*vec2(.31,-.23);
       vec2 oblique=mat2(.8,.6,-.6,.8)*uv;

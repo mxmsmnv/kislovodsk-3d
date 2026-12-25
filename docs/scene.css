@@ -1036,7 +1036,7 @@ body.touchDriving nav #cameraPad.guided{--radar:84px;bottom:calc(max(8px,env(saf
  position:fixed;z-index:6;top:max(16px,env(safe-area-inset-top));right:76px;
  width:min(310px,calc(100vw - 142px));text-align:right;
 }
-#elbrusPanorama,#airArrivals button,#arrivalList{
+#airArrivals button,#arrivalList{
  color:var(--ink);background:var(--paper);border:1px solid var(--edge);
  border-radius:9px;box-shadow:var(--shadow);padding:10px 14px;font-size:14px
 }
@@ -1051,13 +1051,6 @@ body.touchDriving nav #cameraPad.guided{--radar:84px;bottom:calc(max(8px,env(saf
  #airArrivals{top:74px;right:12px;width:min(290px,calc(100vw - 88px))}
 }
 
-#elbrusPanorama{width:auto;min-height:38px;white-space:nowrap;position:fixed;z-index:6;top:max(16px,env(safe-area-inset-top));right:76px}
-#elbrusTour{width:min(94vw,1200px);height:84dvh;padding:0;border:0;border-radius:12px;background:var(--paper);color:var(--ink)}
-#elbrusTour header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:48px}
-#elbrusTour a{color:inherit}
-#elbrusTour button{font-size:24px;width:42px;height:42px}
-#elbrusTour iframe{width:100%;height:calc(100% - 48px);border:0}
-#elbrusTour::backdrop{background:#16242c99}
 
 #horseBriefing,#horseStatus{
  color:var(--ink);background:var(--paper);border:1px solid var(--edge);
