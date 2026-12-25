@@ -133,7 +133,7 @@ export function plateMounts(geometry,[name,length,bodyHeight]){
  const end=[]
  for(const side of [-1,1]){
   if(name.endsWith('-motorcycle')&&side>0)continue
-  const y=name.endsWith('-motorcycle')?.61:name==='Ikarus-280'?(side<0?.94:.73):name==='minibus'||name==='delivery'?.52:max(.35,min(.58,bodyHeight*.34))
+  const y=name==='GAZ-66'?(side<0?.831:.803):name==='niva'?(side<0?.728:.49):name.endsWith('-motorcycle')?.61:name==='Ikarus-280'?(side<0?.94:.73):name==='minibus'||name==='delivery'?.52:max(.35,min(.58,bodyHeight*.34))
   let depth=0
   ray.ray.direction.set(0,0,-side)
   for(const x of [-.25,-.125,0,.125,.25])for(const offset of [-.054,0,.054]){

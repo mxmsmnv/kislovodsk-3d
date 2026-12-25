@@ -1,7 +1,8 @@
 // Original cockpit artwork. Coordinates describe the central 1600 × 1000 field.
 // Most surfaces are painted once. Only the small instrument insert changes in motion.
 export const interiors={
- niva:{style:'niva',rim:231,hub:915,spokes:2,accent:'#bac4c8',badge:'ВАЗ',pillar:545,trim:'#383c40'},
+ 'GAZ-66':{style:'gaz66',rim:259,hub:926,spokes:3,accent:'#a7ab8b',badge:'ГАЗ',pillar:622,trim:'#69714a'},
+ niva:{style:'niva',rim:229,hub:927,spokes:3,accent:'#d13537',badge:'ВАЗ',pillar:545,trim:'#232831'},
  'VAZ-2101':{style:'classic',rim:227,hub:921,spokes:2,accent:'#eee0b9',badge:'ВАЗ',pillar:562,trim:'#875131'},
  'Volga-3110':{style:'volga',rim:213,hub:907,spokes:4,accent:'#b1baca',badge:'ГАЗ',pillar:502,trim:'#50535c'},
  BMW_X5_2020_e0cb9b7d5f:{style:'bmw',rim:218,hub:917,spokes:3,accent:'#c9d4db',badge:'BMW',pillar:492,trim:'#624332'},
@@ -143,7 +144,18 @@ export function paintCabin(c,spec){
    line(1512,112,2106,112,20,dark)
    line(1512,665,2106,665,16,dark)
   }
-  if(heli){
+  if(s==='gaz66'){
+   // Panoramic glass, folded visors and a vertical mirror outside the left pillar.
+   for(const x of [272,1124]){
+    rect(x,52,374,60,grad(52,112,'#41443a','#676752','#3b3c30'),10)
+    for(const u of [x+17,x+354]){line(u,44,u,64,9,black);screw(u,64)}
+   }
+   line(177,160,236,212,10,black)
+   line(177,404,236,360,10,black)
+   line(240,204,240,368,9,black)
+   bezel(206,198,88,176,9)
+   rect(213,205,74,162,grad(205,367,'#b6d4dd','#71848b','#41494a'),5)
+  }else if(heli){
    for(const x of [650,1030])line(x,0,x,108,32,dark)
    bezel(665,-20,348,110)
    for(let i=0;i<11;i++)rocker(681+i*29,28,i===1?'#933525':dark)
@@ -163,7 +175,7 @@ export function paintCabin(c,spec){
    }
   }
   if(!heli){
-   const paint={classic:'#cbb990',niva:'#305794',volga:'#70353c',bmw:'#334f74',dodge:'#627964',lambo:'#214a84'}
+   const paint={classic:'#cbb990',niva:'#465e55',volga:'#70353c',bmw:'#334f74',dodge:'#627964',lambo:'#214a84'}
    if(paint[s]){
     const v=s==='lambo'?637:670
     poly(grad(v-43,v+13,'#b1bcc5',paint[s],'#1b2431'),202,v+14,409,v-31,1103,v-31,1470,v+14)
@@ -185,6 +197,16 @@ export function paintCabin(c,spec){
      line(tip-173,y-14,tip+173,y-34,6,black)
      disc(tip,y-35,8,black);disc(tip,y-35,3,steel)
      disc(x,y+14,13,black);disc(x,y+14,6,'#515652')
+    }
+   }else if(s==='gaz66'){
+    for(const x of [470,1226]){
+     line(x,681,x-212,612,8,black)
+     line(x,680,x-212,611,2,steel)
+     line(x-378,608,x-48,627,6,black)
+     line(x-372,605,x-53,624,2,'#a0a69d')
+     line(x-354,607,x-260,593,4,dark)
+     line(x-260,593,x-60,624,4,dark)
+     disc(x,674,13,black);disc(x,674,5,steel)
     }
    }else for(const x of [365,1050]){
     const y=s==='lambo'?640:674
@@ -302,6 +324,41 @@ export function paintCabin(c,spec){
   c.restore()
   return
  }
+ if(s==='gaz66'){
+  // Painted steel and the offset, removable instrument plate of the GAZ-66-11.
+  rect(-650,663,2900,570,grad(663,1025,'#939a67',trim,'#545c42','#393d30'),14)
+  line(-650,666,2250,666,6,black)
+  line(-650,691,2250,691,4,'#a1a779')
+  line(-650,702,2250,702,8,'#363c29')
+  for(const x of [225,474,724,1316,1550])screw(x,689)
+  rect(850,712,340,174,grad(712,886,'#343733','#16191a'),8)
+  for(const x of [861,1178])for(const v of [723,875])screw(x,v)
+  for(let i=0;i<8;i++){
+   const x=887+i*38
+   disc(x,731,10,black);disc(x,730,7,['#3c3c39','#8a2722','#8a2722','#184d82','#265a32','#265a32','#8a2722','#8a2722'][i])
+   disc(x-2,728,2,'#ffffff60')
+  }
+  for(const [x,v,value,top,label,step] of [
+   [912,771,3,6,'кг/см²',1],[912,837,0,60,'А',15],
+   [1127,771,78,120,'°C',30],[1127,837,50,100,'%',25]
+  ])dial(x,v,30,value,top,label,step,cream,'#f4dec2',true)
+  for(const [x,value,top] of [[1254,7,10],[1389,3,4]])dial(x,785,52,value,top,'кг/см²',top/5,cream,'#f5efde')
+  for(const x of [1254,1389])knob(x,876,16)
+  for(const x of [250,425,529,621])knob(x,778,16)
+  for(const x of [250,425,529,621])line(x-12,748,x+12,748,2,cream)
+  rect(323,736,52,103,'#343833',4)
+  for(let i=0;i<4;i++)for(const x of [338,360]){disc(x,750+i*24,9,black);disc(x,748+i*24,5,'#9a9481')}
+  for(const x of [464,546,618]){disc(x,855,18,black);line(x,853,x-8,834,8,steel);disc(x-8,834,8,dark)}
+  // Metal shift diagram and an unpadded passenger handrail.
+  rect(1476,735,160,99,'#252822',4)
+  for(const x of [1486,1626])for(const v of [745,824])screw(x,v)
+  for(const x of [1515,1555,1595])line(x,758,x,811,2,cream)
+  line(1515,784,1595,784,2,cream)
+  for(const [i,n] of ['1','2','3','4','ЗХ'].entries())text(n,1515+40*Math.floor(i/2),i%2?820:750,11)
+  for(const x of [1506,1808]){disc(x,904,18,black);screw(x,904)}
+  line(1507,901,1808,901,21,black);line(1507,897,1808,897,5,'#636866')
+  return
+ }
  if(s==='uaz'){
   rect(-500,702,2800,320,grad(702,1010,'#b3b999','#7a8567','#48503f'))
   for(let i=0;i<17;i++)screw(80+i*107,722)
@@ -323,17 +380,33 @@ export function paintCabin(c,spec){
   line(1388,772,1830,772,3,steel)
   rect(1449,788,62,13,steel,4)
  }else if(s==='niva'){
-  bezel(536,687,528,208,15)
-  rect(1358,829,572,119,'#161718',12)
-  line(1362,940,1926,940,9,'#45484a')
-  for(let i=0;i<5;i++)rocker(1094+34*i,829)
-  for(const x of [1136,1228]){
-   disc(x,749,44,steel);disc(x,749,41,black)
-   for(let n=-3;n<=3;n++){
-    const w=Math.sqrt(35*35-(n*9)**2)
-    line(x-w,749+n*9,x+w,749+n*9,4,'#444a4c')
-   }
+  // Sport interior: tablet above the vents and a hooded instrument cluster.
+  rect(512,643,571,253,grad(643,896,'#484c50','#22252a','#141619'),76)
+  rect(522,652,548,225,'#171b20',66)
+  rect(538,673,513,194,'#0e1014',58)
+  for(let i=0;i<40;i++)line(618+i*9,651,623+i*9,651,2,'#b83333')
+  rect(1065,557,366,170,'#111215',17)
+  rect(1078,566,339,151,'#273038',9)
+  rect(1110,575,188,131,'#ded4be',6)
+  for(const [a,b,u,v] of [[1117,584,1287,680],[1141,698,1263,581],[1130,611,1294,637],[1179,578,1212,705]]){
+   line(a,b,u,v,9,'#fff5e2')
+   line(a,b,u,v,1,'#b7b2aa')
   }
+  poly('#2b6fac',1201,641,1189,656,1201,653,1212,656)
+  for(let i=0;i<4;i++)disc(1093,590+i*32,5,i===0?'#e6b64b':'#c8d1dc')
+  rect(1304,575,103,131,'#161a21',6)
+  disc(1355,626,27,'#363941')
+  poly('#e0e3e7',1349,613,1349,638,1369,626)
+  rect(1316,677,78,3,'#495667')
+  rect(1316,677,40,3,'#eda133')
+  for(const x of [1099,1238])vent(x,736,127,68)
+  for(const x of [1124,1230,1336])knob(x,855,31)
+  for(const x of [1093,1199,1305])line(x,854,x+5,842,3,'#e0dfdb')
+  for(let i=0;i<6;i++)rocker(1103+i*39,923)
+  poly('#df3731',1193,927,1183,947,1203,947)
+  disc(1055,862,20,'#182334');disc(1055,862,16,'#2d8ee6');disc(1055,862,13,black)
+  rect(1458,819,493,123,'#16191d',10)
+  line(1460,934,1930,934,4,'#3e434a')
  }else{
   rect(-400,771,2300,75,grad(771,846,lux?'#865b3b':trim,lux?'#39251b':'#1f2429'))
   line(-400,849,2050,849,sport?8:4,sport?accent:steel)
@@ -509,6 +582,10 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
   for(let i=0;i<6;i++)rect(697+36*i,825,27,10,['#60302c','#67301d','#38855a','#493f24','#4e2c29','#612b29'][i],2)
   return
  }
+ if(s==='gaz66'){
+  dial(1019,810,64,speed,120,'км/ч',20,cream,'#f1eacf')
+  return
+ }
  if(s==='uaz'){
   dial(773,794,63,speed,120,'КМ/Ч',20)
   for(const [x,value,top,label,step] of [
@@ -563,6 +640,18 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
   text(k,800,766,43,'#ffffff');text('km/h',846,780,11,steel)
   return
  }
+ if(s==='niva'){
+  for(const d of [-1,1]){
+   const x=800+d*142
+   dial(x,765,78,d<0?rpm:speed,d<0?8:180,d<0?'×1000':'км/ч',d<0?1:20,'#ee8939','#e7ebf0')
+   disc(x,765,6,'#d0d1d4')
+  }
+  rect(746,716,108,98,'#151b21',8)
+  text(k,800,747,32,'#f2f3f4')
+  text('км/ч',800,772,13,'#9ba7b3')
+  text(gear,800,796,16,'#e5e7ed')
+  return
+ }
  const van=s==='gazelle',muscle=s==='dodge',volga=s==='volga'
  const ink=van?'#9eeeab':muscle?'#fff5ed':cream
  const y=muscle?766:van?763:volga?774:785
@@ -570,7 +659,7 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
  const r=muscle?79:van?73:volga?62:65
  if(!muscle)bezel(580,y-86,440,174,22)
  if(muscle)for(const d of [-1,1])disc(800+d*gap,y,86,grad(678,850,steel,black,steel))
- if(s==='niva')for(const d of [-1,1])disc(800+d*gap,y,69,black)
+
  dial(800-gap,y,r,rpm,8,'×1000',1,ink)
  dial(800+gap,y,r,speed,muscle?280:van?200:volga?200:180,'км/ч',20,ink)
  if(muscle||van){
@@ -600,9 +689,19 @@ export function paintHub(c,spec){
   poly('#0c0c0d',-67,-62,0,-79,67,-62,55,26,0,80,-55,26)
   text('LAMBORGHINI',0,-43,15,'#edcf73')
   poly('#d4ab4e',-43,-6,-29,1,-17,-3,19,-9,41,2,31,9,38,28,24,17,13,35,10,12,-11,15,-19,35,-22,13,-37,10)
+ }else if(s==='gaz66'){
+  disc(0,0,83,grad(-83,83,'#545653','#151716','#2a2d29'))
+  disc(0,0,65,black);disc(0,0,59,'#2b2d2b')
+  text(badge,0,2,34,'#c8c8bc','Georgia')
  }else if(s==='uaz'){
   disc(0,0,72,steel);disc(0,0,62,'#142d29')
   poly(steel,-94,-30,-24,-17,0,6,24,-17,94,-30,37,-1,0,27,-37,-1)
+ }else if(s==='niva'){
+  c.save();c.scale(1,.49)
+  disc(0,0,82,'#9fa6aa');disc(0,0,75,'#16191b')
+  c.restore()
+  poly('#cdd4d7',-55,-5,-6,-21,41,-20,8,17,-44,18,-6,5,3,-11)
+  line(-55,0,41,-20,5,'#cdd4d7')
  }else if(s==='dodge'){
   text('D O D G E',-11,0,27,'#f3f5f7')
   for(let i=0;i<2;i++)line(58+i*12,12,70+i*12,-12,8,'#e13531')

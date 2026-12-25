@@ -11,7 +11,9 @@ const root=new URL('../docs/cars/',import.meta.url)
 const catalog=JSON.parse(readFileSync(new URL('fleet.json',root)))
 const credits=readFileSync(new URL('index.html',root),'utf8')
 const files=readdirSync(root).filter(f=>f.endsWith('.glb'))
-assert.equal(files.length,144)
+const garageModels=['GAZ-66.glb','Niva-Sport.glb']
+assert.equal(files.length,144+garageModels.length)
+for(const model of garageModels)assert.ok(files.includes(model))
 for(const f of files)assert.ok(credits.includes('href="'+f+'"'))
 assert.ok(!credits.includes('by-nc'))
 const read=url=>Uint8Array.from(readFileSync(url)).buffer

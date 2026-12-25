@@ -5,8 +5,8 @@ import {serviceBody,services,sedan} from './serviceVehicles.js?v=5'
 import {detailKamazCab} from './kamaz-cab.js?v=1'
 import {chineseCars,exoticFamily,isChineseCar,yardAssets,yardModels} from './yard-assets.js?v=3'
 import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=8'
-import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=376'
-import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=369'
+import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=377'
+import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 
 // The traffic GLBs use a single indexed primitive with baked vertex colours.
 // The separate library includes other formats which never enter this loader.
@@ -18,6 +18,8 @@ export function carGeometry(data){
  const start=28+word(12)
  if(word(start-4)!==0x004e4942)throw Error('BIN')
  const g=new T.BufferGeometry()
+ const axles=header.meshes[0].extras?.axles
+ if(axles)g.userData.axles=axles
  function attr(i,Type,n,normalized=false){
   const a=header.accessors[i],b=header.bufferViews[a.bufferView]
   if(a.count*n*Type.BYTES_PER_ELEMENT!==b.byteLength||b.byteStride||a.byteOffset)throw Error('Vehicle layout')

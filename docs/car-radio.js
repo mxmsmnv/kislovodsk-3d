@@ -11,7 +11,7 @@ const channels={
  house:['Дип-хаус','Deep house','深度浩室','Deep house'],
  chill:['Чиллаут','Chillout','放松音乐','Chillout']
 }
-const presets={niva:'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','Volga-3110':'chanson',
+const presets={niva:'caucasus','GAZ-66':'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','Volga-3110':'chanson',
  'Ikarus-280':'chanson',minibus:'pop',BMW:'classic',Dodge:'pop',Lamborghini:'trance'}
 const column=['ru','en','zh','tr'].indexOf(language)
 const keys=Object.keys(channels)

@@ -1,4 +1,4 @@
-import {twoWheelRig} from './vehicle-wheels.js?v=369'
+import {twoWheelRig} from './vehicle-wheels.js?v=370'
 import {su27} from './su27.js?v=4'
 import {ka62} from './ka62.js?v=370'
 import * as T from './three.module.min.js'
