@@ -1,5 +1,5 @@
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=4'
+import {t,language,distance} from './language.js?v=6'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -467,9 +467,9 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
-import {garage} from './garage.js?v=380'
-import {excursion} from './excursion.js?v=388'
-let tripView,carPicker
+import {garage} from './garage.js?v=382'
+import {excursion} from './excursion.js?v=390'
+let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=350'
 import {walk,roadStart} from './walk.js?v=385'
 import {groundWalls,buildingParts} from './ground-walls.js?v=214'
@@ -477,7 +477,7 @@ import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=2'
 import {movement,keyboardNavigation} from './movement.js?v=352'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=370'
-import {panels,sightList} from './panels.js?v=367'
+import {panels,sightList} from './panels.js?v=368'
 import {clearance,terrainSurface} from './clearance.js?v=366'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
 import {alignParkCrossings,alignKislovodskayaBridgePaths,buildBridges,postOfficeJunction,paintPostOffice} from './bridges.js?v=26'
@@ -626,7 +626,7 @@ import {elbrusTerrain,buildElbrus} from './elbrus.js?v=3'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=3'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=3'
 import {regionalRoads} from './kmv-roads.js?v=1'
-import {airportFlights} from './kmv-flights.js?v=4'
+import {airportFlights} from './kmv-flights.js?v=6'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=3'
@@ -634,6 +634,7 @@ import {resortTrees} from './resort-data.js?v=3'
 import {maraTerrain,buildMara} from './mara-terrain.js?v=7'
 import {maraRoads,maraWater} from './mara.js?v=6'
 import {maraTrees} from './mara-data.js?v=2'
+import {horseRide,horseTrails,drawTrail,horsePanel} from './horse.js?v=5'
 import {mountainHerds} from './herds.js?v=3'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
@@ -660,7 +661,7 @@ let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
 import {citySound} from './sound.js?v=357'
 import {driveNavigator} from './drive-navigator.js?v=7'
-import {miniMap} from './minimap.js?v=83'
+import {miniMap} from './minimap.js?v=84'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza} from './plaza.js?v=114'
@@ -2863,7 +2864,7 @@ function camera(){
   cam.rotation.set(-pitch,yaw,0,'YXZ')
  }
  const trip=modes?.riding?null:groundMode||(flying&&!eagleActive&&cruise&&!flight?airMode:null)
- if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph)
+ if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph,trip==='horse'?horse:null)
  else tripView.stop(cam)
  if(eagleActive)eagle.view(cam,gaze,obstacles,on.trees)
  cam.updateMatrixWorld()
@@ -3252,6 +3253,13 @@ function frame(t){
   return
  }
  if(modes?.ground&&walkFrame!=null&&modes.tick(min(.085,max(0,(t-walkFrame)/1000))))refresh()
+ if(groundMode==='horse'&&horse.stage==='done'){
+  horseLanding=horse.landing
+  tripView.parkHorse()
+  modes.select('ground')
+  groundPanel('walk')
+  horseLanding=null
+ }
  if(resortScene){
   updateResortLinks()
   if(resortScene.road.visible&&X< -85000&&dist<4000)resortScene.update(t*.001)
@@ -3304,7 +3312,8 @@ function frame(t){
    directions.update(t)
    carControls.display(measuredKph,tripView.driver)
   }
-  const driver=carTrip?{x:X,z:Z,show:showStreet,route:directions.route}:null
+  if(groundMode==='horse')horseStatus()
+  const driver=groundMode==='horse'?{x:X,z:Z,trail:horse.route}:carTrip?{x:X,z:Z,show:showStreet,route:directions.route}:null
   radar(t,driver?.x??pos.x,driver?.z??pos.z,yaw,measuredKph,pos.y-(rider?bridgeGround:obstacles.ground)(pos.x,pos.z),driver)
  }
  if(sound?.due(t)){
@@ -3889,7 +3898,7 @@ function menu(){
   next?.focus()
  }
  $('#info').onclick=async()=>{
-  $('dialog').showModal()
+  $('#mapHelp').showModal()
   const link=$('#surveyLink')
   try{
    const {samples,totals,progressRecords,format}=await import('./survey.js?v=2')
@@ -3897,7 +3906,7 @@ function menu(){
    link.textContent=t('Сверка улиц · осталось {0} из {1}',format(stats.remaining),format(stats.total))
   }catch{link.textContent=t('Открыть журнал сверки улиц')}
  }
- $('#close').onclick=()=>$('dialog').close()
+ $('#close').onclick=()=>$('#mapHelp').close()
  document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{
   if(b.dataset.season===season)return
   let preset=document.querySelector('[data-hour][aria-pressed=true]')
@@ -4577,18 +4586,62 @@ function guide(active){
  if(!active){keyboard?.stop();beam(false)}
  window.dispatchEvent(new Event("resize"))
 }
-const trips={walk:[5,1.65],bike:[10,1.65],moto:[50,1.7],niva:[20,1.31]}
+const trips={horse:[5,2.48],walk:[5,1.65],bike:[10,1.65],moto:[50,1.7],niva:[20,1.31]}
 function changeDriverView(){
- if(!carTrip&&!(flying&&(airMode==='drone'||airMode==='plane')))return
+ if(groundMode==='horse'&&horse.stage!=='ride')return
+ if(groundMode!=='horse'&&!carTrip&&!(flying&&(airMode==='drone'||airMode==='plane')))return
  tripView.toggleDriver()
  const button=$('#driverView')
  button.setAttribute('aria-pressed',String(tripView.driver))
- button.querySelector('span').textContent=t(tripView.driver?'Снаружи':'Кабина')
+ button.querySelector('span').textContent=t(tripView.driver?'Снаружи':groundMode==='horse'?'От первого лица':'Кабина')
  resetGaze();cv.focus({preventScroll:true});refresh()
+}
+function startHorse(route,coat){
+ wake();stopMotion();stopGyro()
+ if(flying)guide(false)
+ leaveGround()
+ flight=cruise=settling=null
+ cancelInput();keyboard.stop()
+ chosen=-1;$('#card').hidden=true
+ horse.prepare(route,coat)
+ modes.select('horse')
+ groundPanel('horse')
+ removeTrail=drawTrail(scene,route)
+ $('#horseStatus strong').textContent=t(route.name)
+ horseStatus()
+ cv.focus({preventScroll:true})
+}
+function horseStatus(){
+ const panel=$('#horseStatus'),ready=horse.stage==='ride'
+ const label=ready?horse.remaining<.01?t('Конец тропы'):
+  t(['Шаг','Рысь','Галоп'][pilot.kph/5-1])+' · '+distance(Math.round(horse.remaining),'м'):
+  t({mount:'Посадка',dismount:'Спешивание',turn:'Разворот'}[horse.stage])
+ const output=panel.querySelector('output')
+ if(output.textContent!==label)output.textContent=label
+ const auto=panel.querySelector('[data-auto]')
+ const caption=t(horse.auto?'Стоп':'По тропе')
+ if(auto.textContent!==caption)auto.textContent=caption
+ if(auto.getAttribute('aria-pressed')!==String(horse.auto))auto.setAttribute('aria-pressed',String(horse.auto))
+ auto.disabled=!ready||horse.remaining===0
+ for(const b of panel.querySelectorAll('[data-turn],[data-exit]'))b.disabled=!ready
+}
+function horseAction(action){
+ if(groundMode!=='horse'||horse.stage!=='ride')return
+ keyboard.stop();resetGaze()
+ if(action!=='toggleAuto'&&tripView.driver)changeDriverView()
+ horse[action]()
+ horseStatus()
+ cv.focus({preventScroll:true});refresh()
 }
 function groundPanel(id){
  tripView.stop(cam)
  groundMode=id
+ const ridingHorse=id==='horse'
+ document.body.classList.toggle('horse',ridingHorse)
+ $('#horseStatus').hidden=!ridingHorse
+ if(!ridingHorse&&!(id==='walk'&&horseLanding)){
+  removeTrail?.();removeTrail=null;tripView.clearHorse()
+ }
  directions.setVisible(carTrip,carPicker.car)
  const mobileCar=carTrip&&(touchDevice||navigator.maxTouchPoints>0)
  carControls.show(mobileCar)
@@ -4606,9 +4659,9 @@ function groundPanel(id){
  if(id)$('#tip').hidden=true
  if(rider&&id!=='niva'){bars??=handlebars();bars.select(id)}
  cam.near=id ? .16 : .65;cam.updateProjectionMatrix()
- $('#flightGuide [data-key=KeyA]').setAttribute('aria-label',rider?'A · '+t('Поворот влево'):'A · '+t('Влево'))
- $('#flightGuide [data-key=KeyD]').setAttribute('aria-label',rider?'D · '+t('Поворот вправо'):'D · '+t('Вправо'))
- $('#flightGuide [data-key=KeyS]').setAttribute('aria-label',rider?'S · '+t('Тормоз и медленный задний ход'):'S · '+t('Назад'))
+ $('#flightGuide [data-key=KeyA]').setAttribute('aria-label',rider||ridingHorse?'A · '+t('Поворот влево'):'A · '+t('Влево'))
+ $('#flightGuide [data-key=KeyD]').setAttribute('aria-label',rider||ridingHorse?'D · '+t('Поворот вправо'):'D · '+t('Вправо'))
+ $('#flightGuide [data-key=KeyS]').setAttribute('aria-label',ridingHorse?'S · '+t('Остановиться'):rider?'S · '+t('Тормоз и медленный задний ход'):'S · '+t('Назад'))
  const active=!!id,step=active?trips[id][0]:5
  eyeHeight=carTrip?carPicker.car.eye:active?trips[id][1]:1.65
  const speed=$('#flightSpeed')
@@ -4617,7 +4670,8 @@ function groundPanel(id){
  speed.dispatchEvent(new Event('input',{bubbles:true}))
  $('#cameraPad').classList.toggle('guided',active)
  $('#cameraPad').classList.toggle('onGround',active)
- setDriverButton(carTrip)
+ setDriverButton(carTrip||ridingHorse)
+ if(ridingHorse)$('#driverView span').textContent=t('От первого лица')
  droneButton.setAttribute('aria-pressed',String(active))
  droneButton.setAttribute('aria-label',carTrip?t(carPicker.car.label):active?document.querySelector('[data-trip="'+id+'"]').firstChild.textContent.trim():t('Передвижение'))
  resetSpeed();refresh()
@@ -4640,6 +4694,9 @@ let previousTip
 let tripRequest=0
 async function travel(id,landing){
  const request=++tripRequest
+ if(id==='horse'){
+  keyboard.stop();wake();openHorse(X,Z);return
+ }
  if(twoWheelers[id]){
   await tripView.loadRide(id)
   if(request!==tripRequest)return
@@ -4762,6 +4819,7 @@ function wake(){
  refresh()
 }
 function startDemo(){
+ if(groundMode==='horse')return
  keyboard.stop()
  stopGyro()
  stopMotion()
@@ -4807,7 +4865,7 @@ function idleFrame(t){
   }else if(!demo.auto)[dist,yaw,pitch]=demo.path(dt)
   refresh()
  }
- if(gyroActive||held||$('dialog').open){activityAt=t;return}
+ if(gyroActive||held||$('dialog[open]')){activityAt=t;return}
  // Inactivity hides the interface only. Playback always requires a click.
  const idle=t-activityAt
  if(idle>=(demo?3000:30000)&&!document.body.classList.contains('quiet')){
@@ -4835,6 +4893,8 @@ function playbackControls(){
    return
   }
   wake()
+  if($('dialog[open]'))return
+  if(e.key==='Escape'&&groundMode==='horse'){horseAction('dismount');return}
   if(e.key==='Escape'&&directions.escape()){e.preventDefault();return}
   if(e.key==='Escape'&&modes.ground){leaveGround();return}
   if(e.key==='Escape'&&(restoreViewport||document.body.classList.contains('theater')))toggleScreen()
@@ -4847,7 +4907,7 @@ function playbackControls(){
 function interact(){
  $('#driverView').onclick=changeDriverView
  window.addEventListener('keydown',e=>{
-  if(!(carTrip||flying&&(airMode==='drone'||airMode==='plane'))||e.repeat||e.code!=='KeyV'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||
+  if(!(groundMode==='horse'||carTrip||flying&&(airMode==='drone'||airMode==='plane'))||e.repeat||e.code!=='KeyV'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||
      e.target.closest('input,textarea,select,dialog')||$('dialog[open]'))return
   e.preventDefault()
   changeDriverView()
@@ -4976,6 +5036,7 @@ function interact(){
   blocked:streetBlocked,ride:()=>rider,
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
+   if(removeTrail&&groundMode==='walk'&&horse.onFoot(x,z))return false
    if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
    if(regionalTerrain(x,z)&&!airportLot(x,z))return true
    if(streetBlocked(x,z)||walkers.blocked(x,z,feet,from))return true
@@ -4986,6 +5047,7 @@ function interact(){
 
   pilot,attitude,quad:()=>airMode==='quad',
   startCar(view){
+   if(horseLanding)return horseLanding
    if(inElbrus(view.X,view.Z)&&!inHighlands(view.X,view.Z)){
     if(!elbrus||rider||!onSummit(view.X,view.Z))return null
     return {X:summit[0],Z:summit[1],yaw:view.yaw}
@@ -5006,9 +5068,14 @@ function interact(){
    write(view){({X,Z,dist,yaw,pitch}=view);bound()}
   }
  }
- modes=movement(world,{drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
- keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&airMode==='plane',returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider,walking:()=>groundMode==="walk",
-  busy:()=>flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
+ horse=horseRide(world)
+ openHorse=horsePanel(horseTrails({jily:highlands,bermamyt:highlands,gum}),startHorse)
+ $('#horseStatus [data-auto]').onclick=()=>horseAction('toggleAuto')
+ $('#horseStatus [data-turn]').onclick=()=>horseAction('reverse')
+ $('#horseStatus [data-exit]').onclick=()=>horseAction('dismount')
+ modes=movement(world,{horse:()=>horse,drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
+ keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&airMode==='plane',returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
+  busy:()=>groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
    carControls?.stop()
    if(airportTrip?.trip)airportTrip.stop()

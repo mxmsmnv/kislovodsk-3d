@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=391">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=396">
 <link rel="stylesheet" href="loader/loader.css?v=1">
 </head>
 <body>
@@ -362,6 +362,27 @@
   <button type="submit" data-go data-text="go"></button>
  </form>
 </section>
+<dialog id="horseBriefing" aria-labelledby="horseTitle">
+ <form>
+  <header><strong id="horseTitle">Конная прогулка</strong><button type="button" data-close aria-label="Закрыть">×</button></header>
+  <label>Маршрут<select name="trail"></select></label>
+  <label>Масть<select name="coat">
+   <option value="0">Гнедая</option><option value="1">Вороная</option><option value="2">Серая</option>
+  </select></label>
+  <h3>Перед посадкой</h3>
+  <ol>
+   <li>Дождитесь окончания посадки. Начните с шага. Вперёд — W, остановка — S.</li>
+   <li>Держитесь тропы. A и D смещают лошадь влево и вправо. Z и X меняют аллюр.</li>
+   <li>Перед разворотом или спешиванием остановитесь. На экране есть кнопки для обоих действий.</li>
+  </ol>
+  <label class="confirmation"><input type="checkbox" name="confirm" required>Инструктаж пройден</label>
+  <button type="submit" disabled>Сесть в седло</button>
+ </form>
+</dialog>
+<section id="horseStatus" hidden>
+ <strong></strong><output></output>
+ <div><button type="button" data-auto>По тропе</button><button type="button" data-turn>Развернуться</button><button type="button" data-exit>Спешиться</button></div>
+</section>
 <div id="mountainStops" role="group" aria-label="Горная дорога" hidden>
  <button type="button">←</button><span aria-live="polite"></span><button type="button">→</button>
 </div>
@@ -369,6 +390,7 @@
  <div id="tripList">
  <strong>Передвижение</strong>
  <button data-trip="walk">Пешком <small>до 15 км/ч</small></button>
+ <button data-trip="horse">Верхом <small>до 15 км/ч</small></button>
  <button data-trip="bike">Велосипед · горный <small>до 30 км/ч</small></button>
  <button data-trip="moto">Мотоцикл · Эндуро 250 <small>до 100 км/ч</small></button>
  <button id="chooseCar" aria-controls="garage"><span id="carLabel">Автомобиль</span><small>Выбрать ›</small></button>
@@ -468,7 +490,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=474"></script></body></html>
+</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=478"></script></body></html>
 
 
 

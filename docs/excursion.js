@@ -5,11 +5,12 @@ import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=377'
 import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=3'
+import {horseModel} from './horse-model.js?v=2'
 import {traveller} from './travellers.js?v=373'
 import {margin,cloudBand} from './drone.js?v=370'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
-const distance={walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
+const distance={horse:5.6,walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
 const clouds=[[-3680,312,-2650],[2950,490,-3050],[-2650,618,3170],[4100,472,1800],[-7620,590,1350],[740,326,-5420]]
 
 export function mist(x,y,z,band=450){
@@ -86,10 +87,11 @@ export function excursion(scene,garage){
  const cache=new Map(),rides=new Map(),anchor=new T.Vector3(),axis=new T.Vector3()
  let drawCabin,cabin,flares,driver=false,cabinFov=68
  let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
+ let parked
  function stop(cam){
   if(!id)return
   flares?.clear()
-  model.body.visible=false
+  if(model!==parked)model.body.visible=false
   if(sky)sky.bank.visible=false
   if(dash)dash.pane.visible=false
   cam.near=initialNear;cam.updateProjectionMatrix()
@@ -97,6 +99,16 @@ export function excursion(scene,garage){
  }
  return {
   stop,
+  parkHorse(){
+   if(id!=='horse')return
+   parked=model
+   parked.showRider(false)
+   model.body.visible=true
+  },
+  clearHorse(){
+   if(parked)parked.body.visible=false
+   parked=null
+  },
   async loadRide(key){
    if(cache.has(key)||rides.has(key))return
    const name=key==='moto'?'enduro-motorcycle':'mountain-bicycle'
@@ -118,19 +130,19 @@ export function excursion(scene,garage){
   get position(){return previous},
   get driver(){return driver},
   get inCabin(){return !!cabin},
-  toggleDriver(){if(id==='niva'||id==='drone'||id==='plane')driver=!driver},
+  toggleDriver(){if(id==='niva'||id==='drone'||id==='plane'||id==='horse')driver=!driver},
   wheel(delta){
    if(driver){cabinFov=clamp(cabinFov+delta*.025,54,82);return}
-   const minimum=id==='niva'?.56:id==='drone'?.62:id==='plane'?.55:0
+   const minimum=id==='horse'?.64:id==='niva'?.56:id==='drone'?.62:id==='plane'?.55:0
    goal=clamp(goal+clamp(delta*.0018,-.52,.52),minimum,id==='niva'?1.65:3.8)
   },
-  view(cam,key,p,yaw,gaze,ground,blocked,attitude,speed,steer,time,kph){
+  view(cam,key,p,yaw,gaze,ground,blocked,attitude,speed,steer,time,kph,horse){
    const vehicle=key==='niva'?garage?.car:null
-   const modelKey=vehicle?.key??key
+   const modelKey=horse?'horse-'+horse.coat:vehicle?.key??key
    if(id!==key){
     stop(cam);id=key;initialNear=cam.near
     if(!cache.has(modelKey)){
-     const m=vehicle?garage.model:traveller(id,rides.get(id))
+     const m=horse?horseModel(horse.coat):vehicle?garage.model:traveller(id,rides.get(id))
      rides.delete(id)
      if(id!=='plane'&&id!=='drone'&&id!=='quad'){
       const [c,map]=canvas(64,64),g=c.createRadialGradient(32,32,1,32,32,32)
@@ -168,18 +180,21 @@ export function excursion(scene,garage){
    const bank=quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
    body.position.set(p.x,base+(walk?.044*Math.abs(sin(phase)):0),p.z)
    body.rotation.set(walk?0:(quad?0:slope)-orbit*1.3-(air?attitude.nose:0),yaw,bank,'YXZ')
-   model.animate(dt,turn,phase,slope,travel,speed)
+   model.animate(dt,turn,phase,slope,travel,speed,horse?.mount)
+   if(horse)model.showRider(!driver)
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()
    cam.near=air?.32:.14;cam.fov=driver?cabinFov:68;cam.updateProjectionMatrix()
    const az=yaw+gaze.yaw,external=smooth(zoom,0,.94)
-   const offset=vehicle?(driver?0:.14)-slope:air&&driver?0:.24*external
+   const offset=horse?(driver?.14:.29)-slope:vehicle?(driver?0:.14)-slope:air&&driver?0:.24*external
    const elevation=clamp(offset+orbit*1.3-gaze.pitch,-1.42,1.55)
    const follow=vehicle?Math.max(7.6,vehicle.length*1.42+2.2):distance[id]
    const radius=driver?0:follow*zoom*max(1,1.13/cam.aspect)
    axis.set(sin(az)*cos(elevation),sin(elevation),cos(az)*cos(elevation))
    anchor.set(p.x,p.y+(air?0:(base+.99-p.y)*external),p.z)
-   if(heli&&driver){
+   if(horse){
+    anchor.set(0,driver?2.48:1.56,driver?-.14:0).applyQuaternion(body.quaternion).add(body.position)
+   }else if(heli&&driver){
     anchor.set(.49,.12,-1.85).applyQuaternion(body.quaternion).add(body.position)
    }else if(id==='plane'&&driver){
     anchor.set(...pilotEye).applyQuaternion(body.quaternion).add(body.position)
@@ -190,7 +205,7 @@ export function excursion(scene,garage){
    let reach=radius
    for(let d=.22;d<=radius+.4;d+=air?1:.32){
     const r=min(d,radius),x=anchor.x+r*axis.x,z=anchor.z+r*axis.z
-    if(anchor.y+r*axis.y<ground(x,z)+.18||(!air&&blocked(x,z))){
+    if(anchor.y+r*axis.y<ground(x,z)+.18||(!air&&!horse&&blocked(x,z))){
      reach=max(0,r-(air?1:.32));break
     }
    }
@@ -203,11 +218,11 @@ export function excursion(scene,garage){
    cam.position.copy(anchor).addScaledVector(axis,reach)
    const cockpit=vehicle||heli||id==='plane'
    const fraction=reach/follow,inside=cockpit?Number(driver):1-smooth(fraction,.02,.31)
-   const fade=cockpit?1-inside:smooth(fraction,air?.37:car?.26:.18,air?.65:.5)
+   const fade=horse?1:cockpit?1-inside:smooth(fraction,air?.37:car?.26:.18,air?.65:.5)
    body.visible=fade>0
    model.paint.opacity=fade
    model.paint.transparent=fade<1
-   const pitch=air&&driver?-.085:vehicle?(driver?-.085:reach?-.025:-.72):-.085*inside+(air?slope*.42:walk?0:slope)*inside
+   const pitch=horse?0:air&&driver?-.085:vehicle?(driver?-.085:reach?-.025:-.72):-.085*inside+(air?slope*.42:walk?0:slope)*inside
    cam.rotation.set(-elevation+pitch,az,bank*(.09+.6*inside),'YXZ')
    if(quad){
     cam.rotation.set(-elevation-orbit*1.3-attitude.nose*inside,az,bank*(.09+.91*inside),'YXZ')

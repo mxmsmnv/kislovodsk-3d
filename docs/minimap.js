@@ -88,16 +88,21 @@ export function miniMap(canvas,city,data,mountainRoads,waterfalls=[],streamsInWe
   last=t
   const zoom=160/radius
   if(!scale||abs(zoom/scale-1)>.25||hypot(cx-x,cz-z)*scale>98)paint(x,z,zoom)
-  if(driver){
+  if(driver?.show){
    const name=currentStreet(driver.x,driver.z,yaw)
    if(name!==undefined)driver.show(name)
   }else labelX=undefined
-  const route=driver?.route
+  const route=driver?.route,trail=driver?.trail
   if(previous&&previous[0]===x&&previous[1]===z&&previous[2]===yaw&&previous[3]===zoom&&previous[4]===route)return
   previous=[x,z,yaw,zoom,route]
   ctx.setTransform(1,0,0,1,160,160)
   ctx.save();ctx.rotate(yaw);ctx.scale(zoom/scale,zoom/scale)
   ctx.drawImage(tile,(cx-x)*scale-320,(cz-z)*scale-320)
+  if(trail){
+   ctx.beginPath()
+   for(const [u,v] of trail.points)ctx.lineTo((u-x)*scale,(v-z)*scale)
+   ctx.lineWidth=4*scale/zoom;ctx.strokeStyle='#ffce7e';ctx.stroke()
+  }
   if(route?.parts.length){
    const {parts,cursor,along}=route
    let i=cursor

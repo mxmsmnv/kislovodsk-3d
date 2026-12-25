@@ -141,7 +141,7 @@ export function panels($,hide,travel,section,garage){
      (menus.get(current)!==aside||innerWidth<720))open(null)
  },true)
  window.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&current&&!$('dialog').open&&!e.target.matches('input[type=search]')){
+  if(e.key==='Escape'&&current&&!$('dialog[open]')&&!e.target.matches('input[type=search]')){
    e.stopImmediatePropagation()
    if(!$('#garage').hidden){$('#garageBack').click();return}
    const b=current;open(null);b.focus()
