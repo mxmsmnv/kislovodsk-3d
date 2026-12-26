@@ -1,5 +1,5 @@
 import {cars} from './garage.js?v=387'
-import {airportYaw,rentalPlaces,returnPlaces,returnWalk,returnYaw,airportGuide} from './airport.js?v=6'
+import {airportPoint,airportYaw,rentalPlaces,returnPlaces,returnWalk,returnYaw,airportGuide} from './airport.js?v=7'
 import {guidedBus} from './walk.js?v=387'
 import {distance,t,language} from './language.js?v=2'
 
@@ -22,7 +22,16 @@ export function airportDrive(garage,parking,nearCars,view,travel,stop){
   const car=cars[i]
   return {x,z,car,slot:i,yaw:airportYaw,model:[car.file,...car.spec.slice(1)],inspection:true,parked:true}
  })
- parking.fillInspection(slots.map(car=>({...car,rental:car})))
+ const parked=[]
+ for(const [left,right] of [[16,60],[104,133]])for(let u=left+3;u<right-2;u+=2.7){
+  for(const v of [40,63]){
+   if(Math.round(u+v)%3===0)continue
+   const [x,z]=airportPoint(u,v)
+   const car=cars[parked.length%4]
+   parked.push({x,z,yaw:airportYaw+(v===40?Math.PI:0),model:[car.file,...car.spec.slice(1)],inspection:true,parked:true})
+  }
+ }
+ parking.fillInspection([...slots.map(car=>({...car,rental:car})),...parked])
  const returned=new Set()
  let trip,selected,loading=false
  const nearby=(car,{X,Z})=>Math.hypot(X-car.x,Z-car.z)<6.2

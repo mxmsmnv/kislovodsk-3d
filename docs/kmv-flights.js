@@ -112,6 +112,38 @@ function runway(road){
   strip(markings,14,53,w-1,w+1,.42)
   strip(markings,length-53,length-14,w-1,w+1,.42)
  }
+ // Threshold blocks, touchdown-zone pairs and the runway designators.
+ for(const direction of [1,-1]){
+  const at=d=>direction>0?d:length-d
+  for(const [d,count] of [[150,3],[300,3],[450,2],[600,2],[750,1],[900,1]]){
+   for(const side of [-1,1])for(let i=0;i<count;i++){
+    const w=side*(10+i*3.2)
+    strip(markings,at(d),at(d+22),w-1,w+1,.42)
+   }
+  }
+  for(const side of [-1,1]){
+   const w=side*12
+   strip(markings,at(380),at(425),w-2.6,w+2.6,.42)
+  }
+  const digits=direction>0?'12':'30'
+  const strokes={1:'bc',2:'abged',3:'abgcd',0:'abcdef'}
+  const bars={a:[0,0,5,1],b:[4,1,5,7],c:[4,7,5,13],d:[0,12,5,13],e:[0,7,1,13],f:[0,1,1,7],g:[0,6,5,7]}
+  for(const [i,n] of [...digits].entries()){
+   for(const part of strokes[n]){
+    const [l,a,r,b]=bars[part],offset=i*7-6
+    strip(markings,at(83-a),at(83-b),direction*(offset+l),direction*(offset+r),.42)
+   }
+  }
+ }
+ const lamps=new T.InstancedMesh(new T.BoxGeometry(.42,.28,.42),white,2*Math.ceil(length/60))
+ const matrix=new T.Matrix4()
+ let index=0
+ for(let i=0;i<length;i+=60)for(const side of [-1,1]){
+  const {x,z}=runwayPoint(i,side*30.5)
+  lamps.setMatrixAt(index++,matrix.makeTranslation(x,runwayElevation(i)+.37,z))
+ }
+ lamps.name='Огни ВПП 12/30'
+ road.add(lamps)
  for(const [data,material] of [[surface,asphalt],[markings,white]]){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(data,3));g.computeVertexNormals()

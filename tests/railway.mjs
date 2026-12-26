@@ -104,6 +104,13 @@ for(const axis of [railNorth,railSouth]){
   assert.ok(Number.isFinite(ground)&&ground<h-880+.2)
  }
 }
+// The two through carriageways meet in plan, but the lower car must not
+// jump to the A-157 deck when approaching from the R-217.
+const junction=[29098.38,-34615.53]
+const upper=airportGround(...junction,terrain,undefined,1,-527)
+const lower=airportGround(...junction,terrain,undefined,1,-533)
+assert.ok(upper-lower>5&&upper-lower<6)
+assert.ok(Math.abs(upper+527)<.5&&Math.abs(lower+533)<.5)
 // The slip road crosses the A-157 nearly five metres above the carriageway.
 for(let z=-18565;z< -18530;z+=.5){
  for(const x of [7267.4,7268.5,7269.6]){

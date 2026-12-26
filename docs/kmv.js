@@ -61,6 +61,7 @@ export function regionalObjects(scene,terrain,bytes){
  const matrix=new T.Matrix4(),color=new T.Color()
  for(let i=0;i<data.length;i+=5){
   const x=kmvBounds.x0+2*data[i],z=kmvBounds.z0+2*data[i+1]
+  if(Math.hypot(x-29550,z+35230)<410||Math.hypot(x-28665,z+34789)<150)continue
   const type=data[i+4]===4?1:0,key=[Math.floor(x/step),Math.floor(z/step),type].join('/')
   if(!cells.has(key))cells.set(key,{type,rows:[]})
   cells.get(key).rows.push([x,z,data[i+2],data[i+3],data[i+4]])
@@ -96,7 +97,7 @@ export function regionalObjects(scene,terrain,bytes){
 
 // Light background traffic on the regional roads outside the playable route.
 // The same positions feed the low-poly vehicles and the aerial markers.
-export function regionalTraffic(group,routes,airCars,roadAt){
+export function regionalTraffic(group,routes,airCars){
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),routes.length*4)
  mesh.name='Транспорт КМВ';mesh.frustumCulled=false;mesh.count=0
  group.add(mesh)
@@ -114,7 +115,7 @@ export function regionalTraffic(group,routes,airCars,roadAt){
     const dx=u-x,dz=v-z,length=Math.hypot(dx,dz)
     const a=x+t*dx-dz/length*1.55,b=z+t*dz+dx/length*1.55
     const altitude=h+(y-h)*t-880
-    if(!Number.isFinite(altitude)||roadAt(a,b,12))continue
+    if(!Number.isFinite(altitude)||!length)continue
     const distance=Math.hypot(a-eye.x,altitude-eye.y,b-eye.z)
     const tint=palette[(i+j)%palette.length]
     if(distance>440){

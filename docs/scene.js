@@ -496,8 +496,12 @@ function roadVertex(x,z){
  const y=roadHeights[i]
  return Number.isNaN(y)?roadHeights[i]=height(x,z):y
 }
+let airportDeck
 function bridgeGround(x,z){
- if(airport&&inAirport(x,z))return height(x,z)
+ if(airport&&inAirport(x,z)){
+  const deck=airportDeck&&hypot(x-airportDeck.x,z-airportDeck.z)<32?airportDeck.y:undefined
+  return airportGround(x,z,airport,undefined,1,deck)
+ }
  // The last stretch of the airport road extends into the city grid.
  if(airport&&z< -7200){
   const highway=airportAt(x,z,0,true)
@@ -525,7 +529,7 @@ function bridgeGround(x,z){
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
 import {landscape} from './landscape.js?v=486'
-import {pedestrians} from './pedestrians.js?v=366'
+import {pedestrians} from './pedestrians.js?v=367'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=350'
 import {boulevardPair} from './boulevardPair.js?v=6'
 import {vehicles as createVehicles} from './vehicles.js?v=379'
@@ -561,7 +565,7 @@ function vehicleObstructed(pose){
 streetBlocked.airport=(x,z,heading)=>{
  const pose=driverPose(x,z,heading,rider)
  if(parking.vehicleBlocked(pose,obstacles,overBridge,nearCars.parkedFootprint))return true
- if(inAirport(x,z))return !airportLot(x,z)&&!airportAt(x,z,2.2)
+ if(inAirport(x,z))return !airportLot(x,z)&&!expoLot(x,z)&&!airportAt(x,z,2.2)
  return carWalls?.(x,z)||false
 }
 streetBlocked.turnBlocked=(x,z,heading)=>{
@@ -659,17 +663,18 @@ import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
 import {buildKhasaut} from './khasaut.js?v=7'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
+import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=18'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=23'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
 import {peakLimit} from './peak-orbit.js?v=1'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
-import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=4'
-import {regionalRoads} from './kmv-roads.js?v=1'
+import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=5'
+import {regionalRoads} from './kmv-roads.js?v=2'
 import {beginApproach,canLand,depart,stepApproach} from './approach.js?v=1'
 import {airNavigation} from './air-nav.js?v=1'
-import {airportFlights} from './kmv-flights.js?v=7'
-import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=6'
+import {airportFlights} from './kmv-flights.js?v=8'
+import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=1'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=6'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -2497,7 +2502,7 @@ function traffic(){
  lampSites=zaryaLights(lampSites,d.r).filter(a=>!forestLamp(a,d.r))
  roadRoutes=routes;carGroup=new T.Group();scene.add(carGroup)
  airCars=distantObjects(carGroup,'Автомобили · дальний план',1500,true)
- if(airport)kmvTraffic=regionalTraffic(carGroup,kmvRoads,airCars,airportAt)
+ if(airport)kmvTraffic=regionalTraffic(carGroup,kmvRoads,airCars)
  trafficControl=trafficPlan(roadRoutes,conflicts,bridgeGround,ikarusRoute)
  routeSign=ikarusDisplay(carGroup)
  signalUpdate=signalLights(trafficControl.signals,carGroup,T,batch,put,upload,bridgeGround,touchDevice)
@@ -2978,7 +2983,9 @@ function camera(){
  if(modes?.ground){
   cam.clearViewOffset()
   cam.fov=68;cam.updateProjectionMatrix()
-  cam.position.set(X,(rider?bridgeGround(X,Z):obstacles.ground(X,Z))+eyeHeight+modes.lift,Z)
+  const ground=rider?bridgeGround(X,Z):obstacles.ground(X,Z)
+  airportDeck=rider&&airport&&inAirport(X,Z)?{x:X,z:Z,y:ground}:undefined
+  cam.position.set(X,ground+eyeHeight+modes.lift,Z)
   cam.rotation.set(-pitch,yaw,0,'YXZ')
  }
  const trip=modes?.riding?null:groundMode||(flying&&!eagleActive&&cruise&&!flight?airMode:null)
@@ -3090,7 +3097,7 @@ async function setup(){
  scene.add(sun,sun.target,ambient,searchLight,searchLight.target)
  art=studio(scene,null,touchDevice);terrain();mountains=ranges(scene,ridgeData,height,!!highlands,!!gum,!!airport,!!resorts,!!elbrus)
  if(airport){
-  airportScene=buildAirport(scene,art,airport,refresh)
+  airportScene=buildAirport(scene,art,airport,refresh,d.r)
   flights=airportFlights(airportScene.road,airport)
   if(kmvObjects)kmvObjects=regionalObjects(scene,airport,kmvObjects)
  }
@@ -3119,7 +3126,7 @@ async function setup(){
  const overviewRoutes=mountainRoutes.filter(({prefix})=>available[prefix.slice(0,-1)])
  if(airport){
   overviewRoutes.push({prefix:'airport-',points:airportLine})
-  kmvRoads=regionalRoads.map(path=>path.map(([x,z])=>[x,z,airport.surface(x,z,true)+880]))
+  kmvRoads=regionalRoads
   for(const points of kmvRoads)overviewRoutes.push({prefix:'kmv-',points})
  }
  airRoads=mountainOverview(scene,overviewRoutes)
@@ -3163,6 +3170,7 @@ async function setup(){
  grill76(art,height)
  grand94(art,height)
  dom98(art,height)
+ if(airport)d=terminalPaths(d)
  d.walkDecks=over151(art,height)
  d.walkDecks.push(kurzalBridge(art,height,d.r),...kurzalWalks(),...stationPlatformWalks(d.t,railY))
  fuel151(art,height)
@@ -3318,7 +3326,7 @@ async function setup(){
  const valleyRiver=riverBarrier([[valleyWater[0],valleyWater[2],1.34]])
  const inValley=(x,z)=>x> -3900&&x< -1350&&z>22360&&z<23900
  const aulWater=riverBarrier(khasautStreams.filter(([name])=>name).map(([name,w,axis])=>[name,axis,w/6]))
- obstacles.ground=(x,z)=>(airport&&inAirport(x,z)?platformGround(x,z):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
+ obstacles.ground=(x,z)=>(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
  obstacles.blocked=(x,z,driving=false)=>{
   if(highlands&&!driving){
    if(hypot(x-fallPoint[0],z-fallPoint[1])<155)return !roadAt(x,z,2.8,true)
@@ -3339,7 +3347,7 @@ async function setup(){
   if(highlands&&!driving&&x> -17300&&x< -15900&&z>21200&&z<21980){
    return !roadAt(x,z,3.9,true)&&aulWater(x,z)
   }
-  if(airport&&inAirport(x,z))return !airportLot(x,z)&&!airportAt(x,z,driving ? .25 : 2.1)&&(driving||platformGround(x,z)==null)
+  if(airport&&inAirport(x,z))return !airportLot(x,z)&&!expoLot(x,z)&&!airportAt(x,z,driving ? .25 : 2.1)&&(driving||!terminalSquare(x,z)&&platformGround(x,z)==null)
   if(inGum(x,z)&&gum||inHighlands(x,z)&&highlands)return !roadAt(x,z,driving?3.9:5.5,!driving)
   if(x< -6050&&z<1900&&roadAt(x,z,driving?3.8:5.5)?.access)return false
   const deck=northDeck.at(x,z)
@@ -3944,7 +3952,7 @@ function menu(){
   places(){
    const catalog=[]
    const shortcuts={'bermamyt-2132':'бермамыт','gum-6524':'гум баши','airport-0':'аэропорт','honey-falls':'медовые водопады'}
-   const suggested=['jily-4774','bermamyt-2132','gum-6524','honey-falls','dombay-6447','arkhyz-8809','airport-0']
+   const suggested=['airport-16','airport-19','airport-20','airport-21','airport-22','airport-23','jily-4774','bermamyt-2132','gum-6524','honey-falls','dombay-6447','arkhyz-8809','airport-0']
    for(const {i,text} of index){
     const [,x,z,kind]=places[i]
     const code=atlas.index.get(i)?.code
@@ -5274,7 +5282,7 @@ function interact(){
   blockedOnFoot(x,z,feet,from){
    if(removeTrail&&groundMode==='walk'&&horse.onFoot(x,z))return false
    if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
-   if(regionalTerrain(x,z)&&!airportLot(x,z))return true
+   if(regionalTerrain(x,z)&&!airportLot(x,z)&&!terminalSquare(x,z))return true
    if(streetBlocked(x,z)||walkers.blocked(x,z,feet,from))return true
    if(walkers.enabled&&updateBoulevardPair?.blocked(x,z,feet,from))return true
    const roof=vehicleTop(x,z)
@@ -5283,6 +5291,7 @@ function interact(){
 
   pilot,attitude,quad:()=>airMode==='quad',surface:height,floor:flightFloor,
   startCar(view){
+   airportDeck=undefined
    if(horseLanding)return horseLanding
    if(inElbrus(view.X,view.Z)&&!inHighlands(view.X,view.Z)){
     if(!elbrus||rider||!onSummit(view.X,view.Z))return null
@@ -5292,8 +5301,13 @@ function interact(){
    if(rider&&airport&&inAirport(view.X,view.Z)){
     const hit=airportAt(view.X,view.Z,225)
     if(!hit||rider.length>10)return null
-    const yaw=Math.atan2(-hit.dx,-hit.dz)
-    return {X:view.X,Z:view.Z,yaw}
+    const length=hypot(hit.dx,hit.dz)
+    const sign=hit.dx*sin(view.yaw)+hit.dz*cos(view.yaw)>0?-1:1
+    const yaw=Math.atan2(-sign*hit.dx,-sign*hit.dz)
+    const lane=min(1.55,hit.width/4)
+    const X=hit.x-sign*hit.dz/length*lane,Z=hit.z+sign*hit.dx/length*lane
+    if(streetBlocked(X,Z,yaw))return null
+    return {X,Z,yaw}
    }
    if(rider&&(inGum(view.X,view.Z)&&gum||inHighlands(view.X,view.Z)&&highlands||view.X< -6050&&view.Z<1950&&roadAt(view.X,view.Z,250)?.access))return startMountainDrive(view,rider,streetBlocked)
    if(rider)return roadStart(view,roadRoutes,rider,streetBlocked,bridgeGround,

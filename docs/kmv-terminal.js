@@ -64,18 +64,43 @@ export function terminalFacade(art,hall){
   tower.box(i*6.3,11,k*1.4,.15,22,.1,steel)
   tower.box(i*8.73,24.7,k*1.95,.12,4.1,.1,steel)
  }
- const chapel=hall.frame(-150,0,31,0)
- const stone='#e0d7bf',gold='#c99d43'
- chapel.box(0,3.55,0,10.4,7.1,12,stone)
- chapel.part('pyr',0,8,0,11,2.3,13,gold)
+ // The apron wing continues beyond the folded landside glass.
+ const wing=hall.frame(71,0,-11)
+ wing.box(0,5.1,0,73,10.2,18,steel)
+ wing.box(0,10.38,0,74,.42,19,silver)
+ wing.box(0,5.2,9.1,72,8.8,.22,glass)
+ for(let i=-12;i<=12;i++)wing.box(i*2.98,5.1,9.25,.14,9.6,.22,silver)
+ for(const x of [-17,22]){
+  wing.box(x,5,-13,9,4,9,glass)
+  wing.box(x,7.2,-13,9.4,.4,9.3,steel)
+ }
+ // Roof ridges follow the repeated folds in the front glazing.
+ for(let i=0;i<17;i++){
+  const x=-81+i*7
+  front.rod(x-3.5,13.8,0,x,15.2,0,.28,silver)
+  front.rod(x,15.2,0,x+3.5,13.8,0,.28,silver)
+  front.box(x,4.04,3.9,6.98,.21,7.6,'#c6d2d4')
+ }
+ const chapel=hall.frame(-117,0,39,0)
+ const stone='#f1eee0',gold='#c99d43',roof='#8eb9a4',blue='#225d9b'
+ chapel.box(0,3.55,0,8.5,7.1,9.2,stone)
+ chapel.part('pyr',0,8,0,9.1,2.3,10,roof)
  chapel.cyl(0,10.6,0,4.16,4.45,stone)
- chapel.part('orb',0,13.25,0,4.65,4.1,4.65,gold)
- chapel.cyl(0,15.3,0,.09,1.95,gold)
- chapel.box(0,15.69,0,1.15,.09,.09,gold)
- chapel.box(0,2.05,6.14,2.57,4,.33,'#704433')
- chapel.part('orb',0,5.8,6.18,1.85,1.85,.21,'#765b45')
+ chapel.part('orb',0,13.25,0,4.65,4.1,4.65,blue)
+ chapel.part('spire',0,15.03,0,2.5,2.7,2.5,blue)
+ for(let i=0;i<8;i++){
+  const f=chapel.frame(0,0,0,i*Math.PI/4)
+  f.box(0,10.6,2.07,.52,2.91,.14,glass)
+  f.box(0,10.6,2.15,.06,2.91,.07,stone)
+ }
+ chapel.cyl(0,17.19,0,.09,1.95,gold)
+ chapel.box(0,17.5,0,1.15,.09,.09,gold)
+ chapel.box(0,2.05,4.65,2.57,4,.33,'#704433')
+ chapel.part('orb',0,5.8,4.72,1.85,1.85,.21,'#765b45')
  for(const side of [-1,1]){
-  chapel.box(side*3.66,3.55,6.1,.47,7.2,.52,'#f0e4c8')
-  chapel.part('orb',side*5.38,6.54,0,3.3,2.2,6.12,gold)
+  chapel.box(side*3.66,3.55,4.62,.47,7.2,.52,'#f0e4c8')
+  chapel.part('orb',side*4.25,6.54,0,2.3,1.8,5.4,roof)
+  chapel.box(side*4.29,3.89,0,.18,4.4,1.36,glass)
+  chapel.part('orb',side*4.29,6.08,0,.18,1.36,1.36,glass)
  }
 }

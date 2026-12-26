@@ -760,6 +760,13 @@ body.tagGlow #tags .street-name{color:#f5f0e4;-webkit-text-stroke-color:#222824}
  font-size:14px;text-align:center
 }
 #resortLinks button,#airportDrive button{width:auto;height:auto;flex-shrink:0;background:var(--gold);color:#241f16;white-space:nowrap;min-height:36px;padding:7px 12px;border-radius:8px}
+body:has(#carRadio:not([hidden])) #airportDrive:not([hidden]){
+ top:calc(max(12px,env(safe-area-inset-top)) + 66px)
+}
+body:has(#carRadio:not([hidden]) #stationList:not([hidden])) #airportDrive{visibility:hidden}
+@media(max-width:910px){
+ body:has(#carRadio:not([hidden])):has(#airportDrive:not([hidden])) #airArrivals{top:calc(max(12px,env(safe-area-inset-top)) + 172px)}
+}
 @media(max-width:620px){
  #resortLinks:not([hidden]),#airportDrive:not([hidden]){flex-direction:column;gap:5px;padding:8px;font-size:12px}
  #resortLinks button,#airportDrive button{font-size:13px;white-space:normal;max-width:100%}
@@ -909,6 +916,7 @@ body:has(#mountainStops:not([hidden])) #tip{display:none}
 #driveNav [data-go]{width:100%;font-weight:700;background:#62e0f3;color:#123340;border-radius:7px}
 #driveNav [data-go]:hover{background:#9dedff}
 body:has(#airportDrive:not([hidden]),#resortLinks:not([hidden])) #driveNav{top:calc(max(16px,env(safe-area-inset-top)) + 72px)}
+body:has(#carRadio:not([hidden])):has(#airportDrive:not([hidden])) #driveNav{top:calc(max(16px,env(safe-area-inset-top)) + 132px)}
 @media(max-width:660px){
  #driveNav{width:calc(100vw - 118px);font-size:13px}
  #driveNav [data-caption]{font-size:12px}

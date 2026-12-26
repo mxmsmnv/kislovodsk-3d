@@ -6,13 +6,29 @@ import {driveNetwork,guidance} from '../docs/drive-routing.js'
 import {road,gumRoad,plateauRoad,khasautRoad,honeyRoad} from '../docs/jily.js'
 import {maraRoads} from '../docs/mara.js'
 import {resortRoads} from '../docs/resort-roads.js'
-import {roadLabels} from '../docs/airport.js'
+import {roadLabels,airportStops,pickup} from '../docs/airport.js'
 
 const map=JSON.parse(readFileSync(new URL('../docs/map.json',import.meta.url)))
 const city=JSON.parse(readFileSync(new URL('../docs/city.json',import.meta.url)))
 const motor=trafficRoutes(map,city,new Map())
 const network=driveNetwork(motor,[road,plateauRoad,khasautRoad,honeyRoad,gumRoad,...maraRoads,...resortRoads,...roadLabels])
 const station={x:-4,z:-205,yaw:0}
+// A route must reach the streets in the town itself, not just its motorway exit.
+const airport={x:pickup[0],z:pickup[1]}
+const town=id=>{
+ const [x,z]=airportStops.find(stop=>stop[0]===id)[5]
+ return {x,z}
+}
+for(const id of [19,20,21,22,23]){
+ const centre=town(id)
+ assert.ok(network.plan(station,centre)?.offset<2)
+ assert.ok(network.plan(centre,airport)?.length>1000)
+ assert.ok(network.plan(airport,centre)?.offset<2)
+}
+for(const [from,to] of [[station,town(20)],[town(20),town(19)],[town(19),airport],[town(16),airport],[town(17),airport]]){
+ assert.ok(network.plan(from,to)?.length>100)
+ assert.ok(network.plan(to,from)?.length>100)
+}
 for(const [x,z] of [[-14523,51460],[-22285,21823],[-16874,21992],[-39603,14638],[-87818,67643],[-124627,38383],[29472,-35213]]){
  const path=network.plan(station,{x,z})
  assert.ok(path?.length>10000)

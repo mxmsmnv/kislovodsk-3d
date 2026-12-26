@@ -26,7 +26,7 @@ function routeIndex(map,entrance,controlled){
  let id=0
  function index(points,road,width,deck,spacing,loop=false,platform=false,terminal=false){
   const [x,z]=points[0]
-  if(abs(x)>7000||z< -7500||z>6400)return
+  if(!terminal&&(abs(x)>7000||z< -7500||z>6400))return
   const key=floor(x/cell)*1024+floor(z/cell)
   if(!grid.has(key))grid.set(key,[])
   grid.get(key).push({points,road,width,deck,spacing,loop,platform,terminal,id:++id})
