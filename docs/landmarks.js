@@ -51,33 +51,40 @@ function fountain(o,r,music=false){
   if(music)f.cyl(r*.49,r*.23,0,.097,r*(.66+.21*cos(j*2.7)),c,2)
  }
 }
+// Три отдельных цветника к востоку от туевой аллеи. Границы берём
+// из контуров map.g[378–380], а не из ширины всей долины.
 function roses(studio,at){
- let angle=.252,px=1460,pz=441
- const map=(u,v)=>[px+u*cos(angle)-v*sin(angle),pz+u*sin(angle)+v*cos(angle)]
- const base=(u,v)=>at(...map(u,v),angle)
+ studio.level('trees',1750)
  const petals=['#b34c43','#ffbc9b','#e76572','#efbd56','#cc3c57','#f3e7d0','#d96a46']
- for(let j=-9;j<=9;j++){
-  studio.level('trees',1750)
-  for(let k of [-1,1]){
-   for(let i=0;i<4;i++){
-    let u=k*(15+i*13),v=14*j
-    // The cross alley skirts the beds at an angle. Keep roses north
-    // of its sandy path and leave the central walk clear.
-    if(map(u,v)[1]>560)continue
-    if(abs(u-32)<22&&abs(v-37)<23)continue
-    let f=base(u,v)
-    f.box(0,.09,0,12.4,.58,12.87,'#558447')
-    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
-     let bush=base(u+a*2.2,v+b*2.2)
-     bush.part('hedge',0,.6,0,2.06,1.46,2.06,'#537039')
-     bush.part('hedge',0,1.1,0,1.61,.71,1.66,petals[(i*3+j+11+(k+1)*2)%7])
-    }
-   }
+ const place=(u,v)=>at(1464+u*67-v*19,443+u*10+v*103,.15)
+ for(let row=0;row<10;row++)for(let col=0;col<9;col++){
+  const tint=petals[(col*3+row+11)%petals.length]
+  for(let a=0;a<3;a++)for(let b=0;b<4;b++){
+   const f=place((col+(a+.5)/3)/9,(row+(b+.5)/4)/10)
+   const h=.59+.11*sin(row+col+b)
+   f.part('hedge',0,.37,0,2.24,h+.28,2.39,'#507335')
+   if((col+row)%2===0||row%4===1)f.part('hedge',0,h,0,1.94,.38,1.95,tint)
   }
  }
- for(let j=0;j<7;j++)for(let i=0;i<47;i++){
-  const a=i/47*2*PI+.37*j,r=2+j*2.1+sin(a*5+j*.87)*1.71
-  base(31+r*cos(a),37+r*sin(a)).part('orb',0,.86,0,2,1.16,2,j%2?'#b52f45':'#e66368')
+ // Круглый цветник в центре семи лучевых дорожек.
+ for(let i=0;i<52;i++){
+  const a=i*2*PI/52
+  at(1498.4+4.61*cos(a),399.5+4.61*sin(a)).part('hedge',0,.32,0,1.15,.73,1.15,'#91a035')
+  if(i%2===0)at(1498.4+3.62*cos(a),399.5+3.62*sin(a)).part('hedge',0,.36,0,1.12,.8,1.24,'#d0b33d')
+ }
+ // На белом фоне к северу от круга — роза с двумя парами листьев.
+ const stem=(u,v)=>at(1510-u*.98-v*.2,256-u*.2+v*.98,.2)
+ for(let v=3;v<=39;v+=.8)stem(.76*sin(v*.13),v).part('hedge',0,.36,0,1.5,.81,1.47,'#3b652a')
+ for(const [side,v] of [[1,5],[-1,10],[1,21],[-1,25]]){
+  for(let i=0;i<9;i++){
+   const leaf=stem(side*(.8+i*.62),v+2*sin(i*.29))
+   leaf.part('hedge',0,.44,0,1.53,1.19,1.3+1.32*sin(i*PI/8),'#476d3b')
+  }
+ }
+ for(let j=0;j<5;j++)for(let i=0;i<36;i++){
+  const a=i*PI/18+j*.5,r=1.15+j*1.12+.44*sin(5*a+j)
+  const leaf=stem(r*cos(a),46+1.47*r*sin(a))
+  leaf.part('hedge',0,.54,0,1.63,1.3,1.52,j%2?'#784b2e':'#a8aa33')
  }
 }
 import {lakeMig} from './lakeMig.js?v=2'
