@@ -90,7 +90,7 @@ export function guidedBus(guide,travel,length){
 }
 
 export function walk({camera,blocked,ride=()=>null,startCar,blockedOnFoot=blocked,terrain=()=>0,vehicleTop=()=>null,vehicleAt=(x,z)=>({top:vehicleTop(x,z)}),pilot},speed=1.65){
- let feet=0,vertical=0,grounded=true,rider=null,exit=null,guide=null
+ let feet=0,vertical=0,grounded=true,rider=null,exit=null,guide=null,run=0
  function release(){
   if(rider)rider.pose.ridden=false
   rider=null
@@ -135,9 +135,10 @@ export function walk({camera,blocked,ride=()=>null,startCar,blockedOnFoot=blocke
  }
  function stepTo(v,x,z){
   if(blockedOnFoot(x,z,feet,v))return
+  const contact=vehicleAt(x,z),top=contact?.top,floor=top??terrain(x,z)
+  if(!Number.isFinite(floor)||floor-feet>.32)return
   v.X=x;v.Z=z
   if(!grounded)return
-  const contact=vehicleAt(x,z),top=contact?.top,floor=top??terrain(x,z)
   if(top!=null||feet-floor<=.25)feet=floor
   else grounded=false
   if(grounded)stand(v,contact)
@@ -150,7 +151,7 @@ export function walk({camera,blocked,ride=()=>null,startCar,blockedOnFoot=blocke
   get road(){return guide?.mara?'mara':guide&&!guide.airport?'lane':null},
   enter(){
    const view=camera.read()
-   release();exit=guide=null;feet=vertical=0;grounded=true
+   release();exit=guide=null;feet=vertical=run=0;grounded=true
    const start=startCar?.(view)
    if(start!==undefined){
     if(!start)return false
@@ -248,7 +249,16 @@ export function walk({camera,blocked,ride=()=>null,startCar,blockedOnFoot=blocke
 
    v.pitch=limit(v.pitch+tilt)
    const c=Math.cos(v.yaw),s=Math.sin(v.yaw)
-   const pace=exit?0:(roadSpeed??speed??pilot.kph/3.6)*(sprint&&!vehicle?2.15:1)
+   const base=roadSpeed??speed??pilot.kph/3.6
+   const running=!vehicle&&sprint===true&&(forward>0||!dt)
+   run=dt?run+(Number(running)-run)*-Math.expm1(-dt/.16):Number(running)
+   const pace=exit?0:base+run*(Math.min(15/3.6,base*2.5)-base)
+   if(!vehicle&&dt&&roadSpeed==null){
+    // Walking sideways and backwards uses a shorter stride.
+    const factor=forward<0?.69:forward===0?.81:1
+    forward*=factor
+    right*=factor
+   }
    const dx=pace*(right*c-forward*s),dz=-pace*(right*s+forward*c)
    const steps=Math.ceil(Math.hypot(dx,dz)/.2)
    const startYaw=v.yaw

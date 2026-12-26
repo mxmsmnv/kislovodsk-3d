@@ -5,10 +5,13 @@ import {elbrusBounds} from './elbrus-places.js?v=4'
 // Adjacent elevation surveys can differ by hundreds of metres. Taper the
 // correction into the lower-priority side of the join, keeping the full
 // detail on the surveyed roads and avoiding a vertical wall at the edge.
-function match(terrain,other,edge){
+function match(terrain,other,edge,road=[]){
  if(!terrain||!other)return
  const p=terrain.geometry.attributes.position
  const corrections=[]
+ // Keep the road's original clearance above the ground, including for
+ // the driving index, which shares the same centre-line points.
+ const levels=road.map(([x,z])=>edge(x,z)?terrain.surface(x,z,true):undefined)
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i)
   const point=edge(x,z)
@@ -22,11 +25,17 @@ function match(terrain,other,edge){
   corrections.push(i,p.getY(i)+delta*blend)
  }
  for(let i=0;i<corrections.length;i+=2)p.setY(corrections[i],corrections[i+1])
+ for(const [i,level] of levels.entries()){
+  if(!Number.isFinite(level))continue
+  const point=road[i]
+  const adjusted=terrain.surface(point[0],point[1],true)
+  if(Number.isFinite(adjusted))point[2]+=adjusted-level
+ }
  p.needsUpdate=true
  terrain.geometry.computeVertexNormals()
 }
 
-export function joinSurveys({highlands,gum,mara,resorts,elbrus}){
+export function joinSurveys({highlands,gum,mara,resorts,elbrus,plateau}){
  match(highlands,elbrus,(x,z)=>{
   if(z<52750||x<elbrusBounds.west||x>elbrusBounds.east)return
   return [x,54000,54000-z]
@@ -34,7 +43,7 @@ export function joinSurveys({highlands,gum,mara,resorts,elbrus}){
  match(highlands,gum,(x,z)=>{
   if(x<=-12000&&z>=18000&&z<=19250)return [x,18000,z-18000]
   if(x>=-12000&&x<=-10750&&z<=18000)return [-12000,z,x+12000]
- })
+ },plateau)
  match(mara,resorts,(x,z)=>{
   if(x> -56000)return
   if(z<=8250)return [x,7000,z-7000]

@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {character} from './characters.js?v=2'
 
 const {sin,cos,PI}=Math
 const {clamp,lerp,smoothstep}=T.MathUtils
@@ -74,7 +75,7 @@ function link(parent,paint,color,radius,tip=radius){
  }
 }
 
-export function horseModel(coat=0){
+export function horseModel(coat=0,asset,person){
  const [hair,mane,stocking]=coats[coat]??coats[0]
  const {joint,oval,box,taper,paint,finish}=kit()
  const body=new T.Group(),trunk=joint(body,0,1.33,0)
@@ -165,6 +166,22 @@ export function horseModel(coat=0){
   arms.push(arm)
  }
  finish()
+ const mountModel=asset&&character(asset)
+ const riderModel=person&&mountModel&&character(person)
+ if(mountModel){
+  // The original saddle, bridle and reins are part of the rig.
+  for(const item of trunk.children)if(item!==rider)item.visible=false
+  if(riderModel){
+   for(const item of rider.children)if(item!==seat)item.visible=false
+   torso.visible=false
+   riderModel.mesh.rotation.y=PI
+   seat.add(riderModel.mesh)
+  }
+  mountModel.mesh.rotation.y=PI
+  mountModel.mesh.scale.setScalar(1.12)
+  mountModel.mesh.setColorAt(0,new T.Color([0xffffff,0x494142,0xf7eee1][coat]))
+  body.add(mountModel.mesh)
+ }
  const point=new T.Vector3(),knee=new T.Vector3(),bit=new T.Vector3()
  function reins({s,hand,rein}){
   bit.set(.135*s,-.344,-.214).applyQuaternion(head.quaternion).add(head.position)
@@ -177,6 +194,11 @@ export function horseModel(coat=0){
   const step=lerp(lerp(1.55,2.25,trot),3.65,gallop)
   stride+=travel*2*PI/step
   motion=lerp(motion,Math.min(1,Math.abs(travel)/Math.max(.001,dt)*2),1-Math.exp(-dt*12))
+  if(mountModel){
+   const cycle=stride/(PI*2)
+   mountModel.pose(0,'idle',0,'walk',cycle,motion)
+   mountModel.finish(1)
+  }
   const bob=motion*(.02+.03*trot)*sin(2*stride)
   trunk.position.y=1.33+bob
   trunk.rotation.x=.066*gallop*motion*sin(stride)
@@ -228,12 +250,24 @@ export function horseModel(coat=0){
    upper(point,knee)
    lower(knee,hand.position)
   }
-  arms.forEach(reins)
+  if(riderModel){
+   const height=lerp(0,-.38,rise)+.33*swing+bob*slide
+   seat.position.set(-.84*(1-slide),height-bob-.028,-.1*slide)
+   seat.rotation.z=-.16*swing
+   seat.rotation.x=-.22*swing-.06*motion-.42*slope
+   riderModel.pose(0,'idle',stride/(2*PI),'ride',0,slide)
+   riderModel.finish(1)
+  }
+  if(!mountModel)arms.forEach(reins)
  }
  function showRider(show){
   if(rider.visible===show)return
   rider.visible=show
-  arms.forEach(reins)
+  if(!show&&mountModel){
+   mountModel.pose(0,'idle',0)
+   mountModel.finish(1)
+  }
+  if(!mountModel)arms.forEach(reins)
  }
  animate(0,0,0,0,0,0,0)
  return {body,paint,animate,showRider,rider}

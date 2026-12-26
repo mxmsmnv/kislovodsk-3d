@@ -7,6 +7,7 @@ import {maraTerrain} from '../docs/mara-terrain.js'
 import {resortTerrain} from '../docs/resort-terrain.js'
 import {gumTerrain} from '../docs/gum.js'
 import {elbrusTerrain} from '../docs/elbrus.js'
+import {bermamytLine} from '../docs/bermamyt-road.js'
 import {joinSurveys} from '../docs/terrain-joins.js'
 import {dombayStops} from '../docs/resort-roads.js'
 import {dombayLine} from '../docs/resort-data.js'
@@ -29,7 +30,12 @@ test('Shared DEM edges are joined in metres, with no change at the summits',()=>
  const resorts=resortTerrain(load('resort-relief'))
  const peak=elbrus.surface(-22620,60840)
  const road=mara.surface(-65094,14365,true)
- joinSurveys({highlands,elbrus,gum,mara,resorts})
+ const plateau=bermamytLine.map(point=>point.slice())
+ const point=plateau.find(([x,z])=>Math.hypot(x+21186,z-18346)<5)
+ const [x,z]=point
+ const clearance=point[2]-880-highlands.surface(x,z,true)
+ joinSurveys({highlands,elbrus,gum,mara,resorts,plateau})
+ assert.ok(Math.abs(point[2]-880-highlands.surface(x,z,true)-clearance)<.001)
  assert.equal(elbrus.surface(-22620,60840),peak)
  assert.equal(mara.surface(-65094,14365,true),road)
  for(const [first,second,start,end,z,limit] of [

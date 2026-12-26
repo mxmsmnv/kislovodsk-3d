@@ -8,7 +8,8 @@ import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=384'
 import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=4'
-import {horseModel} from './horse-model.js?v=2'
+import {horseModel} from './horse-model.js?v=3'
+import {loadCharacter,hikerModel} from './characters.js?v=2'
 import {traveller} from './travellers.js?v=379'
 import {margin,cloudBand} from './drone.js?v=377'
 import {datum} from './flight-control.js?v=5'
@@ -120,6 +121,16 @@ export function excursion(scene,garage){
   },
   async loadRide(key){
    if(cache.has(key))return
+   if(key==='walk'){
+    const asset=await loadCharacter('hiker')
+    if(asset)cache.set(key,hikerModel(asset))
+    return
+   }
+   if(key==='horse'){
+    const [mount,person]=await Promise.all([loadCharacter('saddle'),loadCharacter('hiker')])
+    if(mount)for(let coat=0;coat<3;coat++)cache.set('horse-'+coat,horseModel(coat,mount,person))
+    return
+   }
    const name=key==='moto'?'enduro-motorcycle':'mountain-bicycle'
    const [,file,length]=yardAssets[name]
    try{
@@ -136,7 +147,7 @@ export function excursion(scene,garage){
    drawCabin??=driverCabin()
    cabin.speed=speed;drawCabin(gl,cam,cabin,night,scene)
   },
-  get animating(){return id&&(id==='quad'||id==='drone'||id==='plane'||zoom!==goal||settling||Math.abs(turn)>.001)},
+  get animating(){return id&&(id==='walk'||id==='quad'||id==='drone'||id==='plane'||zoom!==goal||settling||Math.abs(turn)>.001)},
   get first(){return !!id&&!model.body.visible},
   get position(){return previous},
   get dashboard(){return {trip,reverse,slope,steering:turn}},
@@ -150,7 +161,7 @@ export function excursion(scene,garage){
    const minimum=scenic(id)?.72:id==='horse'?.64:id==='niva'?.56:id==='drone'?.62:id==='plane'?.55:0
    goal=clamp(goal+clamp(delta*.0018,-.52,.52),minimum,id==='niva'?1.65:scenic(id)?1.8:3.8)
   },
-  view(cam,key,p,yaw,gaze,ground,blocked,attitude,speed,steer,time,kph,horse){
+  view(cam,key,p,yaw,gaze,ground,blocked,attitude,speed,steer,time,kph,horse,lift=0){
    const vehicle=key==='niva'?garage?.car:null
    const modelKey=horse?'horse-'+horse.coat:vehicle?.key??key
    if(id!==key){
@@ -167,7 +178,7 @@ export function excursion(scene,garage){
       g.addColorStop(0,'#101420aa');g.addColorStop(1,'#10142000')
       c.fillStyle=g;c.fillRect(0,0,64,64)
       const shadow=new T.Mesh(new T.PlaneGeometry(vehicle?vehicle.width*1.7:1.24,id==='walk'?1.1:vehicle?vehicle.length*1.42:2.86),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
-      shadow.rotation.x=-Math.PI/2;shadow.position.y=.044;m.body.add(shadow)
+      shadow.rotation.x=-Math.PI/2;shadow.position.y=.044;m.shadow=shadow;m.body.add(shadow)
      }
      scene.add(m.body)
     }
@@ -189,6 +200,7 @@ export function excursion(scene,garage){
    const air=quad||id==='plane'||heli||tour,car=id==='niva',walk=id==='walk'
    const dx=previous?p.x-previous.x:0,dz=previous?p.z-previous.z:0
    const travel=hypot(dx,dz)*(-dx*sin(yaw)-dz*cos(yaw)<0?-1:1)
+   const motion=walk?{x:dx,z:dz,lift}:undefined
    if(vehicle&&travel){
     trip+=Math.abs(travel)
     reverse=travel<0
@@ -229,9 +241,15 @@ export function excursion(scene,garage){
    }
    const orbit=air?smooth(p.y,12000,150000):0
    const bank=tour?turn*(id==='balloon'?.022:.37):quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
-   body.position.set(p.x,base+(walk?.044*Math.abs(sin(phase)):0),p.z)
+   const onTrail=horse||walk&&parked&&Math.hypot(p.x-parked.body.position.x,p.z-parked.body.position.z)<1.2
+   const clearance=walk?lift:0
+   body.position.set(p.x,base+(onTrail?.11:0),p.z)
+   if(walk&&model.shadow){
+    model.shadow.position.y=.044-clearance
+    model.shadow.material.opacity=1/(1+clearance)
+   }
    body.rotation.set(p.landingPitch??(walk?0:(quad||tour?0:slope)-orbit*1.3-(air?attitude.nose:0)),yaw,bank,'YXZ')
-   model.animate(dt,turn,phase,slope,travel,speed,horse?.mount??p.gear)
+   model.animate(dt,turn,phase,slope,travel,speed,horse?.mount??p.gear,motion)
    if(horse)model.showRider(!driver)
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()
