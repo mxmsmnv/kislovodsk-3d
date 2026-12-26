@@ -789,11 +789,14 @@ function roads(){
  add([152,-88,179,-80,183,-86,160,-97],'#cdb49a')
  const schoolRoad=d.r[schoolRoadId]
  const pruDefault=pruSouthDefaultLine(d.r[1093][2])
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
- // Щебёночный проезд от западной окраины до Кисловодской улицы.
- const approach=network[1063]
- add(approach.curve,'#c4b99f',approach.w+.6)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ // Щебёночные проезды у Кисловодской и Бригадной.
+ const gravelRoads=[network[1063],network[987]]
+ for(const road of gravelRoads)add(road.curve,'#c4b99f',road.w+.6)
+ // На повороте светлая отсыпка продолжается до первого двора на Бригадной.
+ const brigadnayaEntry=add(d.r[894][2].slice(0,8),'#d5c9ae',5.9)
+ add([-2880,-1927,-2858,-1924,-2836,-1917,-2800,-1914],'#b8aa8c',3.2)
  const fields=[network[3133],network[144]]
  for(const field of fields)add(field.curve,'#88785c',2.74)
  // У Зеленогорской улицы колея переходит в более широкий проезд.
@@ -837,22 +840,26 @@ function roads(){
    if(o.width){c.lineWidth=real&&o.fill==='#fcf3dc'?o.width-1.6:o.width;c.strokeStyle=parkPaint(c,tint,s);if(o.dash)c.setLineDash([3,5]);c.stroke(o.p);if(o.dash)c.setLineDash([])}
    else{c.fillStyle=tint;c.fill(o.p,'evenodd')}
   }
-  if(span<=384&&x+b>=-4856&&x-b<=-2516&&z+b>=-2745&&z-b<=-2515){
+  if(span<=384)for(const approach of gravelRoads){
+   if(approach.right<x-b||approach.left>x+b||approach.bottom<z-b||approach.top>z+b)continue
    const center=approach.p
-   // Светлая каменистая бровка вдоль южной обочины. Прерывается
-   // у примыканий, где её не видно на спутниковом снимке.
-   const verge=path([-3852,-2517,-3762,-2526,-3674,-2535,-3564,-2547,-3402,-2564,
-    -3281,-2578,-3140,-2594,-2901,-2617,-2701,-2625,-2556,-2629])
-   c.save()
-   c.lineJoin='round';c.lineCap='round'
-   c.strokeStyle='#887f6c';c.lineWidth=1.8;c.stroke(verge)
-   c.setLineDash([1.8,.6,4.2,1,.7,1.3])
-   c.strokeStyle='#baad93';c.lineWidth=1.2;c.stroke(verge)
-   if(span<=112){
-    c.setLineDash([1.3,.8,3.2,1.1,.6,1.6])
-    c.strokeStyle='#d8cbb5';c.lineWidth=.68;c.stroke(verge)
+   if(approach===network[1063]){
+    // Светлая каменистая бровка вдоль южной обочины. Прерывается
+    // у примыканий, где её не видно на спутниковом снимке.
+    const verge=path([-3852,-2517,-3762,-2526,-3674,-2535,-3564,-2547,-3402,-2564,
+     -3281,-2578,-3140,-2594,-2901,-2617,-2701,-2625,-2556,-2629])
+    c.save()
+    c.lineJoin='round';c.lineCap='round'
+    c.strokeStyle='#887f6c';c.lineWidth=1.8;c.stroke(verge)
+    c.setLineDash([1.8,.6,4.2,1,.7,1.3])
+    c.strokeStyle='#baad93';c.lineWidth=1.2;c.stroke(verge)
+    if(span<=112){
+     c.setLineDash([1.3,.8,3.2,1.1,.6,1.6])
+     c.strokeStyle='#d8cbb5';c.lineWidth=.68;c.stroke(verge)
+    }
+    c.restore()
    }
-   c.restore()
+
    c.save()
    c.lineJoin='round';c.lineCap='round'
    c.lineWidth=approach.w+.7;c.strokeStyle='#ad9d84';c.stroke(center)
@@ -866,7 +873,12 @@ function roads(){
    if(field.right>=x-b&&field.left<=x+b&&field.bottom>=z-b&&field.top<=z+b)
     paintFieldTrack(c,field.curve,real,span<=112)
   }
-  if(span<=3200)markings(c,network.filter(r=>!fields.includes(r)&&r!==approach&&r.a!==d.r[462][2]&&r.a!==d.r[463][2]&&(span<=384||r.major||/Победы/.test(r.name))&&r.right>=x-b&&r.left<=x+b&&r.bottom>=z-b&&r.top<=z+b),junctions,x,z,b,real,span<=112)
+  if(span<=3200)markings(c,network.filter(r=>!fields.includes(r)&&!gravelRoads.includes(r)&&r.a!==d.r[462][2]&&r.a!==d.r[463][2]&&(span<=384||r.major||/Победы/.test(r.name))&&r.right>=x-b&&r.left<=x+b&&r.bottom>=z-b&&r.top<=z+b),junctions,x,z,b,real,span<=112)
+  if(span<=384&&abs(x+2880)<b+25&&abs(z+1950)<b+40){
+   c.save()
+   c.strokeStyle='#d5c9ae';c.lineWidth=5.9;c.lineCap='round';c.stroke(brigadnayaEntry)
+   c.restore()
+  }
   if(abs(x+2229)<b+25&&abs(z+4620)<b+82)paintRingGround(c,real,span<=112)
   if(span<=384&&abs(x-103)<b+28&&abs(z+100)<b+6){
    c.save();c.translate(79.5,-98.0);c.rotate(.03)
