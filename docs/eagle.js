@@ -1,4 +1,4 @@
-import {traveller} from './travellers.js?v=521'
+import {traveller} from './travellers.js?v=523'
 import * as T from './three.module.min.js'
 
 const {sin,cos,PI,max,min,exp}=Math

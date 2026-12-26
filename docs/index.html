@@ -119,7 +119,7 @@
 }
 </script>
 <script>performance.setResourceTimingBufferSize?.(1600)</script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=521">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=523">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -141,7 +141,7 @@
   </div>
   <div id="status" role="alert" hidden></div>
  <section class="keyGuide" aria-labelledby="keyTitle">
-  <div class="keyHead"><strong id="keyTitle">Управление</strong><span>Кисловодск 3D<small>v2.5.1 · <time datetime="2026-12-26">26.12.2026</time></small></span></div>
+  <div class="keyHead"><strong id="keyTitle">Управление</strong><span>Кисловодск 3D<small>v2.6.0 · <time datetime="2026-12-26">26.12.2026</time></small></span></div>
   <div class="keyRows">
    <div><kbd>Q<i>↶</i></kbd><kbd>W<b>↑</b></kbd><kbd>E<i>↷</i></kbd><kbd>R<i>↑</i></kbd><kbd>T</kbd></div>
    <div><kbd>A<b>←</b></kbd><kbd>S<b>↓</b></kbd><kbd>D<b>→</b></kbd><kbd>F<i>↓</i></kbd></div>
@@ -459,7 +459,12 @@
    <option value="0">Гнедая</option><option value="1">Вороная</option><option value="2">Серая</option>
   </select></label>
   <h3>Перед посадкой</h3>
-  <ol>
+  <ol data-free hidden>
+   <li>Начните с шага. W — вперёд, S — назад. A и D поворачивают коня.</li>
+   <li>Меняйте аллюр клавишами Z и X. Шаг — 6 км/ч, рысь — 18 км/ч, галоп — 30 км/ч.</li>
+   <li>Держитесь подальше от стен и воды. Для завершения прогулки вернитесь к карте.</li>
+  </ol>
+  <ol data-trails>
    <li>Дождитесь окончания посадки. Начните с шага. Вперёд — W, остановка — S.</li>
    <li>Держитесь тропы. A и D смещают лошадь влево и вправо. Z и X меняют аллюр.</li>
    <li>Перед разворотом или спешиванием остановитесь. На экране есть кнопки для обоих действий.</li>
@@ -507,6 +512,7 @@
  <button data-trip="eagle">Орёл <small>Лермонтовская площадка</small></button>
  <button data-trip="redEagle">Орёл <small>Красные камни</small></button>
  <button data-trip="woodpecker">Пёстрый дятел <small>до 60 км/ч</small></button>
+ <button data-trip="gunn">Вороной конь <small>Гунн · Z/X — аллюр</small></button>
  <button data-trip="dog">Собака <small>до 30 км/ч</small></button>
  <button data-trip="cat">Кошка <small>до 24 км/ч</small></button>
  <button data-trip="squirrel">Рыжая белка <small>до 18 км/ч</small></button>
@@ -523,6 +529,7 @@
  <button data-trip="map">Вернуться к карте</button>
  <p>Параплан и шар летят вдоль Берёзовой. A и D — поворот, R и F — высота, C — автопилот, V — смена вида.</p>
  <p>Выберите одну из двух скульптур. После подлёта нажмите клавишу движения, чтобы оживить орла. Без команд он кружит только после взлёта. W / ↑ / R — набор высоты, S / ↓ / Page Down — снижение. Удерживайте F для пике, отпустите для выхода. Колесо меняет дистанцию во всех режимах. Прокрутите вперёд для вида от первого лица. Зажмите кнопку мыши для обзора.</p>
+ <p>Вороной конь ждёт у проката «Гунн» по дороге к Медовым водопадам. W — вперёд, S — осадить, A и D — поворот. X повышает аллюр, Z понижает. Шаг — 6 км/ч, рысь — 18, галоп — 30. Колесо мыши приближает камеру до вида из седла.</p>
  <p>Пешком A и D — шаг в сторону, на велосипеде, мотоцикле и автомобиле — поворот руля. W — вперёд, S — назад или торможение.</p>
  <p>Z и X меняют скорость. На Су-27 S или ↓ поднимает нос, W или ↑ опускает. Рычаг «Тяга» справа задаёт скорость. Поворот на самолёте — A и D, на квадрокоптере и вертолёте — Q и E.</p>
  </div>
@@ -619,7 +626,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=521"></script></body></html>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=523"></script></body></html>
 
 
 

@@ -10,10 +10,10 @@ import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=4'
 import {horseModel} from './horse-model.js?v=3'
 import {loadCharacter,hikerModel} from './characters.js?v=2'
-import {traveller} from './travellers.js?v=521'
+import {traveller} from './travellers.js?v=523'
 import {margin,cloudBand} from './drone.js?v=521'
 import {datum} from './flight-control.js?v=5'
-import {animals} from './wildlife.js?v=521'
+import {animals} from './wildlife.js?v=523'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
 const distance={balloon:32,paraglider:17,horse:5.6,walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
@@ -163,7 +163,7 @@ export function excursion(scene,garage,timeCar){
    drawCabin??=driverCabin()
    cabin.speed=speed;drawCabin(gl,cam,cabin,night,scene)
   },
-  get animating(){return id&&(id==='delorean'||id==='walk'||id==='quad'||id==='drone'||id==='plane'||zoom!==goal||settling||Math.abs(turn)>.001)},
+  get animating(){return id&&(id==='gunn'||id==='delorean'||id==='walk'||id==='quad'||id==='drone'||id==='plane'||zoom!==goal||settling||Math.abs(turn)>.001)},
   get first(){return !!id&&id!=='delorean'&&!model.body.visible},
   get position(){return previous},
   get dashboard(){return {trip,reverse,slope,steering:turn}},
@@ -171,7 +171,7 @@ export function excursion(scene,garage,timeCar){
   snapshot(){return {driver,zoom:goal,fov:cabinFov,trip,reverse}},
   resume(data){savedView=data},
   get inCabin(){return !!cabin||id==='delorean'&&timeCar().inside},
-  toggleDriver(){if(id==='niva'||id==='drone'||id==='plane'||id==='horse'||scenic(id))driver=!driver},
+  toggleDriver(){if(id==='niva'||id==='drone'||id==='plane'||id==='horse'||id==='gunn'||scenic(id))driver=!driver},
   wheel(delta){
    if(id==='delorean')return timeCar().wheel(delta)
    if(driver&&delta<=0){cabinFov=clamp(cabinFov+delta*.025,54,82);return}
@@ -195,14 +195,14 @@ export function excursion(scene,garage,timeCar){
     sky.veil.position.copy(cam.position);sky.veil.material.opacity=wet;sky.veil.visible=wet>0
     return
    }
-   const pet=animals[key]
+   const pet=horse?null:animals[key==='gunn'?'horse':key]
    const vehicle=key==='niva'?garage?.car:null
    const modelKey=horse?'horse-'+horse.coat:vehicle?.key??key
    if(id!==key){
     stop(cam);id=key;initialNear=cam.near
     if(!cache.has(modelKey)){
      const m=horse?horseModel(horse.coat):vehicle?garage.model:
-      id==='balloon'?balloon():id==='paraglider'?paraglider():traveller(id)
+      id==='balloon'?balloon():id==='paraglider'?paraglider():traveller(id==='gunn'?'horse':id)
      cache.set(modelKey,m)
     }
     const m=cache.get(modelKey)
@@ -285,7 +285,8 @@ export function excursion(scene,garage,timeCar){
     model.shadow.material.opacity=1/(1+clearance)
    }
    body.rotation.set(p.landingPitch??(walk?0:(quad||tour?0:slope)-orbit*1.3-(air?attitude.nose:0)),yaw,bank,'YXZ')
-   model.animate(dt,turn,phase,displayPitch,travel,speed,horse?.mount??p.gear,motion)
+   model.animate(dt,turn,phase,displayPitch,travel,id==='gunn'?kph:speed,horse?.mount??p.gear,motion)
+   if(id==='gunn')body.userData.rider.visible=!driver
    if(horse)model.showRider(!driver)
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()
@@ -303,7 +304,7 @@ export function excursion(scene,garage,timeCar){
      const eye=id==='balloon'?[.44,1.58,-.24]:[0,.7,-.25]
      anchor.set(...eye).applyQuaternion(body.quaternion).add(body.position)
     }
-   }else if(horse){
+   }else if(horse||id==='gunn'){
     anchor.set(0,driver?2.48:1.56,driver?-.14:0).applyQuaternion(body.quaternion).add(body.position)
    }else if(heli&&driver){
     anchor.set(.49,.12,-1.85).applyQuaternion(body.quaternion).add(body.position)
@@ -354,7 +355,7 @@ export function excursion(scene,garage,timeCar){
    const cockpit=vehicle||heli||id==='plane'||tour
    const fraction=reach/follow,inside=cockpit?Number(driver):1-smooth(fraction,.02,.31)
    if(id==='balloon')model.showPilot?.(!driver)
-   const fade=horse||id==='balloon'?1:cockpit?1-inside:smooth(fraction,air?.37:car?.26:.18,air?.65:.5)
+   const fade=horse||id==='gunn'||id==='balloon'?1:cockpit?1-inside:smooth(fraction,air?.37:car?.26:.18,air?.65:.5)
    body.visible=fade>0
    model.paint.opacity=fade
    model.paint.transparent=fade<1
