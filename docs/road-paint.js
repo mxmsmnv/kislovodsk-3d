@@ -791,6 +791,23 @@ function roads(){
  const pruDefault=pruSouthDefaultLine(d.r[1093][2])
  for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
  for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ // Грунтовые проезды между теплицами у Тепличной улицы.
+ for(const id of [647,662]){
+  add(network[id].curve,'#928776',5.5)
+  add(network[id].curve,'#ada28f',3.8)
+ }
+ // Поперечные проходы к торцам секций.
+ add([-4060,-3766,-4060,-3753,-4060,-3673],'#a09786',3.4)
+ add([-3253,-3328,-3256,-3284,-3259,-3251],'#a09786',3.1)
+ add([-3279,-3329,-3275,-3372,-3267,-3484],'#a09786',3.4)
+ add([-3378,-3336,-3374,-3382,-3367,-3478],'#a09786',3.2)
+ add([-3462,-3472,-3480,-3474,-3494,-3476,-3511,-3487],'#a09786',3.2)
+ add([-4033,-3872,-4049,-3872],'#ab9f8e',2.5)
+ add([-3935,-3958,-3935,-3944],'#a09786',3.5)
+ add([-3898,-3958,-3898,-3944],'#a09786',3.5)
+ add([-3810,-3958,-3810,-3942],'#a09786',3.5)
+ add([-3764,-3925,-3690,-3925,-3662,-3923],'#a09786',4.2)
+ add([-3690,-3925,-3691,-3907],'#a09786',3.8)
  // Щебёночные проезды у Кисловодской и Бригадной.
  const gravelRoads=[network[1063],network[987],network[730],network[831]]
  for(const road of gravelRoads)add(road.curve,'#c4b99f',road.w+.6)
