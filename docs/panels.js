@@ -144,34 +144,9 @@ export function panels($,hide,travel,section,garage){
   wide.setAttribute('aria-label',t(expanded?'Свернуть меню':'Развернуть меню'))
   wide.setAttribute('aria-expanded',String(expanded))
  }
- // Some Safari touches are delivered to the map behind a visible menu.
- // Only handle the missed hit. Normal taps and native scrolling stay native.
- const contains=(rect,x,y)=>x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom
- let missed
  document.addEventListener('pointerdown',e=>{
-  const panel=menus.get(current)
-  if(!panel||panel.contains(e.target)||!navigator.maxTouchPoints||e.button!==0)return
-  const {clientX:x,clientY:y,pointerId}=e
-  if(!contains(panel.getBoundingClientRect(),x,y))return
-  const item=Array.from(panel.querySelectorAll('button,label,select,input')).find(control=>
-   contains(control.getBoundingClientRect(),x,y))
-  missed={panel,item,x,y,pointerId,scroll:panel.scrollTop}
-  e.preventDefault()
-  e.stopImmediatePropagation()
-  panel.setPointerCapture(pointerId)
- },true)
- for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{
-  if(missed?.pointerId!==e.pointerId)return
-  const {panel,item,x,y,scroll}=missed
-  const dy=y-e.clientY
-  if(type==='pointermove'){
-   if(Math.abs(dy)>8)panel.scrollTop=scroll+dy
-   return
-  }
-  missed=null
-  if(type==='pointerup'&&menus.get(current)===panel&&Math.hypot(x-e.clientX,dy)<10)item?.click()
- },true)
- document.addEventListener('pointerdown',e=>{
+  // iPhone Mirroring sends a mouse press at (-1,-1) before the real touch.
+  if(e.pointerType==='mouse'&&e.clientX<0&&e.clientY<0)return
   if(current&&!menus.get(current).contains(e.target)&&!tools.contains(e.target)&&!$('#mapActions').contains(e.target)&&
      (menus.get(current)!==aside||innerWidth<720))open(null)
  },true)
