@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=541'
+import {landscape} from './landscape.js?v=542'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=541'
+import {trafficPlan,signalLights} from './junctions.js?v=542'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=23'
+import {trafficRoutes,demand} from './traffic.js?v=24'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=541'
+import {roadPainter} from './road-paint.js?v=542'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=541'
+import {roadStream} from './road-stream.js?v=542'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5414,6 +5414,14 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Редкая поросль на лугу между полевой дорогой и лесом.
+ city.trees.push(
+  -1393,-7014,-1372,-7003,-1354,-7017,-1334,-7020,-1314,-7033,
+  -1290,-7034,-1264,-7041,-1256,-7024,-1231,-7046,-1209,-7042,
+  -1176,-7051,-1153,-7039,-1130,-7056,-1105,-7048,-1063,-7058,
+  -2222,-6349,-2196,-6337,-2171,-6318,-2142,-6300,-2113,-6307,
+  -2095,-6309,-2076,-6301,-2059,-6309,-2036,-6314
+ )
  // Береговые посадки к югу от полевого проезда у Мирного.
  city.trees.push(
   -6425,-4954,-6409,-4948,-6390,-4943,-6366,-4934,-6345,-4932,
