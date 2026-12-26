@@ -5,9 +5,9 @@ import {serviceBody,services,sedan} from './serviceVehicles.js?v=5'
 import {detailKamazCab} from './kamaz-cab.js?v=1'
 import {chineseCars,exoticFamily,isChineseCar,yardAssets,yardModels} from './yard-assets.js?v=3'
 import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=351'
-import {installOptics,lensFor} from './vehicle-optics.js?v=3'
-import {cars,garageByKey} from './garage-cars.js?v=2'
-import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=380'
+import {installOptics,lensFor} from './vehicle-optics.js?v=4'
+import {cars,garageByKey} from './garage-cars.js?v=3'
+import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=381'
 import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 
 // The traffic GLBs use a single indexed primitive with baked vertex colours.
@@ -31,7 +31,17 @@ export function carGeometry(data){
  g.setAttribute('color',attr(1,Uint8Array,4,true))
  const IndexType=header.accessors[2].componentType===5125?Uint32Array:Uint16Array
  g.setIndex(attr(2,IndexType,1))
- g.computeVertexNormals()
+ const extra=header.meshes[0].extras
+ if(extra?.driver){
+  g.setAttribute('normal',attr(3,Int8Array,3,true))
+  g.setAttribute('lampPart',attr(extra.lights,Uint8Array,1))
+  if(extra.texture!=null){
+   const a=header.meshes[0].primitives[0].attributes
+   g.setAttribute('uv',attr(a.TEXCOORD_0,Float32Array,2))
+   const image=header.bufferViews[extra.texture]
+   g.userData.image=new Uint8Array(data,start+image.byteOffset,image.byteLength)
+  }
+ }else g.computeVertexNormals()
  return g
 }
 

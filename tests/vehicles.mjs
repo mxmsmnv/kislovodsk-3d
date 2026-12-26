@@ -7,7 +7,7 @@ import {cars} from '../docs/garage.js'
 import {yardAssets,exoticFamily,chineseCars,isChineseCar,yardModels} from '../docs/yard-assets.js'
 import {insideFleetYard,inspectionBays} from '../docs/bus-yard.js'
 import {traveller} from '../docs/travellers.js'
-import {vehicleDetails,vehicleTrim,plateMounts} from '../docs/vehicle-details.js?v=380'
+import {vehicleDetails,vehicleTrim,plateMounts} from '../docs/vehicle-details.js?v=381'
 
 const root=new URL('../docs/cars/',import.meta.url)
 const catalog=JSON.parse(readFileSync(new URL('fleet.json',root)))

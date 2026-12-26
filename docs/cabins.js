@@ -17,7 +17,7 @@ function surface(w,h,scale=1){
 function assembly(spec){
  const root=new T.Group(),materials=new Map(),layers=[]
  function material(color){
-  if(!materials.has(color))materials.set(color,new T.MeshPhongMaterial({color,shininess:24,specular:0x282828}))
+  if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color}))
   return materials.get(color)
  }
  function mesh(o,geometry,col,x,y,z){
@@ -72,9 +72,55 @@ function assembly(spec){
  texture.fillRect(-650,605,2900,595);texture.restore()
  const {style:s,rim:r,accent}=spec
  const instruments=s==='jet'?layer(485,400,630,650,828,1.2):layer(485,646,630,380,828,1.4)
+ const rubber='#181a1d',chrome='#b2babd',ink='#101216'
+ // Recessed vents with separate slats, frame, thumb slider and shadow gap.
+ function airOutlet(x,y,w,h){
+  const k=835/focal
+  const group=new T.Group()
+  root.add(group)
+  group.position.set((x+w/2-800)*k,(500-y-h/2)*k,-835)
+  group.scale.setScalar(k)
+  const dark='#111619',rim='#474e52',silver='#a7b0b4'
+  box(group,0,0,2,w-4,h-4,4,dark)
+  for(const side of [-1,1]){
+   box(group,0,side*(h/2-4),5,w-8,3,6,rim)
+   box(group,side*(w/2-5),0,5,3,h-7,6,rim)
+  }
+  for(let i=1;i<=5;i++){
+   const cy=(i/6-.5)*(h-6)
+   box(group,0,cy,7,w-14,3,8,'#343a3f').rotation.x=-.32
+   box(group,0,cy+1.2,11,w-14,1,1,'#596168')
+  }
+  box(group,0,0,13,w*.21,8,7,silver)
+  for(let i=-2;i<=2;i++)box(group,i*4,0,17,1,5,1,'#4b5254')
+ }
+ if(s==='gazelle')for(const x of [1104,1428]){
+  const k=835/focal
+  const vent=new T.Group()
+  root.add(vent)
+  vent.position.set((x-800)*k,(500-756)*k,-832)
+  vent.scale.setScalar(k)
+  mesh(vent,new T.TorusGeometry(47,4,10,40),chrome,0,0,0)
+  for(let i=-4;i<=4;i++){
+   const h=i*9
+   box(vent,0,h,3,2*Math.sqrt(42*42-h*h),3,5,'#4c5357')
+  }
+  box(vent,0,0,7,22,8,6,chrome)
+ }
+ if(s==='niva')for(const x of [1099,1238])airOutlet(x,736,127,68)
+ if(s==='bmw'){
+  for(const x of [1077,1260])airOutlet(x,805,180,54)
+ }
+ if(s==='dodge'){
+  for(const x of [1066,1396])airOutlet(x,714,30,149)
+ }
+ if(s==='lambo')for(const x of [1118,1259])airOutlet(x,691,96,65)
+ if(['classic','bmw','dodge','lambo'].includes(s)){
+  airOutlet(301,739,150,78)
+  airOutlet(1511,735,160,79)
+ }
  const control=new T.Group(),column=new T.Group()
  root.add(column);column.add(control)
- const rubber='#181a1d',chrome='#b2babd',ink='#101216'
  const bus=s==='bus',jet=s==='jet',heli=s==='heli',truck=s==='gaz66'
  if(jet||heli){
   column.position.set(heli?34:0,heli?-285:-278,-525)

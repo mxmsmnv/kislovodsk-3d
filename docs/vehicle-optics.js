@@ -159,6 +159,53 @@ export function installOptics(mesh,spec,profile=lensFor(spec[0])){
  const signals=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2)
  mesh.geometry.setAttribute('signals',signals)
  const material=mesh.material,compile=material.onBeforeCompile,key=material.customProgramCacheKey()
+ if(mesh.geometry.attributes.lampPart){
+  // The detailed models have separate glass and lamps. Shade the light
+  // guides within the curved lens; leave the grille and surrounding paint intact.
+  const bmw=id.startsWith('BMW_X5')
+  const textured=id==='UAZ-452'||id==='VAZ-2101'
+  material.onBeforeCompile=shader=>{
+   compile.call(material,shader)
+   shader.uniforms.bodyLength={value:length}
+   shader.vertexShader='attribute vec2 signals; attribute float lampPart; varying vec2 lampPower; varying float lensPart; varying vec3 lensPoint;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nlampPower=signals;lensPart=lampPart;lensPoint=position;')
+   shader.fragmentShader='varying vec2 lampPower; varying float lensPart; varying vec3 lensPoint; uniform float bodyLength;\n'+shader.fragmentShader
+    .replace('#include <opaque_fragment>',`
+     vec3 point=lensPoint*bodyLength;
+     float head=step(.9,lensPart)*step(lensPart,1.1);
+     float tail=step(1.9,lensPart);
+     ${bmw?`
+      // Two projector lenses and their lower light guides.
+      vec2 q=vec2(abs(point.x),point.y);
+      if(head>.5){
+       vec2 p=vec2(min(abs(q.x-.623),abs(q.x-.782)),q.y-.829);
+       float radius=length(p);
+       float rim=1.-smoothstep(.005,.012,abs(radius-.053));
+       float guide=rim*step(p.y,.014);
+       float projector=1.-smoothstep(.023,.034,radius);
+       vec3 glass=mix(vec3(.013,.022,.032),vec3(.37,.5,.62),projector);
+       outgoingLight=glass+vec3(.7,.82,.92)*guide;
+       head=projector+guide*.87;
+      }
+      if(tail>.5){
+       float band=abs(q.y-1.11-.14*(q.x-.62));
+       float strip=1.-smoothstep(.012,.02,abs(band-.028));
+       outgoingLight=vec3(.13,.004,.009)+vec3(.53,.006,.01)*strip;
+       tail=strip;
+      }
+     `:textured?`
+      // The original texture supplies the lenses and rear reflectors.
+      vec2 q=vec2(abs(point.x),point.y);
+      head=step(.4,lensPoint.z)*(1.-smoothstep(.072,.094,distance(q,vec2(${id==='UAZ-452'?'.49,1.01':'.58,.65'}))));
+      tail=step(lensPoint.z,-.4)*step(.06,diffuseColor.r-diffuseColor.g)*step(.05,diffuseColor.r-diffuseColor.b);
+     `:''}
+     outgoingLight+=head*lampPower.x*vec3(1.24,1.18,1.05);
+     outgoingLight+=tail*lampPower.y*vec3(1.55,.008,.004);
+     #include <opaque_fragment>`)
+  }
+  material.customProgramCacheKey=()=>key+'-driver-lenses-'+id
+  return signals
+ }
  const texture=typeof document!=='undefined'?lensTexture(id,profile):null
  material.onBeforeCompile=shader=>{
   compile.call(material,shader)

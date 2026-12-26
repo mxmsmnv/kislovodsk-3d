@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {lampPositions} from './vehicles.js?v=383'
+import {lampPositions} from './vehicles.js?v=384'
 import {language} from './language.js?v=11'
 const title={ru:'Фары',en:'Headlights',zh:'车灯',tr:'Farlar'}[language]
 
@@ -7,7 +7,18 @@ const title={ru:'Фары',en:'Headlights',zh:'车灯',tr:'Farlar'}[language]
 // Place lamps on the actual body surface rather than the bounding box.
 function fittings(car,model){
  const mesh=model.body.children.find(m=>m.isInstancedMesh&&m.geometry.index)
- const result=mesh?lampPositions(mesh.geometry,car.spec):[]
+ const spec=mesh?.geometry.attributes.lampPart?car.detail.spec:car.spec
+ const anchors={
+  BMW_X5_2020_e0cb9b7d5f:[.70,.829,2.28],
+  Dodge_CHALLENGER_2018_25a0a63d9c:[.666,.717,2.31],
+  Lamborghini_HURACAN_2021_196187b593:[.69,.55,1.84],
+  'GAZ-24':[.687,.696,2.24],
+  'VAZ-2101':[.58,.65,1.97],
+  'UAZ-452':[.49,1.01,2.01]
+ }
+ const point=mesh?.geometry.attributes.lampPart&&anchors[car.key]
+ if(point)return [-1,1].map(side=>({x:side*point[0],y:point[1],z:point[2]}))
+ const result=mesh?lampPositions(mesh.geometry,spec):[]
  const front=result.filter(lamp=>lamp.front)
  if(front.length===2)return front
  return [-1,1].map(side=>({x:side*car.width*.34,y:Math.min(.95,car.height*.39),z:car.length*.5}))

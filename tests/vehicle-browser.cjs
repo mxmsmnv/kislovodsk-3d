@@ -22,6 +22,10 @@ async function exercise(page){
     x:cruise?.x,roll:cam.rotation.z,yaw,mode:groundMode,
     key:carPicker.car.key,visible:carPicker.model?.body.visible,
     signals:Array.from(carPicker.model?.signals?.array??[]),
+    wheel:carPicker.model?.body.children[0].geometry.attributes.wheelTravel?.getX(0),
+    steering:carPicker.model?.body.children[0].geometry.attributes.steering?.getX(0),
+    articulation:carPicker.model?.body.children[0].geometry.attributes.rearAngle?.getX(0),
+    detailed:!!carPicker.model?.body.children[0].geometry.attributes.lampPart,
     bike:tripView.motorcycle?.motorcycle?.front.visible,
     plate:!!scene.getObjectByName('Номер мотоцикла · enduro-motorcycle')
    })
@@ -73,6 +77,17 @@ async function exercise(page){
    const s=vehicleProbe()
    return s.key===key&&s.mode==='niva'&&s.visible&&s.signals[0]===1
   },key,{timeout:9000})
+  const start=await page.evaluate(()=>vehicleProbe())
+  assert.equal(start.detailed,!['niva','minibus','GAZ-66','Ikarus-280'].includes(key))
+  await page.keyboard.down('w')
+  await page.keyboard.down('d')
+  await page.waitForFunction(initial=>{
+   const state=vehicleProbe()
+   return state.wheel>initial+.1&&Math.abs(state.steering)>.05
+  },start.wheel).catch(async error=>{console.error(await page.evaluate(()=>vehicleProbe()));throw error})
+  if(key==='Ikarus-280')await page.waitForFunction(()=>Math.abs(vehicleProbe().articulation)>.01)
+  await page.keyboard.up('d')
+  await page.keyboard.up('w')
   await page.keyboard.press('l')
   await page.waitForFunction(()=>vehicleProbe().signals[0]===0)
   await page.keyboard.press('l')
@@ -84,7 +99,7 @@ async function exercise(page){
   await page.waitForFunction(()=>document.body.classList.contains('inCabin'))
   await page.keyboard.press('v')
   await page.waitForFunction(()=>!document.body.classList.contains('inCabin'))
-  console.log(key,'lights, braking and cabin passed')
+  console.log(key,'steering, wheels, lights, braking and cabin passed')
  }
  await click('#drone')
  await click('#garageBack')

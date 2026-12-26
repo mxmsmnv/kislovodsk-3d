@@ -205,7 +205,7 @@ export function vehicleTrim(geometry,model){
 }
 
 const plateHeights={'GAZ-24':[.591,.282],BMW_X5_2020_e0cb9b7d5f:[.89,.422]}
-export function plateMounts(geometry,[name,length,bodyHeight]){
+export function plateMounts(geometry,[name,length,bodyHeight],heights){
  if(name==='mountain-bicycle'||name==='electric-kick-scooter')return []
  if(motorcycleMounts[name]){
   const {height,depth}=motorcycleMounts[name]
@@ -214,7 +214,7 @@ export function plateMounts(geometry,[name,length,bodyHeight]){
  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide})),ray=new T.Raycaster()
  const end=[]
  for(const side of [-1,1]){
-  const mount=plateHeights[name]
+  const mount=heights||plateHeights[name]
   const y=mount?mount[side===1?1:0]:name==='GAZ-66'?(side<0?.831:.803):name==='niva'?(side<0?.728:.49):name==='Ikarus-280'?(side<0?.94:.73):name==='minibus'||name==='delivery'?.52:max(.35,min(.58,bodyHeight*.34))
   let depth=0
   ray.ray.direction.set(0,0,-side)
@@ -257,7 +257,15 @@ export function tintGlazing(material,model){
 // A garage vehicle has its own local frame, facing -Z instead of +Z.
 export function driverPlates(body,car,geometry){
  if(typeof document==='undefined')return
- const end=geometry?plateMounts(geometry,car.spec):[[-1,.68,-1.885],[1,.68,1.905]]
+ const mounts={
+  BMW_X5_2020_e0cb9b7d5f:[.98,.46],
+  Dodge_CHALLENGER_2018_25a0a63d9c:[.51,.49],
+  Lamborghini_HURACAN_2021_196187b593:[.55,.29],
+  'GAZ-24':[.57,.328],
+  'UAZ-452':[.63,.62],
+  'VAZ-2101':[.53,.49]
+ }
+ const end=geometry?plateMounts(geometry,car.spec,geometry.attributes.lampPart&&mounts[car.key]):[[-1,.68,-1.885],[1,.68,1.905]]
  const tile=plateTile(car.key,(car.length*.37)%1)
  const plane=new T.PlaneGeometry(.52,.112),uv=plane.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+tile%columns)/columns,(uv.getY(i)+rows-1-Math.floor(tile/columns))/rows)
