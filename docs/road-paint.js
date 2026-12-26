@@ -762,7 +762,10 @@ function roads(){
  for(let a of d.g)add(a,'#94bf7f')
  add(newLakeOutline,'#a99c78',1.9,true)
 
- for(const [i,a] of d.lake.entries())if(i!==51)add(a,'#53afc9')
+ for(const [i,a] of d.lake.entries())if(i!==51){
+  if(i===53)add(a,'#aaa488',2.6)
+  add(a,'#53afc9')
+ }
  add(mirrorPondOutline.flat(),'#596b61')
  for(let [n,a,scale=1] of d.w){
   const water=new Path2D()
