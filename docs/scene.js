@@ -14,8 +14,8 @@ import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
-import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=1'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=8'
+import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
+import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=11'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=1'
@@ -1449,7 +1449,7 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=6'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=7'
 import {prepareBoulevard} from './boulevard-buildings.js?v=1'
 import {boulevardFacade} from './boulevard-facades.js?v=1'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'

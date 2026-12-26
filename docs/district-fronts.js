@@ -1,6 +1,6 @@
 import {neighborhoodStyles} from './neighborhoods.js?v=1'
-import {streetHouses} from './district-houses.js?v=4'
-import {sedloDuplicates} from './sedlogorskaya.js?v=1'
+import {streetHouses} from './district-houses.js?v=5'
+import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 
 const {PI,atan2,hypot,sin,cos,round,max,min}=Math
 const cream='#f1e6ce',white='#e9e6db',brown='#594737',iron='#41484a'
@@ -518,6 +518,20 @@ export function districtFront(art,row,id,base,top){
    p.part('pyr',0,top-base+1.19,-depth*.5,width+.52,2.57,depth+.58,'#36588a')
   }
   const main=face===edge
+  if(id===2474&&main){
+   // После ремонта 2026 года нижняя полоса фасада темнее верхней.
+   p.box(0,(top-base)/2,.03,width,top-base,.08,'#f1ead6')
+   p.box(0,1.66,.08,width,3.32,.1,'#c69d76')
+   p.box(0,top-base+.11,.13,width+.12,.27,.39,'#494340')
+   p.rod(-width/2,3.51,.25,width/2,3.51,.25,.086,'#c79839')
+   for(let i=0;i<4;i++){
+    const x=(i-1.5)*width/4
+    p.box(x,2.73,.78,2.75,.14,1.53,'#3f4040')
+    p.box(x,1.28,.35,1.56,2.49,.09,'#595b5c')
+    p.box(x,1.19,.44,.055,2.32,.06,'#c7c1b2')
+    p.box(x+1.41,1.7,.31,.09,3.52,.13,'#3b322c')
+   }
+  }
   if(style==='neighborhood'){
    if(main){
     const number=name.match(/(?:^| )([0-9]+[А-Яа-яЁё]?(?:\/[0-9]+)?)$/)?.[1]??''
