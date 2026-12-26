@@ -65,6 +65,14 @@ test('Camera zoom preserves the pivot, clears previous models and restores map c
  t.after(()=>delete globalThis.document)
  const scene=new Scene(),cam=new PerspectiveCamera(45,1.6,.65,120000),view=excursion(scene)
  const pilot={x:100,y:145,z:230}
+ const position={x:0,y:100,z:0}
+ for(const [index,bank] of [-.21,.06,0,.22,-.05,0].entries()){
+  view.view(cam,'quad',position,0,{yaw:0,pitch:0},()=>0,()=>false,
+   {bank,nose:.09},0,0,index*50,100)
+  assert.equal(cam.rotation.z,0)
+  assert.ok(Math.abs(cam.rotation.x)<1e-10)
+ }
+ view.stop(cam)
  for(const id of ['plane','quad','drone','walk','bike','moto','niva']){
   const frame=time=>view.view(cam,id,pilot,0,{yaw:0,pitch:0},()=>0,()=>false,{bank:0,nose:0},10,0,time,100)
   frame(0)

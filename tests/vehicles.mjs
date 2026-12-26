@@ -6,7 +6,8 @@ import {detailKamazCab} from '../docs/kamaz-cab.js'
 import {cars} from '../docs/garage.js'
 import {yardAssets,exoticFamily,chineseCars,isChineseCar,yardModels} from '../docs/yard-assets.js'
 import {insideFleetYard,inspectionBays} from '../docs/bus-yard.js'
-import {vehicleDetails,vehicleTrim,plateMounts} from '../docs/vehicle-details.js'
+import {traveller} from '../docs/travellers.js'
+import {vehicleDetails,vehicleTrim,plateMounts} from '../docs/vehicle-details.js?v=380'
 
 const root=new URL('../docs/cars/',import.meta.url)
 const catalog=JSON.parse(readFileSync(new URL('fleet.json',root)))
@@ -147,7 +148,7 @@ for(const spec of yardModels){
  const [name,length]=spec
  const geometry=carGeometry(read(new URL('yard/'+yardAssets[name][1]+'.glb',root)))
  const mounts=plateMounts(geometry,spec)
- assert.equal(mounts.length,name==='mountain-bicycle'?0:name.endsWith('-motorcycle')?1:2,name)
+ assert.equal(mounts.length,name==='mountain-bicycle'||name==='electric-kick-scooter'?0:name.endsWith('-motorcycle')?1:2,name)
  for(const [side,y,z] of mounts){
   assert.ok(y>0&&side*z>length*.35&&side*z<length*.55,name)
  }
@@ -172,6 +173,43 @@ const [rim0,plate0]=transforms(0),[rim1,plate1]=transforms(.25)
 assert.notDeepEqual(rim0,rim1)
 assert.deepEqual(plate0,plate1)
 assert.deepEqual(transforms(.25)[0],rim1)
+// Both bikes have a two-line rear plate, with no car-sized plate behind it.
+// The scooter and bicycle never receive a registration or a holder.
+const twoWheelers=yardModels.filter(([name])=>name.endsWith('-motorcycle')||name==='electric-kick-scooter'||name==='mountain-bicycle')
+for(const spec of twoWheelers){
+ const [name,length]=spec
+ const geometry=carGeometry(read(new URL('yard/'+yardAssets[name][1]+'.glb',root)))
+ const end=plateMounts(geometry,spec)
+ decorations.begin()
+ decorations.draw({parked:true},0,0,0,0,0,{end,wheels:[]},{x:0,z:0},1,name)
+ decorations.finish()
+ rootNode.updateMatrixWorld()
+ assert.equal(plates.count,0,name)
+ const assembly=rootNode.getObjectByName('Номер мотоцикла · '+name)
+ if(!name.endsWith('-motorcycle')){
+  assert.equal(assembly,undefined)
+  continue
+ }
+ const panel=assembly.children[0]
+ const plate=panel.children.find(child=>child.material?.map)
+ assert.equal(plate.geometry.parameters.width,.19)
+ assert.equal(plate.geometry.parameters.height,.145)
+ assert.equal(plate.material.map.image.width/plate.material.map.image.height,190/145)
+ const center=plate.getWorldPosition(new T.Vector3())
+ assert.ok(Math.abs(center.y-end[0][1])<.0001&&Math.abs(center.z-end[0][2])<.0001)
+ const ray=new T.Raycaster(new T.Vector3(0,center.y,-2),new T.Vector3(0,0,1))
+ assert.ok(ray.intersectObject(plate).length>0)
+ if(name==='enduro-motorcycle'){
+  const {body}=traveller('moto',geometry.scale(length,length,length).rotateY(Math.PI))
+  const attached=body.getObjectByName(assembly.name)
+  assert.ok(attached)
+  const face=attached.children[0].children.find(child=>child.material?.map)
+  assert.equal(face.material.map,plate.material.map)
+  assert.ok(Math.abs(face.getWorldPosition(new T.Vector3()).z+center.z)<.0001)
+ }
+}
+decorations.begin()
+assert.equal(rootNode.getObjectByName('Номер мотоцикла · enduro-motorcycle').parent.visible,false)
 delete globalThis.document
 delete globalThis.Path2D
 console.log('Fleet and gallery GLBs, exotic spawn share, walking clearance, model visibility and cache limits passed')

@@ -7,7 +7,7 @@ import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=5'
 import {arkhyzLines} from './arkhyz-lifts.js?v=1'
 import {resortPlaces} from './dombay-places.js?v=4'
 import {buildDombay} from './dombay-scene.js?v=5'
-import {resortLife} from './resort-life.js?v=4'
+import {resortLife} from './resort-life.js?v=6'
 import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math

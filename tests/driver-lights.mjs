@@ -19,11 +19,18 @@ test('All cars have paired headlamps and brake lights, including the cabin view'
   lights.select(car,model)
   lights.update(1,false)
   assert.equal(beams().length,2,car.key)
-  assert.equal(active().length,4,car.key)
-  assert.ok(active().every(lamp=>Math.abs(lamp.position.x)<car.width*.53))
-  const tail=active().at(-1).material.color.r
+  assert.equal(active().length,0,car.key)
+  assert.equal(model.signals.getX(0),1)
+  assert.ok(beams().every(lamp=>Math.abs(lamp.position.x)<car.width*.53))
+  if(car.key.startsWith('BMW_X5')){
+   for(const lamp of beams()){
+    assert.ok(Math.abs(Math.abs(lamp.position.x)-.63)<.001)
+    assert.ok(Math.abs(lamp.position.y-.743)<.001)
+   }
+  }
+  const tail=model.signals.getY(0)
   lights.update(1,true)
-  assert.ok(active().at(-1).material.color.r>tail)
+  assert.ok(model.signals.getY(0)>tail)
   model.body.visible=false
   lights.update(1,false)
   assert.equal(active().length,0)
@@ -32,7 +39,8 @@ test('All cars have paired headlamps and brake lights, including the cabin view'
   buttons[1].onclick()
   lights.update(1,true)
   assert.equal(beams().length,0)
-  assert.equal(active().length,2)
+  assert.equal(model.signals.getX(0),0)
+  assert.equal(model.signals.getY(0),1)
   assert.equal(lights.choice,false)
   lights.restore(true)
   lights.update(0,false)

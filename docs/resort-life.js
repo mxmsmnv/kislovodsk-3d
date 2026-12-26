@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {traveller} from './travellers.js?v=377'
-import {gathering} from './seasonal-details.js?v=5'
+import {traveller} from './travellers.js?v=379'
+import {gathering} from './seasonal-details.js?v=7'
 import {offset} from './dombay-lifts.js?v=5'
 import {roadAt} from './jily.js?v=35'
 import {resortLakes} from './resort-data.js?v=4'

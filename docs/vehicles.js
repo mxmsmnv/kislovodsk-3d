@@ -5,8 +5,9 @@ import {serviceBody,services,sedan} from './serviceVehicles.js?v=5'
 import {detailKamazCab} from './kamaz-cab.js?v=1'
 import {chineseCars,exoticFamily,isChineseCar,yardAssets,yardModels} from './yard-assets.js?v=3'
 import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=351'
-import {cars,garageByKey} from './garage-cars.js?v=1'
-import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=378'
+import {installOptics,lensFor} from './vehicle-optics.js?v=3'
+import {cars,garageByKey} from './garage-cars.js?v=2'
+import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=380'
 import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 
 // The traffic GLBs use a single indexed primitive with baked vertex colours.
@@ -63,12 +64,6 @@ export function chooseModel(list,rank){
 
 // Intersect the four lamp centres with the actual body, including recessed
 // boot lids and tapered noses. Done once per mesh on load, not per frame.
-const lampAnchors={
- 'GAZ-24':[[.696,.644],[.711,.625]],
- minibus:[[.877,1.19],[.75,1.08]],
- GMC_SIERRA_2020_c276c8a322:[[.86,1.06],[.90,1.03]],
- Ford_BRONCO_2021_858c4407ac:[[.81,1.06],[.69,1.04]]
-}
 export function lampPositions(geometry,[name,length,height,width]){
  const p=geometry.attributes.position.array,indices=geometry.index.array
  function surface(x,y,end){
@@ -91,7 +86,7 @@ export function lampPositions(geometry,[name,length,height,width]){
  const result=[]
  for(const sign of [-1,1])for(const end of [-1,1]){
   const service=name==='minibus'||name==='delivery'
-  const anchor=lampAnchors[name]?.[end===1?1:0]
+  const anchor=lensFor(name)?.[end===1?0:1]
   const x=sign*(anchor?.[0]??width*(service?.35:.31))
   const h=anchor?.[1]??(service?(end===1?1:.63):Math.min(.97,height*(end===1?.39:.47)))
   let lamp
@@ -225,6 +220,8 @@ export function vehicles(parent,mobile,prepareFade){
     mesh.geometry.setAttribute('rearAngle',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count),1).setUsage(T.DynamicDrawUsage))
     articulateIkarus(material)
    }
+   mesh.userData.signals=installOptics(mesh,model)
+   model.optics=!!mesh.userData.signals
    mesh.geometry.computeBoundingBox()
    mesh.userData.last=frame;mesh.userData.showcase=showcase
    parent.add(mesh);cache.set(name,mesh);failed.delete(name)
@@ -262,7 +259,7 @@ export function vehicles(parent,mobile,prepareFade){
   bounds.radius=length*.55+3
   return clip.intersectsSphere(bounds)
  }
- function draw(car,eye,x,y,z,yaw,slope,alpha){
+ function draw(car,eye,x,y,z,yaw,slope,alpha,night=0){
   if(!list)return
   const model=modelOf(car)
   const [name,length,height]=model
@@ -289,7 +286,7 @@ export function vehicles(parent,mobile,prepareFade){
   }else requested.set(name,{priority,model,showcase:car.showcase})
   const mesh=cache.get(name)
   if(!mesh||mesh.count>=mesh.instanceMatrix.count){
-   if(details&&dist<65*65&&(!car.inspection||!yardAssets[name])){
+   if(details&&dist<65*65&&!yardAssets[name]){
     const length=car.inspection?model[1]:car.parked?4.38:car.length
     details.draw(car,x,y,z,yaw,slope,{wheels:[],end:[[-1,.56,-length/2-.018],[1,.56,length/2+.018]]},eye,alpha,name)
    }
@@ -301,6 +298,8 @@ export function vehicles(parent,mobile,prepareFade){
   if(car.inspection&&alpha>.2)registerPick(mesh,mesh.count)
   mesh.userData.showcase||=car.showcase
   mesh.geometry.attributes.carOpacity.setX(mesh.count,alpha)
+  const signals=mesh.userData.signals
+  if(signals)signals.setXY(mesh.count,night,car.braking?1:night*.45)
   mesh.geometry.attributes.wheelTravel?.setX(mesh.count,car.parked?0:car.wheelTravel||0)
   mesh.geometry.attributes.rearAngle?.setX(mesh.count,car.rearAngle||0)
   mesh.setMatrixAt(mesh.count++,matrix)
@@ -332,8 +331,8 @@ export function vehicles(parent,mobile,prepareFade){
   for(const [name,mesh] of cache){
    mesh.visible=mesh.count>0
    if(mesh.visible){
-    const {carOpacity,wheelTravel,rearAngle}=mesh.geometry.attributes
-    for(const a of [mesh.instanceMatrix,carOpacity,wheelTravel,rearAngle]){
+    const {carOpacity,wheelTravel,rearAngle,signals}=mesh.geometry.attributes
+    for(const a of [mesh.instanceMatrix,carOpacity,wheelTravel,rearAngle,signals]){
      if(!a)continue
      a.clearUpdateRanges();a.addUpdateRange(0,mesh.count*a.itemSize);a.needsUpdate=true
     }

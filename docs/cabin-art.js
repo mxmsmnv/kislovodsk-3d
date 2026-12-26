@@ -374,6 +374,7 @@ export function paintCabin(c,spec){
  if(s==='volga'){
   // First-series GAZ-24: straight metal fascia, padded hood and chrome trim.
   rect(-450,734,2550,244,grad(734,977,'#343535','#252728','#111213'))
+  rect(-450,876,2550,108,grad(876,984,'#696966','#454646','#1f2021'))
   rect(518,669,565,217,grad(669,886,'#353638','#161819','#0e0f11'),25)
   rect(541,697,518,174,grad(700,870,steel,'#434747',steel),13)
   rect(547,703,506,162,'#151719',10)
@@ -385,7 +386,10 @@ export function paintCabin(c,spec){
   rect(1180,770,125,29,'#495044',2)
   for(let i=0;i<27;i++)line(1184+4.5*i,778,1184+4.5*i,i%5?784:791,1,cream)
   line(1222,773,1222,797,2,orange)
-  for(let i=0;i<5;i++)rect(1164+32*i,810,27,23,'#dbd6c9',3)
+  for(let i=0;i<5;i++){
+   rect(1164+32*i,810,27,23,grad(810,833,'#fffaea','#dbd6c9','#777771'),3)
+   text(['ДВ','СВ','КВ','УКВ','УКВ'][i],1178+32*i,821,9,black)
+  }
   rect(1470,758,434,110,'#232525',6)
   rect(1654,775,87,16,steel,6)
   for(let i=0;i<21;i++)line(1497+13*i,702,1497+13*i,719,6,'#101010')
@@ -491,7 +495,7 @@ export function paintCabin(c,spec){
 }
 
 // The map simulates motion, not engines. RPM is a visual approximation of gear changes.
-export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}){
+export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse,trip=0}){
  const {rect,disc,line,poly,grad,text,bezel,dial,screw}=tools(c)
  const s=spec.style,jet=s==='jet',heli=s==='heli'
  const k=Math.round(speed),rpm=k<1?.85:min(7.7,.85+speed/(1+Math.floor(speed/33)*.64)*.135)
@@ -679,11 +683,41 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
    if(i%4===0)text(i*5,x,735,14,cream)
   }
   text('км/ч',800,799,12,cream)
-  rect(759,811,82,30,'#15171a',4)
-  text(k,800,827,23,cream,'monospace')
-  for(const [x,label] of [[594,'А'],[673,'Масло'],[927,'°С'],[1006,'Бензин']]){
-   text(label,x,839,12,cream)
-   for(let i=-3;i<=3;i++)line(x+i*8,810,x+i*8,815,1,cream)
+  // The ribbon is the only speed readout. The mechanical counter shows
+  // distance travelled in this session, with tenths in the red window.
+  const digits=String(Math.floor(trip/100)%1000000).padStart(6,'0')
+  for(let i=0;i<6;i++){
+   const x=755+i*15
+   rect(x,810,14,25,i===5?'#922924':'#141719',2)
+   text(digits[i],x+7,823,17,cream,'monospace')
+  }
+  for(const [i,x] of [594,665,935,1006].entries()){
+   const label=['А','Масло','°С','Бензин'][i]
+   const value=[.48+min(.2,speed/500),.32+min(.3,speed/240),.61,.73][i]
+   text(label,x,846,12,cream)
+   for(let j=0;j<=8;j++){
+    const a=-.78+1.56*j/8
+    line(x+sin(a)*31,833-cos(a)*31,x+sin(a)*(j%4?26:22),833-cos(a)*(j%4?26:22),1.25,cream)
+   }
+   const a=-.78+1.56*value
+   line(x,833,x+sin(a)*28,833-cos(a)*28,2.2,'#ed603d')
+   disc(x,833,3,black)
+  }
+  const now=new Date()
+  const minute=now.getMinutes()*PI/30,hour=(now.getHours()+now.getMinutes()/60)*PI/6
+  disc(716,824,22,steel)
+  disc(716,824,20,dark)
+  for(let i=0;i<12;i++){
+   const a=i*PI/6
+   line(716+sin(a)*16,824-cos(a)*16,716+sin(a)*18,824-cos(a)*18,1.2,cream)
+  }
+  line(716,824,716+sin(hour)*11,824-cos(hour)*11,2,cream)
+  line(716,824,716+sin(minute)*16,824-cos(minute)*16,1.5,cream)
+  disc(716,824,2,steel)
+  for(let i=0;i<4;i++){
+   const x=862+i*12
+   disc(x,820,5,black)
+   disc(x,820,3.6,i===2?'#163f35':'#4c2021')
   }
   return
  }

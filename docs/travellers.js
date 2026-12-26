@@ -1,3 +1,4 @@
+import {motorcyclePlate} from './vehicle-details.js?v=380'
 import {twoWheelRig} from './vehicle-wheels.js?v=370'
 import {su27} from './su27.js?v=4'
 import {ka62} from './ka62.js?v=370'
@@ -106,11 +107,12 @@ function street(k,id,geometry,visitor){
    oval(fork,chrome,side*.355,.193,.016,.062,.04,.012)
    rod(fork,chrome,[side*.216,-.018,-.034],[side*.38,-.046,-.092],.009)
    box(o,rubber,side*.148,.39,.049,.149,.054,.102)
-   box(o,0xffaa22,side*.136,.85,.924,.052,.048,.066)
+   box(o,0xffaa22,side*.136,.93,1.037,.052,.048,.066)
   }
-  box(o,red,0,.87,.984,.22,.06,.047)
-  box(o,rubber,0,.758,.98,.175,.223,.035,.28)
-  box(o,ivory,0,.728,1.011,.168,.113,.012,.28)
+  box(o,rubber,0,.93,1.042,.253,.03,.025)
+  box(o,red,0,.935,1.067,.22,.06,.047)
+  const plate=motorcyclePlate('enduro-motorcycle')
+  if(plate)o.add(plate)
  }else if(!walk&&!rig){
   const r=motor?.056:.023
   for(const s of [-1,1]){
@@ -244,5 +246,17 @@ function quadcopter({root:o,joint,box,oval,rod}){
 
 export function traveller(id,geometry,visitor){
  const k=kit(),animate=id==='quad'?quadcopter(k):id==='drone'?ka62(k):id==='plane'?su27(k):street(k,id,geometry,visitor)
- return {body:k.finish(),animate,paint:k.paint}
+ const result={body:k.finish(),animate,paint:k.paint}
+ if(id==='moto'&&geometry){
+  const front=new T.Mesh(new T.PlaneGeometry(.137,.047),new T.MeshBasicMaterial({color:0xfff5d8}))
+  front.position.set(0,-.205,-.312)
+  front.rotation.set(-.26,Math.PI,0,'YXZ')
+  const rear=new T.Mesh(new T.PlaneGeometry(.205,.048),new T.MeshBasicMaterial({color:0xe12416}))
+  rear.position.set(0,.935,1.092)
+  k.root.children[0].add(front)
+  k.root.add(rear)
+  front.visible=rear.visible=false
+  result.motorcycle={front,rear}
+ }
+ return result
 }

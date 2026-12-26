@@ -1,4 +1,4 @@
-import {controlFlight,enterFlight,top} from './flight-control.js?v=4'
+import {controlFlight,enterFlight,top} from './flight-control.js?v=5'
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=7'
 import {airportWest,airportEast,airportNorth} from './airport.js?v=7'
@@ -87,7 +87,9 @@ export function drone({camera,pilot,attitude,quad=()=>false,surface,floor=surfac
   // A camera quad pitches into motion and lifts its nose while braking.
   const fpv=i=>clamp(velocity[i]*.68+(target[i]-velocity[i])*1.75,-1,1)*pilot.lean*15*PI/180
   attitude.nose+=((quad()?fpv(1):lean(1,8))-attitude.nose)*blend
-  const bank=cruising?-turn/dt*pilot.lean*10*PI/180:quad()?fpv(0):lean(0,10)
+  // Lateral braking must not roll the camera past the horizon. The
+  // airframe still leans during the manoeuvre and eases back to level.
+  const bank=cruising?-turn/dt*pilot.lean*10*PI/180:quad()?lean(0,15):lean(0,10)
   attitude.bank+=(bank-attitude.bank)*blend
   // The zoom gain is independent of the aircraft’s vertical speed.
   const speed=.4*(1+(pilot.kph-110)/300)
@@ -109,7 +111,7 @@ export function drone({camera,pilot,attitude,quad=()=>false,surface,floor=surfac
   }
   if(floor){
    if(cruise.vertical==null)enterFlight(cruise,floor,cruising)
-   const heading=controlFlight(cruise,dx,dz,yaw,dt,lift||0,cruising,surface,floor,target[3])
+   const heading=controlFlight(cruise,dx,dz,yaw,dt,lift||0,cruising,surface,floor,target[3],quad())
    if(heading!==yaw){
     attitude.bank+=(yaw-heading)/dt*blend*.18
     yaw=heading

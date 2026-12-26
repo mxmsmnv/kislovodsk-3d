@@ -1,17 +1,17 @@
 import {balloon} from './balloon.js?v=1'
-import {paraglider} from './paraglider.js?v=2'
+import {paraglider} from './paraglider.js?v=4'
 import {scenic} from './gorge-flight.js?v=2'
 import {vehicleSurface} from './walkTraffic.js?v=369'
 import * as T from './three.module.min.js'
-import {driverCabin} from './cabins.js?v=373'
+import {driverCabin} from './cabins.js?v=374'
 import {readAsset} from './asset-store.js?v=20'
-import {carGeometry} from './vehicles.js?v=381'
+import {carGeometry} from './vehicles.js?v=383'
 import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=4'
 import {horseModel} from './horse-model.js?v=2'
-import {traveller} from './travellers.js?v=377'
-import {margin,cloudBand} from './drone.js?v=376'
-import {datum} from './flight-control.js?v=4'
+import {traveller} from './travellers.js?v=379'
+import {margin,cloudBand} from './drone.js?v=377'
+import {datum} from './flight-control.js?v=5'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
 const distance={balloon:32,paraglider:17,horse:5.6,walk:3.4,bike:4.2,moto:4.6,niva:7.6,plane:32,drone:18,quad:2.9}
@@ -89,7 +89,7 @@ function windshield(scene){
 }
 
 export function excursion(scene,garage){
- const cache=new Map(),rides=new Map(),anchor=new T.Vector3(),axis=new T.Vector3()
+ const cache=new Map(),anchor=new T.Vector3(),axis=new T.Vector3()
  let drawCabin,cabin,flares,driver=false,cabinFov=68
  let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
  let parked,trip=0,reverse=false
@@ -119,14 +119,16 @@ export function excursion(scene,garage){
    parked=null
   },
   async loadRide(key){
-   if(cache.has(key)||rides.has(key))return
+   if(cache.has(key))return
    const name=key==='moto'?'enduro-motorcycle':'mountain-bicycle'
    const [,file,length]=yardAssets[name]
    try{
     const bytes=await readAsset(new URL('./cars/yard/'+file+'.glb?v=12',import.meta.url))
-    rides.set(key,carGeometry(bytes).scale(length,length,length).rotateY(Math.PI))
+    const bike=traveller(key,carGeometry(bytes).scale(length,length,length).rotateY(Math.PI))
+    cache.set(key,bike)
    }catch(error){console.warn('Упрощённая модель '+name,error)}
   },
+  get motorcycle(){return cache.get('moto')},
   flare(){if(id==='plane')(flares??=flareShow(scene)).start()},
   renderCabin(gl,cam,speed,night){
    gl.domElement.ownerDocument.body.classList.toggle('inCabin',!!cabin)
@@ -155,8 +157,11 @@ export function excursion(scene,garage){
     stop(cam);id=key;initialNear=cam.near
     if(!cache.has(modelKey)){
      const m=horse?horseModel(horse.coat):vehicle?garage.model:
-      id==='balloon'?balloon():id==='paraglider'?paraglider():traveller(id,rides.get(id))
-     rides.delete(id)
+      id==='balloon'?balloon():id==='paraglider'?paraglider():traveller(id)
+     cache.set(modelKey,m)
+    }
+    const m=cache.get(modelKey)
+    if(!m.body.parent){
      if(id!=='plane'&&id!=='drone'&&id!=='quad'&&!scenic(id)){
       const [c,map]=canvas(64,64),g=c.createRadialGradient(32,32,1,32,32,32)
       g.addColorStop(0,'#101420aa');g.addColorStop(1,'#10142000')
@@ -164,7 +169,7 @@ export function excursion(scene,garage){
       const shadow=new T.Mesh(new T.PlaneGeometry(vehicle?vehicle.width*1.7:1.24,id==='walk'?1.1:vehicle?vehicle.length*1.42:2.86),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
       shadow.rotation.x=-Math.PI/2;shadow.position.y=.044;m.body.add(shadow)
      }
-     scene.add(m.body);cache.set(modelKey,m)
+     scene.add(m.body)
     }
     model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=trip=0;reverse=false
     dash?.reset()
@@ -299,7 +304,8 @@ export function excursion(scene,garage){
    const pitch=tour?-.04:horse?0:air&&driver?-.085:vehicle?(driver?-.085:-.025-.695*boomLift):-.085*inside+(air?slope*.42:walk?0:slope)*inside
    cam.rotation.set(-elevation+pitch,az,bank*(.09+.6*inside),'YXZ')
    if(quad){
-    cam.rotation.set(-elevation-orbit*1.3-attitude.nose*inside,az,bank*(.09+.91*inside),'YXZ')
+    // The gimbal stays level independently of the airframe and braking.
+    cam.rotation.set(-elevation-orbit*1.3,az,0,'YXZ')
    }
    const wet=air?mist(p.x,p.y,p.z,cloudBand(id==='plane',kph)):0
    if(air){
@@ -320,7 +326,7 @@ export function excursion(scene,garage){
     const agl=vehicle?vehicle.eye:p.y-ground(p.x,p.z)
     const alt=air?p.y+datum:agl
     dash.draw(time/1000,dt,car,speed,wet,agl)
-    cabin={key:modelKey,orientation:pane.quaternion,opacity:inside,reverse:travel<0,speed,alt,yaw:vehicle?viewYaw:yaw,bank,slope:vehicle?viewSlope:slope,turn,limit:vehicle?.limit??(id==='plane'?1235:300)}
+    cabin={key:modelKey,trip,orientation:pane.quaternion,opacity:inside,reverse:travel<0,speed,alt,yaw:vehicle?viewYaw:yaw,bank,slope:vehicle?viewSlope:slope,turn,limit:vehicle?.limit??(id==='plane'?1235:300)}
    }else{
     cabin=null
     if(dash)dash.pane.visible=false

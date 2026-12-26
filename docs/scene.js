@@ -473,11 +473,11 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=351'
-import {garage,cars} from './garage.js?v=391'
+import {garage,cars} from './garage.js?v=393'
 import {mapSession} from './map-session.js?v=2'
-import {driverLights} from './driver-lights.js?v=3'
+import {driverLights} from './driver-lights.js?v=5'
 let roadLights
-import {excursion} from './excursion.js?v=406'
+import {excursion} from './excursion.js?v=409'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=352'
 import {walk,roadStart} from './walk.js?v=388'
@@ -485,8 +485,8 @@ import {groundWalls,buildingParts} from './ground-walls.js?v=216'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=6'
 import {movement,keyboardNavigation} from './movement.js?v=356'
-import {enterFlight,top} from './flight-control.js?v=4'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=376'
+import {enterFlight,top} from './flight-control.js?v=5'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=377'
 import {panels,sightList} from './panels.js?v=375'
 import {clearance,terrainSurface} from './clearance.js?v=484'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -537,7 +537,7 @@ import {landscape} from './landscape.js?v=486'
 import {pedestrians} from './pedestrians.js?v=368'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
-import {vehicles as createVehicles} from './vehicles.js?v=381'
+import {vehicles as createVehicles} from './vehicles.js?v=383'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
@@ -672,7 +672,7 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=7'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
-import {airportDrive} from './airport-drive.js?v=23'
+import {airportDrive} from './airport-drive.js?v=25'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
 import {peakLimit} from './peak-orbit.js?v=1'
@@ -684,7 +684,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=5'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=14'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=16'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -2375,7 +2375,7 @@ function fallbackAxle(){
  return geo
 }
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
-import {seasonalDetails} from './seasonal-details.js?v=5'
+import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
 import {canopyBatches,speciesAt} from './canopy.js?v=484'
 import {fences} from './fences.js?v=32'
@@ -2693,11 +2693,11 @@ function drive(t){
    put(m,x+dx*forward+dz*side,y+h*flat+p*tilt,z+dz*forward-dx*side,w,v,l,col,angle,slope-spin)
   }
   const braking=car.braking
-  const model=nearCars.draw(car,cam.position,x,y,z,angle,slope,alpha)
+  const model=nearCars.draw(car,cam.position,x,y,z,angle,slope,alpha,night)
   if(model){
    const length=model[1]
    if(car.tour)routeSign.draw(x,y,z,angle,slope,cam.position,alpha)
-   if(night||braking)for(const lamp of model.lights){
+   if(!model.optics&&(night||braking))for(const lamp of model.lights){
     if(lamp.front){
      if(night)part(headlights,lamp.z,lamp.y,.25,.107,.058,null,lamp.x)
     }else if(tail.count<tail.instanceMatrix.count){
@@ -3584,7 +3584,7 @@ function frame(t){
  fountainAmbience?.update(cam.position,yaw,winter)
  updateBoulevardPair(t*.001,cam,walkers.enabled,sound.audible)
  details.update(t*.001,cam,season,exposure.day,on.trees,walkers.enabled)
- if(carTrip)roadLights.update(night,carControls.braking||keyboard.braking)
+ if(carTrip||groundMode==='moto')roadLights.update(night,carControls.braking||keyboard.braking)
  if(on.cars)drive(t*.001)
  if(needsShadow){gl.shadowMap.needsUpdate=true;needsShadow=false}
  updateCable(t*.001,on.public&&dist<6100)
@@ -5109,7 +5109,7 @@ function groundPanel(id){
  radio.setVisible(carTrip,carPicker.car)
  const mobileCar=carTrip&&(touchDevice||navigator.maxTouchPoints>0)
  carControls.show(mobileCar)
- roadLights.select(carTrip?carPicker.car:null,carTrip?carPicker.model:null)
+ roadLights.select(carTrip?carPicker.car:null,carTrip?carPicker.model:id==='moto'?tripView.motorcycle:null)
  if(!carTrip)showStreet('')
  keyboard.resetRun()
  document.body.classList.toggle('walking',id==='walk')
@@ -5404,7 +5404,7 @@ function playbackControls(){
 function interact(){
  $('#driverView').onclick=changeDriverView
  window.addEventListener('keydown',e=>{
-  if(!carTrip||e.code!=='KeyL'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||
+  if((!carTrip&&groundMode!=='moto')||e.code!=='KeyL'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||
      e.target.closest('input,textarea,select,dialog,[contenteditable=true]')||$('dialog[open]'))return
   e.preventDefault()
   $('#headlights').click()

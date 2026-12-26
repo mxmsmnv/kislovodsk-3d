@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=373'
+import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=374'
 
 // A dedicated near pass keeps the steering column, glass and controls independent
 // of the very long clipping range used by the terrain and the globe.
@@ -457,6 +457,7 @@ export function driverCabin(){
   if(flight)control.rotation.set(-state.slope,0,turn*-.24)
   else control.rotation.z=turn*(key==='Ikarus-280'?1.55:1.04)
   const sample=[Math.round(state.speed),state.reverse]
+  if(key==='GAZ-24')sample.push(Math.floor((state.trip??0)/100),Math.floor(Date.now()/60000))
   if(flight||interiors[key].style==='bmw')sample.push(Math.round(state.yaw*57.3))
   if(flight)sample.push(Math.round(state.alt),Math.round(state.bank*100),Math.round(state.slope*100))
   const reading=sample.join()

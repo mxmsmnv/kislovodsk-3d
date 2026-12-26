@@ -16,7 +16,7 @@ export const cars=[
 ].map(([label,limit,eye,spec,horn])=>{
  const [key,length,height,width]=spec
  const file=key==='Ikarus-280'?'yard/Ikarus-280':key==='minibus'?'GAZelle-Next':key==='niva'?'Niva-Sport':key
- const version=key==='niva'||key==='GAZ-66'?13:12
+ const version=key==='GAZ-24'?14:key==='niva'||key==='GAZ-66'?13:12
  return {label,limit,eye,spec,horn,key,length,height,width,file,version}
 })
 
