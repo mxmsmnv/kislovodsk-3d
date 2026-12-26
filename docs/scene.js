@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=544'
+import {landscape} from './landscape.js?v=545'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=544'
+import {trafficPlan,signalLights} from './junctions.js?v=545'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=26'
+import {trafficRoutes,demand} from './traffic.js?v=27'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=544'
+import {roadPainter} from './road-paint.js?v=545'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=544'
+import {roadStream} from './road-stream.js?v=545'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1765,6 +1765,12 @@ function grow(X,Z){
   if(x===-261&&z===-492||x===-259&&(z===-511||z===-486))continue
   if(x===846&&z===-4985||x===821&&z===-4969||x===834&&z===-4995||z===-5014&&(x===839||x===843)||x===850&&z===-5029)continue
   if(hypot(x-698,z+4569)<13||hypot(x-680,z+4550)<12)continue
+  // В долине Ольховки лес подходит к проезду с запада только за поворотом.
+  if(x>760&&x<1320&&z>3150&&z<4615){
+   const edge=z<3550?Math.min(1110,812+(z-3150)*.68):z<3870?Math.min(1135,1106+(z-3550)*.15):
+    z<4240?Math.min(1176,1097+(z-3870)*.35):Math.max(755,1180-(z-4240)*1.15)
+   if(x>edge&&x<1270&&z>3260)continue
+  }
   // Оставляем свободной полосу между водой и северным проездом.
   if(x>3690&&x<4040&&z< -6250&&z> -6575&&z> -6298-(x-3678)*.77&&z< -6234-(x-3693)*.84)continue
   if(x===207&&z===-2558||x===752&&z===-4568)continue
@@ -5416,6 +5422,18 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Сиреневая продолжается от Донской вдоль леса до южных домов.
+ d.r[489][1]='Сиреневая улица'
+ city.trees.push(
+  912,4729,927,4734,942,4732,960,4739,980,4749,1001,4753,1026,4763,
+  1045,4777,1069,4795,1084,4809,1100,4820,1121,4839,1144,4860,
+  886,4721,873,4727,866,4741,854,4750,837,4758,816,4755,
+  923,4965,926,4981,918,4990,924,5007,916,5019,911,5035,915,5051,
+  892,5037,887,5054,887,5068,894,5082,
+  1112,3771,1104,3793,1103,3811,1096,3836,1078,3864,1081,3886,
+  1099,3915,1114,3946,1133,3989,1145,4022,1153,4065,1165,4109,
+  1162,4136,1159,4169,1166,4206,1175,4231,1158,4261,1147,4297
+ )
  // Полоса деревьев между Железнодорожной улицей и Подкумком.
  city.trees.push(
   3714,-6345,3729,-6350,3735,-6363,3753,-6387,3775,-6398,3792,-6416,
