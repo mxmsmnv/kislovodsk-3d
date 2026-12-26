@@ -46,7 +46,7 @@ export function roundRibbon(points,width){
 // A single repeatable tile in world metres. The gravel stays in place
 // as the camera moves between the aerial and street-level textures.
 export function gravelSurface(ctx){
- const tile=document.createElement('canvas')
+ const tile=typeof document==='undefined'?new OffscreenCanvas(256,256):document.createElement('canvas')
  tile.width=tile.height=256
  const c=tile.getContext('2d')
  c.fillStyle='#a69578'

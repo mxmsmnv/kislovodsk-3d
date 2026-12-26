@@ -20,11 +20,12 @@ export function movement(world,factories){
   jump:()=>active.jump?.(),
   tick:dt=>active.tick?.(dt),
   move:input=>active.move(input),
+  stop:()=>active.stop?.(),
   look:(dx,dy)=>active.look?.(dx,dy)
  }
 }
 
-export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=>false,aircraft=()=>false,returning=()=>false,riding=()=>false,walking=()=>false,busy,wake,signal,canSignal,begin,holdAltitude}){
+export function keyboardNavigation({$,cv,modes,attitude,refresh,mapPan,eagleWaiting=()=>false,flying,aircraft=()=>false,plane=()=>false,returning=()=>false,riding=()=>false,walking=()=>false,busy,wake,signal,canSignal,begin,holdAltitude}){
  const keys=new Map(),velocity=[0,0,0,0,0,0]
  const actions={
   KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],
@@ -47,13 +48,14 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
  }
  if(run)run.onclick=toggleRun
  if(jump)jump.onclick=()=>{modes.jump();cv.focus({preventScroll:true})}
- let last=null,roll=0
+ let last=null,roll=0,panning=false
  function stop(){
   for(const b of buttons.values())b.classList.remove('pressed')
   touches.clear();pressedAt.clear()
+  modes.stop?.()
   if(last!==null||attitude.nose||attitude.bank)refresh()
   attitude.nose=attitude.bank=0
-  keys.clear();velocity.fill(0);last=null;roll=0
+  keys.clear();velocity.fill(0);last=null;roll=0;panning=false
  }
  function step(now){
   const cruising=plane()
@@ -61,7 +63,8 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
    if((cruising||returning())&&!document.hidden&&!busy()){holdAltitude();last=now}
    return
   }
-  if((!modes.ground&&!flying())||document.hidden||busy()){stop();return}
+  const mapMode=!modes.ground&&!flying()
+  if(panning!==mapMode||document.hidden||busy()){stop();return}
   const dt=clamp((now-last)/1000,0,.2)
   if(!dt)return
   last=now
@@ -73,6 +76,11 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   }
   const length=max(1,hypot(target[0],target[1]))
   target[0]/=length;target[1]/=length
+  if(panning){
+   mapPan(-target[0]*dt,target[1]*dt)
+   refresh()
+   return
+  }
   // Integrate the exponential velocity curve over elapsed time, including brief taps.
   const [right,forward,lift,turn,tilt,zoom]=target.map((v,i)=>{
    v=clamp(v,-1,1)
@@ -88,8 +96,19 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
  }
  function down(e){
   const code=e.code||e.key
-  if((!modes.ground&&!flying())||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented||
-   e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,[role="slider"]')||$('dialog[open]'))return
+  if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||e.defaultPrevented||
+   e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,[role="textbox"],[role="slider"]')||$('dialog[open]'))return
+  if(!modes.ground&&!flying()){
+   if(!mapPan||!Object.hasOwn(actions,code)||actions[code].length!==2||e.shiftKey)return
+   e.preventDefault()
+   if(e.repeat||keys.has(code))return
+   if(!panning){wake();begin(code);panning=true;last=performance.now()}
+   keys.set(code,actions[code])
+   return
+  }
+  if(code==='KeyV'&&eagleWaiting()&&!e.repeat){
+   e.preventDefault();wake();begin(code);return
+  }
   if(walking()&&(code==='KeyR'||code==='Space')){
    if(code==='Space'&&e.target.closest?.('button')&&!pad.contains(e.target))return
    e.preventDefault()
@@ -102,7 +121,7 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   if(fixedWing&&!aircraft()&&['KeyQ','KeyE'].includes(code)){
    e.preventDefault();return
   }
-  const throttle=fixedWing&&(['KeyW','KeyS'].includes(code)||(!e.shiftKey&&['ArrowUp','ArrowDown'].includes(code)))
+  const throttle=fixedWing&&!aircraft()&&(['KeyW','KeyS'].includes(code)||(!e.shiftKey&&['ArrowUp','ArrowDown'].includes(code)))
   buttonFor(code)?.classList.add('pressed')
   if(throttle||['KeyZ','KeyX','KeyC'].includes(code)){
    e.preventDefault()
@@ -111,7 +130,7 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
    if(code==='KeyC')signal()
    else{
     const speed=$('#flightSpeed')
-    const k=speed.valueAsNumber,up=['KeyX','KeyW','ArrowUp'].includes(code)
+    const k=speed.valueAsNumber,up=code==='KeyX'
     const step=modes.ground||speed.dataset.fixedStep?Number(speed.step):up?(k<50?10:k<300?50:100):(k<=50?10:k<=300?50:100)
     speed.value=(up?Math.floor(k/step)+1:Math.ceil(k/step)-1)*step
     speed.dispatchEvent(new Event('input',{bubbles:true}))
@@ -127,6 +146,11 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   if(modes.ground||aircraft())pressedAt.set(code,t)
   if(!modes.ground)holdAltitude()
   const a=actions[code]
+  // Pull the stick towards the pilot to pitch up. R/F keep their lift signs.
+  if(fixedWing&&a[1]){
+   keys.set(code,[0,0,-a[1]])
+   return
+  }
   // Both aircraft steer with the horizontal arrows and the matching
   // buttons. Shift+A/D gives the helicopter a lateral translation.
   const strafe=aircraft()&&!fixedWing&&e.shiftKey&&['KeyA','KeyD'].includes(code)
@@ -143,6 +167,7 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   if(!keys.has(code))return
   const now=performance.now(),action=keys.get(code)
   step(now);keys.delete(code)
+  if(panning){if(!keys.size)stop();return}
   // A short tap on the glass pad should still produce a visible step.
   // Add only the missing travel to the existing release curve.
   const since=pressedAt.get(code)

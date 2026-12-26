@@ -1,10 +1,10 @@
-import {t,speedLimit} from './language.js?v=11'
+import {t,speedLimit} from './language.js?v=521'
 import {installOptics} from './vehicle-optics.js?v=4'
 import {driverPlates} from './vehicle-details.js?v=381'
 import * as T from './three.module.min.js'
 import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=384'
-import {traveller} from './travellers.js?v=379'
+import {traveller} from './travellers.js?v=521'
 import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 import {articulateIkarus,bindIkarusWheels,paintIkarus} from './ikarus.js?v=2'
 import {cars} from './garage-cars.js?v=3'
@@ -87,6 +87,41 @@ export function drivingModel(car,bytes){
    rearPlate?.(angle)
   }
  }}
+}
+
+// Render one still per card with the map's WebGL context, never a second animation loop.
+export function preview(gl,model,canvas){
+ model.body.updateMatrixWorld(true)
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,.5,-.5,.1,100)
+ const light=new T.DirectionalLight(0xfff6e5,2.3)
+ light.position.set(-4,7,-4)
+ scene.add(model.body,new T.HemisphereLight(0xffffff,0xdfd7ca,2),light)
+ camera.position.set(6,2.9,-4.8);camera.lookAt(0,0,0);camera.updateMatrixWorld()
+ const bounds=new T.Box3()
+ model.body.traverse(o=>{
+  if(!o.isMesh)return
+  o.geometry.computeBoundingBox()
+  bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
+ })
+ const centre=bounds.getCenter(new T.Vector3())
+ camera.position.normalize().multiplyScalar(36).add(centre)
+ camera.lookAt(centre);camera.updateMatrixWorld()
+ bounds.applyMatrix4(camera.matrixWorldInverse)
+ const size=bounds.getSize(new T.Vector3())
+ camera.zoom=.93/Math.max(size.y,size.x/2)
+ camera.updateProjectionMatrix()
+ const w=canvas.width,h=canvas.height,buffer=new Uint8Array(w*h*4)
+ const target=new T.WebGLRenderTarget(w,h,{samples:4,colorSpace:T.SRGBColorSpace})
+ const prior=gl.getRenderTarget(),clear=gl.getClearColor(new T.Color()),alpha=gl.getClearAlpha()
+ try{
+  gl.setRenderTarget(target);gl.setClearColor(0,0);gl.render(scene,camera)
+  gl.readRenderTargetPixels(target,0,0,w,h,buffer)
+ }finally{
+  gl.setRenderTarget(prior);gl.setClearColor(clear,alpha);target.dispose();scene.remove(model.body)
+ }
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(w,h)
+ for(let i=0;i<h;i++)image.data.set(buffer.subarray(i*w*4,(i+1)*w*4),(h-1-i)*w*4)
+ ctx.putImageData(image,0,0)
 }
 
 export function garage($){

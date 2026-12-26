@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {cityParts} from './tiles.js?v=211'
+import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
 const {cos,sin,PI,floor,hypot,max,min}=Math
 // Small architectural parts are batched by neighbourhood, material and level of detail.
@@ -83,13 +83,13 @@ export function studio(scene,record,compact=false){
    if(labels)m.userData.labels=labels
    m.castShadow=far>900&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
    const parts=cityParts(m)
-   for(const part of parts){part.matrixAutoUpdate=false;scene.add(part)}
+   for(const part of parts){part.userData.staticCity=true;part.matrixAutoUpdate=false;scene.add(part)}
    groups.push({parts,layer,far,bounds:m.boundingSphere})
   }
   batches.clear()
  }
  function update(x,z,d,on,night,buildingLight,late,range=1){
-  const show={bronzeEagle:on.bronzeEagle!==false,land:true,water:true,trees:on.trees,lamps:on.lights,apart:on.houses&&on.apart,private:on.houses&&on.private,spa:on.houses&&on.spa,hotel:on.houses&&on.hotel,public:on.houses&&on.public}
+  const show={other:on.houses&&on.other,redEagle:on.redEagle!==false,bronzeEagle:on.bronzeEagle!==false,land:true,water:true,trees:on.trees,lamps:on.lights,apart:on.houses&&on.apart,private:on.houses&&on.private,spa:on.houses&&on.spa,hotel:on.houses&&on.hotel,public:on.houses&&on.public}
   for(let [key,m] of materials)if(key){
    const warm=Math.abs(key)%10===2
    m.emissive.set(warm?'#ffcd70':'#ffe6b4')

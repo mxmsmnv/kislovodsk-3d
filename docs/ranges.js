@@ -45,8 +45,37 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
   ref.set('#aaba88').lerp(new T.Color('#7f935f'),T.MathUtils.smoothstep(edge,170,4900)).lerp(new T.Color('#716d64'),T.MathUtils.clamp((y-840)/1080,0,1))
   ref.lerp(new T.Color('#fbfdff'),T.MathUtils.clamp((snow-2320)/680,0,1)).multiplyScalar(.92+.12*rough)
   shade.push(ref.r,ref.g,ref.b)
-  if(i&&j&&!surveys.some(([l,t,r,b])=>xs[i-1].value>=l&&zs[j-1].value>=t&&u<=r&&v<=b)){
+  if(i&&j&&(v!==-6400&&zs[j-1].value!==3600||xs[i-1].value< -12000||u> -8000)&&!surveys.some(([l,t,r,b])=>xs[i-1].value>=l&&zs[j-1].value>=t&&u<=r&&v<=b)){
    idx.push(k-size-1,k-1,k,k-size-1,k,k-size)
+  }
+ }
+ for(const [edgeZ,step] of [[-6400,40],[3600,20]]){
+  const row=zs.findIndex(p=>p.value===edgeZ)
+  if(row<0)continue
+  for(let i=1;i<size;i++){
+   const left=xs[i-1].value,right=xs[i].value
+   if(left< -12000||right> -8000)continue
+   const k=row*size+i
+   // Some ridge vertices fall halfway between access grid samples.
+   const elevation=u=>{
+    const a=Math.floor(u/step)*step
+    return u===a?height(a,edgeZ):(height(a,edgeZ)+height(a+step,edgeZ))*.5
+   }
+   pts[(k-1)*3+1]=elevation(left)
+   pts[k*3+1]=elevation(right)
+   const top=edgeZ<0,k0=top?k-size-1:k+size
+   // Split the single face touching the opening into a fan.
+   let start=k-1
+   for(let u=(Math.floor(left/step)+1)*step;u<right;u+=step){
+    const next=pts.length/3
+    pts.push(u,elevation(u),edgeZ)
+    shade.push(shade[3*k],shade[3*k+1],shade[3*k+2])
+    if(top)idx.push(k0,start,next)
+    else idx.push(k0,next,start)
+    start=next
+   }
+   if(top)idx.push(k0,start,k)
+   else idx.push(k0,k,start)
   }
  }
  geom.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -84,7 +113,14 @@ export function relief(scene,cutouts=[]){
  mat.onBeforeCompile=s=>{
   s.uniforms.strata={value:reliefNoise()}
   s.uniforms.haze={value:scene.fog.color}
-  s.fragmentShader='uniform sampler2D strata; uniform vec3 haze;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader=`uniform sampler2D strata; uniform vec3 haze;
+   // Fade the distant tint and haze from the actual survey boundary.
+   float surveyDistance(vec2 xz){
+    vec2 city=abs(xz+vec2(0.,1000.))-8000.;
+    vec2 west=abs(xz+vec2(10000.,1400.))-vec2(2000.,5000.);
+    return min(max(city.x,city.y),max(west.x,west.y));
+   }
+  `+s.fragmentShader.replace('#include <opaque_fragment>',`
    #include <opaque_fragment>
    // Apply aerial perspective after satellite albedo and seasonal colouring.
    vec3 localSurface=gl_FragColor.rgb;
@@ -115,8 +151,7 @@ export function relief(scene,cutouts=[]){
    surface=mix(surface,meadow,.44*baseWeight*day);
    mist=mix(mist*(1.-cap*.74),1.,smoothstep(78600.,92500.,depth));
    // Blend in linear colour, then taper the city fog in output colour space.
-   vec2 rim=abs(groundPos.xz+vec2(0.,1000.));
-   float farBlend=smoothstep(10500.,18000.,max(rim.x,rim.y));
+   float farBlend=smoothstep(0.,3000.,surveyDistance(groundPos.xz));
    gl_FragColor.rgb=mix(localSurface,mix(surface*relief,tint,mist),farBlend);`).replace('#include <fog_fragment>',`
    vec3 distantSurface=gl_FragColor.rgb;
    #include <fog_fragment>

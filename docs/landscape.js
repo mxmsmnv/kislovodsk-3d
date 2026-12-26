@@ -3,8 +3,7 @@ import * as T from './three.module.min.js'
 
 // Copernicus Sentinel-2 L2A, S2A_38TLP_20250823_0_L2A. Grid spans 32 by 40 km.
 // Fine-scale albedo from Poly Haven, aerial_grass_rock and rocky_terrain_02.
-export function landscape(ground,near,hills,refresh,compact=false,...surveys){
- const airport=surveys.at(-1)
+export function landscape(surfaces,hills,refresh,compact=false,airport){
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
  function load(name,repeat){
@@ -33,7 +32,7 @@ export function landscape(ground,near,hills,refresh,compact=false,...surveys){
  }
  const shared={landGrain:{value:reliefNoise()},regionReady,regionMap:load('kislovodsk-august',false)}
  const fine={detailReady,turfMap:load('aerial_grass_rock',true),stoneMap:load('rocky_terrain_02',true)}
- for(const obj of [ground,near,hills,...surveys]){
+ for(const obj of [...surfaces,hills]){
   if(!obj)continue
   const mat=obj.material,before=mat.onBeforeCompile
   const key=mat.customProgramCacheKey()
@@ -74,7 +73,7 @@ export function landscape(ground,near,hills,refresh,compact=false,...surveys){
      weight*=1.-gorge*max(bank,path)*.96*(1.-smoothstep(640.,1500.,rangeM));
      vec3 lit=outgoingLight/max(diffuseColor.rgb,vec3(.025));
      // Undo the distant mesh tint near the seam so illumination also matches.
-     ${obj===hills?'lit/=vec3(.68,.77,.71);':''}
+     ${obj===hills?'lit/=mix(vec3(.68,.77,.71),vec3(1.),smoothstep(0.,3800.,surveyDistance(groundPos.xz)));':''}
      vec3 mapped=sat*clamp(lit,vec3(.04),vec3(2.2))*1.36;
      outgoingLight=mix(outgoingLight,mapped,regionReady*inSurvey*weight);
      // Fine mottling for the local foothills between the road map and outer DEM.

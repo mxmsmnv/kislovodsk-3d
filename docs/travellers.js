@@ -8,6 +8,7 @@ import * as T from './three.module.min.js'
 const rubber=0x202530,chrome=0xc6cdd2,glass=0x284456,blue=0x1556ab,red=0xc03424,
  ivory=0xf5ebce,coat=0xd86a32,denim=0x304665,skin=0xc98962
 const up=new T.Vector3(0,1,0),V=(...v)=>new T.Vector3(...v)
+import {animals,mammal,woodpecker} from './wildlife.js?v=521'
 export function kit(){
  const root=new T.Group(),parts=new Map()
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,side:T.DoubleSide})
@@ -245,7 +246,7 @@ function quadcopter({root:o,joint,box,oval,rod}){
 }
 
 export function traveller(id,geometry,visitor){
- const k=kit(),animate=id==='quad'?quadcopter(k):id==='drone'?ka62(k):id==='plane'?su27(k):street(k,id,geometry,visitor)
+ const k=kit(),animate=animals[id]?mammal(k,id):id==='woodpecker'?woodpecker(k):id==='quad'?quadcopter(k):id==='drone'?ka62(k):id==='plane'?su27(k):street(k,id,geometry,visitor)
  const result={body:k.finish(),animate,paint:k.paint}
  if(id==='moto'&&geometry){
   const front=new T.Mesh(new T.PlaneGeometry(.137,.047),new T.MeshBasicMaterial({color:0xfff5d8}))

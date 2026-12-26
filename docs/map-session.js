@@ -3,14 +3,14 @@
 const key='kislovodsk.resume.v1'
 const maxAge=30*24*60*60
 const limit=3750
-const modes=new Set(['map','walk','niva','bike','moto','horse','drone','quad','plane','eagle','balloon','paraglider'])
+const modes=new Set(['map','walk','niva','bike','moto','horse','dog','cat','squirrel','delorean','drone','quad','plane','eagle','balloon','paraglider'])
 const validNumber=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 
 export function validSession(data,now=Date.now()){
  if(!data||data.v!==1||!validNumber(data.at,now-maxAge*1000,now+60000))return false
  if(!modes.has(data.mode)||!Array.isArray(data.view)||data.view.length!==7)return false
  const [x,z,dist,yaw,pitch,hour,chosen]=data.view
- if(!validNumber(x,-140000,50000)||!validNumber(z,-50000,85000)||!validNumber(dist,42,42000000)||
+ if(!validNumber(x,-140000,50000)||!validNumber(z,-50000,85000)||!validNumber(dist,3.5,42000000)||
   !validNumber(yaw,-1e6,1e6)||!validNumber(pitch,-1.58,1.58)||!validNumber(hour,0,24)||
   !Number.isSafeInteger(chosen)||chosen< -1||chosen>1000000)return false
  if(!validNumber(data.speed,0,1500)||typeof data.hash!=='string'||!/^v3,[-0-9.,+a-zA-Z_]*$/.test(data.hash)||data.hash.length>512)return false

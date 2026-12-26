@@ -385,10 +385,10 @@ export const messages=new Map([
   "Heading-up minimap. N marks north.",
   "随行进方向旋转的小地图，北表示正北。",
   "Hareket yönüne göre dönen mini harita. K kuzeyi gösterir."]],
- ["Сменить вид · V",[
-  "Change view · V",
-  "切换视角 · V",
-  "Görünümü değiştir · V"]],
+ ["Курс",["Heading","航向","Yön"]],
+ ["Снимок",["Snapshot","截图","Fotoğraf"]],
+ ["Карта",["Map","地图","Harita"]],
+ ["WASD или стрелки перемещают карту.",["Pan with WASD or arrow keys.","使用 WASD 或方向键移动地图。","Haritayı WASD veya ok tuşlarıyla kaydırın."]],
  ["Кабина",[
   "Cockpit",
   "驾驶舱",
@@ -1246,10 +1246,6 @@ export const messages=new Map([
   "Kislovodsk map. Use the arrows to pan and plus or minus to zoom.",
   "基斯洛沃茨克地图。用方向键平移地图，按加号或减号缩放。",
   "Kislovodsk haritası. Ok tuşlarıyla haritayı kaydırın, artı ve eksi tuşlarıyla yakınlaştırıp uzaklaştırın."]],
- ["Орёл взлетает с памятника № 106 по W, ↑ или R. R — набор высоты, Page Down — снижение. Удерживайте F для пике, отпустите для выхода. Колесо меняет масштаб. В машине, самолёте и вертолёте нажмите V или «Кабина», чтобы сменить вид. В остальных режимах прокрутите вперёд для вида от первого лица. Зажмите кнопку мыши для обзора.",[
-  "Press W, ↑ or R to take off from monument 106 as the eagle. Press R to climb, Page Down to descend. Hold F to dive and release it to pull up. Use the wheel to zoom. In a car, plane or helicopter press V or Cockpit to switch views. In other modes scroll forward for first-person view. Drag to look around.",
-  "选择鹰后，按 W、↑ 或 R 从 106 号纪念碑起飞。按 R 爬升，按 Page Down 下降。按住 F 俯冲，松开后拉起。滚动鼠标滚轮缩放。在汽车、飞机或直升机中按 V 或选择“驾驶舱”切换视角。其他模式下向前滚动进入第一人称视角。拖动查看四周。",
-  "Kartal olarak 106 numaralı anıttan W, ↑ veya R ile havalanın. R ile yükselin, Page Down ile alçalın. Dalış için F tuşunu basılı tutun, çıkmak için bırakın. Fare tekerleğiyle yakınlaştırın. Otomobilde, uçakta veya helikopterde V ya da Kabin düğmesiyle görünümü değiştirin. Diğer modlarda birinci şahıs görünümü için ileri kaydırın. Etrafınıza bakmak için sürükleyin."]],
  ["Пешком A и D — шаг в сторону, на велосипеде, мотоцикле и автомобиле — поворот руля. W — вперёд, S — назад или торможение.",[
   "On foot, A and D step sideways. On a bicycle, motorcycle or in a car they steer. W moves forward, S reverses or brakes.",
   "步行时按 A 和 D 横向移动，骑自行车、摩托车或驾车时用这两个键转向。按 W 前进，按 S 后退或制动。",
@@ -1274,10 +1270,10 @@ export const messages=new Map([
   "Tap the helicopter icon and select Quadcopter, Ka-62 helicopter or Su-27 jet. Use ← or → to turn. Drag with a mouse or finger to look around. Release to look forward again. Use the wheel to zoom. Press V to switch between cockpit and external views in the Ka-62 and Su-27. Tap the altimeter to switch between height above ground and altitude above sea level.",
   "轻点直升机图标，选择四旋翼无人机、卡-62 直升机或苏-27 战斗机。按 ← 或 → 转向。用鼠标或手指拖动查看四周，松开后视线将平滑回到前方。用滚轮缩放。驾驶卡-62 或苏-27 时按 V 切换驾驶舱与外部视角。轻点高度表切换海拔高度和离地高度。",
   "Helikopter simgesine dokunup drone, Ka-62 helikopteri veya Su-27 uçağını seçin. Dönmek için ← veya → tuşuna basın. Etrafınıza bakmak için fareyle veya parmağınızla sürükleyin. Bırakınca bakışınız tekrar öne döner. Tekerlekle yakınlaştırın. Ka-62 ve Su-27'de V ile kabin ve dış görünüm arasında geçiş yapın. Deniz seviyesi ile yerden yükseklik arasında geçiş için altimetreye dokunun."]],
- ["Самолёт — увеличить или снизить скорость. Квадрокоптер и вертолёт — вперёд и назад.",[
-  "Plane: speed up or slow down. Quadcopter and helicopter: move forward or back.",
-  "飞机加速或减速。四旋翼无人机和直升机前进或后退。",
-  "Uçakta hızlanın veya yavaşlayın. Drone ve helikopterde ileri veya geri gidin."]],
+ ["Су-27 — W опускает нос, S поднимает. Удерживайте S для петли. Тяга регулируется ползунком или Z и X. Квадрокоптер и вертолёт — вперёд и назад.",[
+  "Su-27: W pitches down, S pitches up. Hold S for a loop. Use the slider or Z and X for thrust. Quadcopter and helicopter: move forward or back.",
+  "苏-27：W 低头，S 抬头。按住 S 做筋斗。用滑块或 Z 和 X 调节推力。四旋翼无人机和直升机前进或后退。",
+  "Su-27: W burnu alçaltır, S yükseltir. Takla için S tuşunu basılı tutun. İtkiyi sürgüyle veya Z ve X ile ayarlayın. Drone ve helikopterde ileri veya geri gidin."]],
  ["Поворот вертолёта и самолёта. На квадрокоптере — боковое движение.",[
   "Turn in the helicopter or plane. Move sideways in the quadcopter.",
   "直升机和飞机转向，四旋翼无人机侧向移动。",

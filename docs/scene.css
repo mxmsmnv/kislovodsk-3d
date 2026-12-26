@@ -695,7 +695,7 @@ nav #cameraPad.guided:not(.tripFolded){
  body.inCabin nav #cameraPad.guided.tripFolded>:is(#altitude,#airspeed){display:none}
 }
 /* The dashboard has its own gauges. Keep the driving controls clear of them. */
-body.inCabin nav #cameraPad.guided:has(#driverView[aria-pressed=true])>:is(#altitude,#airspeed){display:none}
+body.inCabin nav #cameraPad.guided>:is(#altitude,#airspeed){display:none}
 body.inCabin nav #cameraPad.guided,
 body.inCabin nav #cameraPad.guided>.instrument{
  background:color-mix(in srgb,var(--paper) 86%,transparent)
@@ -711,7 +711,8 @@ body.inCabin nav #cameraPad.guided>.instrument{
 }
 .keyHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .keyHead strong{font-size:24px;line-height:1.15;letter-spacing:-.7px}
-.keyHead span{font-weight:600;letter-spacing:.03em;color:#54665f}
+#cityLoad .keyHead span{display:block;text-align:right;font-weight:600;letter-spacing:.03em;color:#54665f}
+.keyHead small{display:block;white-space:nowrap;font:500 12px/1.35 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
 .keyRows{display:grid;gap:8px}
 .keyRows>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .keyRows>div:nth-child(2){transform:translateX(5%)}
@@ -721,8 +722,17 @@ body.inCabin nav #cameraPad.guided>.instrument{
  font:650 22px/1.1 'Segoe UI',sans-serif;background:linear-gradient(#fff,#f8f8f4);
  border:1px solid #c6cecb;box-shadow:0 3px #c5ccc9,0 4px 5px #21353221;
 }
-.keyRows small{font:500 13px/1.2 'Segoe UI',sans-serif}
-.keyRows .shotKey{background:linear-gradient(#ffe49c,#f4c86b);border-color:#e4b760;box-shadow:0 3px #cda053,0 4px 5px #51390922}
+.keyRows{position:relative;width:59%}
+.keyRows kbd{display:flex;justify-content:center;align-items:center;gap:4px;padding:0;height:clamp(34px,6vh,48px)}
+.keyRows .arrows{position:absolute;left:109%;bottom:0;width:61%;grid-template-columns:repeat(3,1fr)}
+.arrows kbd:first-child{grid-column:2}.arrows kbd:nth-child(2){grid-column:1}
+.keyRows b,.keyLegend b{color:#007859}
+.keyRows i,.keyLegend i{color:#365faf;font-style:normal;font-weight:700}
+.keyLegend{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:18px}
+.keyLegend span{background:#dcece6;display:flex;align-items:center;gap:6px;font-size:13px;border-radius:8px;padding:5px 7px}
+.keyLegend span:nth-child(n+5){background:#dee7f5}
+.keyLegend span:last-child{background:#e2e6e5}
+.keyLegend :is(b,i,strong){font:700 14px/1.3 'Segoe UI',sans-serif}
 .keyNotes{margin:21px 0 15px}
 .keyNotes p{margin:4px 0}
 .keyNotes b{display:inline-block;min-width:52px}
@@ -738,17 +748,20 @@ body.inCabin nav #cameraPad.guided>.instrument{
  .keyHead{margin-bottom:10px}.keyHead strong{font-size:19px}
  .keyRows{gap:6px}.keyRows>div{gap:4px}
  .keyRows kbd{font-size:18px;padding:6px 0;border-radius:8px}
- .keyRows small{font-size:clamp(9px,2.6vw,12px);letter-spacing:-.2px}
+ .keyRows kbd{font-size:clamp(12px,3.8vw,17px);gap:1px}
+ .keyLegend{grid-template-columns:repeat(2,1fr);margin-top:11px;gap:3px}
+ .keyLegend span{padding:2px 6px;font-size:11px}.keyLegend :is(b,i,strong){font-size:12px}
  .keyNotes{margin:14px 0 10px}.keyNotes b{min-width:0;margin-right:4px}
 }
 @media(max-height:400px) and (min-width:620px){
- #cityLoad .keyGuide{width:min(96vw,900px);display:block}
+ #cityLoad .keyGuide{width:min(96vw,900px);display:grid;grid-template-columns:1.3fr 1fr;column-gap:18px}
+ .keyLegend{grid-column:1;grid-row:3;grid-template-columns:repeat(4,1fr)}.keyLegend span{flex-direction:column;gap:0}.keyNotes{grid-column:2;grid-row:2/4}
  .keyHead,.loadTrack,#cityLoad .keyGuide #status{grid-column:1/-1}
  .keyNotes{margin:0;font-size:12px}.keyNotes p{margin:0 0 5px}.keyRows{align-content:center}
  .loadTrack{margin-top:12px}
 }
 @media(max-height:450px) and (max-width:619px),(max-height:290px){
- .keyNotes{display:none}.loadTrack{margin-top:12px}
+ .keyNotes,.keyLegend{display:none}.loadTrack{margin-top:12px}
  #cityLoad .keyGuide{display:block}.keyRows kbd{padding:3px 0}
 }
 @media(prefers-reduced-motion:reduce){.loadTrack div{transition:none}}
@@ -801,7 +814,7 @@ body:has(#carRadio:not([hidden]) #stationList:not([hidden])) #airportDrive{visib
 body.night :is(#objectHint,#vehicleHint:not([hidden]),#pedestrianLine,#rideNotice){
  background:linear-gradient(145deg,#25272af0,#181c20de);color:#f1eee6
 }
-#cameraPad #flightGuide #driverView[hidden]{display:none}
+#cameraPad #flightGuide button[hidden]{display:none}
 #cameraPad #flightGuide #driverView:not([hidden]){
  display:flex;grid-column:1/-1;grid-row:5;width:auto;flex-direction:row;gap:6px;font-size:13px
 }
@@ -1650,3 +1663,24 @@ body:has(#carRadio:not([hidden]) #stationList:not([hidden])) #labVisit{visibilit
 @media(max-width:460px){
  body:has(#labVisit:not([hidden])) #cameraPad.guided #miniStreet{display:none}
 }
+#travel details{margin:4px 0;border-radius:12px;background:rgba(127,127,127,.09)}
+#travel summary{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;cursor:pointer;padding:13px 10px;list-style:none}
+#travel summary::-webkit-details-marker{display:none}
+#travel summary:after{content:"›";font-size:21px;line-height:1}
+#travel details[open] summary:after{transform:rotate(90deg)}
+#travel details[open] summary{border-bottom:1px solid var(--edge)}
+#travel details button:has(canvas){height:auto;min-height:65px;display:grid;align-items:end;grid-template-columns:88px 1fr;gap:2px 6px;text-align:left;justify-items:start;padding:5px 7px;font-weight:600}
+#travel details canvas{position:static;pointer-events:none;display:block;grid-column:1;width:88px;height:53px;grid-row:1/3;align-self:center;border-radius:8px;background:linear-gradient(155deg,#d9e7ea,#f2ede1)}
+#travel details button:has(canvas) small{grid-column:2;align-self:start;font-weight:400;text-align:left}
+#jetLever:not([hidden]){position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:5;display:grid;justify-items:center;gap:5px;padding:12px 9px;background:var(--glass);color:var(--ink);backdrop-filter:blur(18px);border:1px solid var(--edge);border-radius:17px;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+#jetPower{writing-mode:vertical-lr;direction:rtl;appearance:none;width:40px;height:clamp(78px,24vh,198px);background:repeating-linear-gradient(to top,currentColor 0 1px,transparent 1px 10%) left/7px 100% no-repeat,linear-gradient(#25282b,#50565a) center/8px 100% no-repeat;touch-action:none;cursor:ns-resize}
+#jetPower::-webkit-slider-thumb{appearance:none;width:38px;height:20px;border:1px solid #222;border-radius:5px;background:linear-gradient(#6f777c,#191e22 43%,#ffd677 43% 56%,#252a30 56%,#15191c);box-shadow:0 3px 4px #0005}
+#jetLever output{font-size:16px}
+#jetLever small{font-weight:400;margin-top:-5px}
+@media(max-height:520px){#jetLever:not([hidden]){top:43%;right:5px;gap:2px;padding:6px}#jetPower{height:74px}}
+#cameraPad.jet #flightGuide :is([data-key=KeyW],[data-key=KeyS]) svg{transform:rotate(180deg)}
+#jetLever .pitchGuide{display:grid;pointer-events:none;position:absolute;top:calc(100% + 6px);right:0;white-space:nowrap;line-height:1.55;border-radius:12px;padding:7px 10px;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--edge);font-size:12px}
+#jetLever .pitchGuide>span{display:block}
+#jetLever .pitchGuide b{display:inline-block;width:38px}
+@media(max-height:575px){#jetLever .pitchGuide{right:calc(100% + 6px);top:0}}
+@media(max-width:620px){#jetLever .pitchGuide{font-size:10px;padding:4px 6px}}

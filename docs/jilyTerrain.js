@@ -167,7 +167,7 @@ function buildPlateau(road,art,terrain){
   }
  }
 }
-export function buildHighlands(scene,art,terrain,road841,height,hasGum){
+export function buildHighlands(scene,art,terrain,road841,height,hasGum,guardrails){
  const land=new T.Mesh(terrain.geometry,relief(scene,hasGum?[[-32120,7000,-12000,18000]]:[]))
  scene.add(land)
  const edge='#917f65',asphalt='#494b4d',white='#e0e0d6'
@@ -237,6 +237,7 @@ export function buildHighlands(scene,art,terrain,road841,height,hasGum){
   for(const side of [-1,1]){
    const sx=(x+u)/2-dz*step*side,sz=(z+v)/2+dx*step*side
    if(height(sx-dz*step*side*4,sz+dx*step*side*4)>=(h+y)/2-884)continue
+   guardrails?.add(i*side)
    const f=art.place(sx,(h+y)/2-880,sz,Math.atan2(dz,dx))
    f.box(0,.84,0,d+.65,.29,.13,'#c1c3bf',0,Math.atan2(y-h,d))
    for(let k=0;k<d;k+=4)f.box(k-d*.5,.37+(y-h)*(k/d-.5),0,.1,.95,.11,'#777d7a')
