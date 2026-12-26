@@ -1,4 +1,5 @@
 import {houseLocality,localityAt,withLocality,center,houseLabel} from './locality.js?v=5'
+import {boulevardNames} from './boulevard-buildings.js?v=1'
 import {addressName} from './neighborhoods.js?v=1'
 import {houseNames} from './locality-houses.js?v=1'
 import {atlasBuildings} from './atlasBuildings.js?v=4'
@@ -29,6 +30,7 @@ export function houseIndex(buildings,places,addresses,flat=false,roads=[],covera
   }
   for(const [,name,,,,,,id] of churches)if(id!=null)names[id]=name
  }
+ for(const [id,name] of boulevardNames)names[id]=name
  for(const [id,name] of Object.entries(houseNames))if(!names[id])names[id]=name
  // Keep address results independent of the labels drawn on every frame.
  const seen=new Set(places.map(([name,x,z])=>withLocality(name,localityAt(x,z))))

@@ -273,6 +273,12 @@ addLabels(`
 Городская больница|City Hospital|市立医院|Şehir Hastanesi
 Детская больница|Children’s Hospital|儿童医院|Çocuk Hastanesi
 Курортная больница|Resort Hospital|疗养区医院|Kaplıca Hastanesi
+Санаторий «Колос»|Kolos Sanatorium|科洛斯疗养院|Kolos Sanatoryumu
+Летний корпус|Summer wing|夏季楼|Yazlık bina
+Торговый павильон за поликлиникой|Shops behind the clinic|诊所后方的商铺|Poliklinik arkasındaki mağazalar
+Павильон у «Лавки чудес»|Pavilion near the Wonder Shop|奇迹商店旁的商亭|Harikalar Dükkânı yanındaki pavyon
+Дом Калинкина|Kalinkin House|卡林金故居|Kalinkin Evi
+Почта России|Russian Post|俄罗斯邮政|Rusya Postası
 Курортная поликлиника|Resort Clinic|疗养区门诊部|Kaplıca Polikliniği
 Свято-Никольская классическая гимназия|St Nicholas Classical School|圣尼古拉古典中学|Aziz Nikolaos Klasik Lisesi
 Мебельная фабрика «Биштау»|Bishtau Furniture Factory|比什套家具厂|Biştau Mobilya Fabrikası

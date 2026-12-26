@@ -20,9 +20,10 @@ import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.
 import {registerResortFeatures} from './resort-features.js?v=6'
 import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
 import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=35'
-import {translatePlace} from './place-languages.js?v=24'
+import {translatePlace} from './place-languages.js?v=25'
 import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=5'
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=4'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=5'
+import {prepareBoulevard} from './boulevard-buildings.js?v=1'
 import {t,language,distance} from './language.js?v=12'
 import {northPins} from './industrial.js?v=5'
 import {prepareDistrict,districtPins} from './district-fronts.js?v=7'
@@ -462,6 +463,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  for(const [id,,,,,,outline] of observatoryBuildings)raw.b.push([id===411560856?15:5,outline])
  raw.p.push([3.8,'',viewpointTrack.flat()])
  raw.p.push(...plateauPaths.map(path=>[1.8,'',path.flat()]))
+ prepareBoulevard(raw.b,p)
  const index=houseIndex(raw.b,p,addresses,true,raw.r,coverage.outlines)
  houseNames=index.names
  houseSearch=index.search

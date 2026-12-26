@@ -4,7 +4,7 @@ import {instruments} from './instruments.js?v=3'
 import {diagnostic} from './diagnostic.js?v=4'
 import {setProgress as progress} from './loader/loader.js?v=1'
 import {t,language,distance} from './language.js?v=521'
-import {translatePlace} from './place-languages.js?v=24'
+import {translatePlace} from './place-languages.js?v=25'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
@@ -383,7 +383,7 @@ import {chkalov,chkalovBays} from './chkalov.js?v=1'
 import {chkalovNorth} from './chkalovNorth.js?v=2'
 import {chkalovMiddle} from './chkalovMiddle.js?v=1'
 import {chkalovSouth} from './chkalovSouth.js?v=1'
-import {yanChannel,yanBays,yanovsky} from './yanovsky.js?v=2'
+import {yanChannel,yanBays,yanovsky} from './yanovsky.js?v=3'
 import {yanHotel} from './yanHotel.js?v=1'
 import {shaumNorth} from './shaumNorth.js?v=1'
 import {shaumSouth} from './shaumSouth.js?v=1'
@@ -420,7 +420,7 @@ import {lowerWalk,paintLowerWalk,walkClear,centreWalks} from './lowerWalk.js?v=7
 import {mainBaths} from './mainBaths.js?v=2'
 import {vysota,vysotaFootprints} from './vysota.js?v=2'
 import {resortFronts} from './resortFronts.js?v=2'
-import {beshtau} from './beshtau.js?v=352'
+import {beshtau} from './beshtau.js?v=353'
 import {northExit,paintExit} from './northExit.js?v=1'
 import {fuel1b,paintFuel1b} from './fuel1b.js?v=1'
 import {paintMemorial} from './medicMemorial.js?v=2'
@@ -1448,7 +1448,9 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=4'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=5'
+import {prepareBoulevard} from './boulevard-buildings.js?v=1'
+import {boulevardFacade} from './boulevard-facades.js?v=1'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
 import {roofPalette,roofscape} from './roofscape.js?v=2'
 function buildings(){
@@ -1474,7 +1476,7 @@ function buildings(){
   if(id===3725||id===3726||id===3728||id===15165||id===15166)continue
   if(id===2260||id===1691||id===147||id===195||id===12664||id===1788||id===238||id===286||id===1625||id===2289||id===3462||id===1781||id===1540||id===2288||id===1636||id===1724||id===1711)continue
   if(title==="Плаза"&&k==="spa"||[1592,1535,1585,2273,3139,15076,2565,2678,4300,5501,15070,15069,15071,1802,290,288,207,1593,3592,5360,5357,1794,2793,12670,2276,137].includes(id))continue
-  if([2367,7930,2859,4028,17,3660,1679,2801,190,1677,1608,3514,3515,1674,3516,3518,3998,1670,1584,1578,1581,17508,3225,3226,3227,15484,1542,1543,1544,1620,2269,2270,15447,1541,16929,1586,1671,12008,3454,2364,2365,1686,1681,1688,1678,1675,15276,106,11266,3455,3456,13849,8,3452,3671,11546,11547,11548,11549,17507,5369,11394].includes(id))continue
+  if([2367,7930,2859,4028,17,3660,1679,2801,190,1677,1608,3514,3515,1674,3516,3518,3998,1670,1584,1578,1581,17508,3225,3226,3227,15484,1542,1543,1544,1620,2269,2270,15447,1541,16929,1586,1671,3454,2364,2365,1686,1681,1688,1678,1675,15276,106,11266,3455,3456,13849,8,3452,3671,11546,11547,11548,11549,17507,5369,11394].includes(id))continue
   if(id===pyatCornerBuilding||vysotaFootprints.has(id)||isZmkBuilding(id)||castleBuildings.has(id))continue
   if(id===pioneersBuilding||miraBuildings.has(id)||narzanBuildings.has(id))continue
   if(id===2812||id===3461||id===1790)continue // Detailed gatehouse and tea house
@@ -1581,7 +1583,8 @@ function buildings(){
   if(entry){
    color.set('#'+entry.wall);roof.set('#'+entry.roof)
    if(id===1723)color.set("#edece6")
-   if(id===198)polyClinicFront(art,city.b[id],base,top,height)
+   if(entry.boulevard)boulevardFacade(art,id,city.b[id],base,top,height)
+   else if(id===198)polyClinicFront(art,city.b[id],base,top,height)
    else if(entry.district&&id!==2825)districtDetails(entry,city.b[id],id,base,top)
    else if(entry.clinic){
     if(!entry.campus)hospitalDetails(entry,city.b[id],base,top)
@@ -5412,6 +5415,7 @@ async function start(){
  prepareNarzanBlock(city,atlas,places)
  registerHospitals()
  registerDistricts()
+ prepareBoulevard(city.b,places,atlas)
  registerHoney(atlas,places)
  addAtlasBuildings(city.b,places,atlas)
  addBlocks(city,places)

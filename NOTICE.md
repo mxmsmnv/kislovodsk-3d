@@ -430,3 +430,10 @@
 ### Сезонные занятия на горных курортах
 
 Для выбора занятий использованы описания [байк-парка](https://resort-arkhyz.ru/services/summer/bike-park/) и [экотропы Архыза](https://resort-arkhyz.ru/news/na-ekologicheskoy-trope-kurorta-arkhyz-poyavilas-navigatsiya/), [маршрута на Мусса-Ачитара](https://dombai-kd.ru/marshruty/mussa-achitara/), [склонов Домбая](https://travel.yandex.ru/journal/gornolyzhnyj-kurort-dombai/) и [трасс Эльбруса](https://resort-elbrus.ru/tracks). Участки движения подобраны по рельефу карты. Их положение и сезоны работы в симуляции приблизительные.
+
+### Курортный бульвар и переулок Яновского
+
+- Для санатория «Колос» использованы [адрес](https://kolos-kmv.ru/kontakty/), [фотографии санатория](https://kolos-kmv.ru/foto/) и [виды корпусов](https://www.kurort26.ru/sanatorium/kislovodsk/kolos/gallery/). Габариты крыш и распределение деталей по корпусам приблизительные.
+- На Курортном бульваре, 15 использованы [описание бывшего летнего корпуса](https://www.tourister.ru/responses/id_32802), [фотографии гостиницы Зипалова](https://yandex.by/maps/org/gostinitsa_zipalova_khkh_v_/147742100863/) и [вид торговых рядов](https://yandex.by/maps/org/spetsii_chay/135460247175/). Два павильона во дворе подписаны по расположению. Их оформление условное.
+- Для дома № 17 использованы [фотографии гостиницы «Центр»](https://yandex.kz/maps/org/gostinitsa_tsentr/178428777551/) и [кафе-бара «Вина Прасковеи»](https://yandex.kz/maps/org/vina_praskovei/85019278363/). Для дома № 6 использованы [справочник зданий Кисловодска](https://stavgub.ru/kislovodsk/building.php) и [фотографии магазина «Кисловодский фарфор»](https://yandex.kz/maps/org/kislovodskiy_farfor/7606446291/).
+- Фасады воссозданы по фотографиям [почты в Нижнем парке](https://yandex.kz/maps/org/otdeleniye_pochtovoy_svyazi_357744/240052000276/), [дома Реброва](https://club-voshod.com/info/pohodnoe_info/dostoprimechatelnosti/kavminvody/kislovodsk_dom_rebrova) и [дома на Первомайском проспекте, 3](https://commons.wikimedia.org/wiki/Category:3_Pervomaisky_Avenue,_Kislovodsk). Фотографии использованы только как ориентиры для моделирования.
