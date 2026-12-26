@@ -60,6 +60,7 @@ export function trafficRoutes(d,city,streetsByPath,lampSites=[]){
  }
  for(const {points:a,road,one,name} of joined){
   const fieldTrack=road?.a===d.r[3133][2]
+  const unlit=fieldTrack||road?.a===d.r[1063][2]
   let segments=[],len=0,next=12
   for(let i=2;i<a.length;i+=2){
    let x=a[i-2],z=a[i-1],dx=a[i]-x,dz=a[i+1]-z,s=hypot(dx,dz)
@@ -67,8 +68,9 @@ export function trafficRoutes(d,city,streetsByPath,lampSites=[]){
    dx/=s;dz/=s
    segments.push({x,z,dx,dz,start:len,end:len+s})
    // Полевой проезд на западной окраине проходит без уличного освещения.
-   while(!fieldTrack&&next<len+s){
-    lampSites.push([x+(next-len)*dx-max(4,(road?.w||0)/2+.68)*dz,z+(next-len)*dz+max(4,(road?.w||0)/2+.68)*dx,dx,dz]);next+=42
+   while(!unlit&&next<len+s){
+    lampSites.push([x+(next-len)*dx-max(4,(road?.w||0)/2+.68)*dz,z+(next-len)*dz+max(4,(road?.w||0)/2+.68)*dx,dx,dz])
+    next+=42
    }
    len+=s
   }

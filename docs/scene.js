@@ -555,10 +555,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=530'
+import {trafficPlan,signalLights} from './junctions.js?v=531'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=16'
+import {trafficRoutes,demand} from './traffic.js?v=17'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1055,10 +1055,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=530'
+import {roadPainter} from './road-paint.js?v=531'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=530'
+import {roadStream} from './road-stream.js?v=531'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -2662,6 +2662,12 @@ async function setup(){
  // Силуэты опор к северу от полевой дороги 3133. Высота и координаты
  // приблизительны, по спутниковому виду. Оставляем колею свободной.
  art.level('land',720)
+ // Опоры за южной обочиной щебёночного проезда, между ним и тропой.
+ for(const [x,z] of [[-4086,-2495],[-3989,-2488],[-3906,-2497],[-3845,-2502],
+  [-3744,-2515],[-3655,-2526],[-3574,-2531],[-3480,-2540],[-3393,-2551],
+  [-3300,-2562],[-3212,-2570],[-3121,-2579],[-3032,-2587],[-2944,-2594]]){
+  art.place(x,height(x,z),z).cyl(0,3.8,0,.23,8.2,'#8c887e')
+ }
  for(const [x,z] of [[-4209,-2443],[-4302,-2428],[-4399,-2416],[-4447,-2409],[-4545,-2394]]){
   art.place(x,height(x,z),z).cyl(0,3.8,0,.23,8.2,'#8c887e')
  }
@@ -5374,6 +5380,19 @@ async function start(){
  shopWalk(d)
  liftPaths151(d)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees)
+ // Группы деревьев у западного щебёночного проезда. Просветы у съездов.
+ city.trees.push(
+  -4838,-2733,-4750,-2735,-4732,-2731,-4706,-2727,-4694,-2713,-4678,-2709,
+  -4651,-2705,-4612,-2698,-4601,-2696,-4583,-2693,-4521,-2685,-4512,-2683,
+  -4478,-2678,-4468,-2676,-4459,-2673,-4404,-2665,-4394,-2664,-4376,-2660,
+  -4341,-2652,-4297,-2629,-4272,-2632,-4232,-2605,-4214,-2579,-4198,-2569,
+  -4172,-2573,-4152,-2548,-4127,-2535,-4097,-2539,-4072,-2521,-4051,-2512,
+  -4059,-2514,-4015,-2506,-4001,-2507,-3958,-2523,-3908,-2530,-3875,-2532,
+  -3809,-2539,-3777,-2528,-3758,-2530,-3726,-2550,-3708,-2549,-3687,-2554,
+  -3658,-2541,-3621,-2560,-3591,-2566,-3551,-2567,-3510,-2571,-3452,-2577,
+  -3400,-2584,-3365,-2586,-3323,-2592,-3305,-2593,-3284,-2597,-3248,-2598,
+  -3191,-2604,-3106,-2611,-2995,-2624,-2959,-2611,-2708,-2640
+ )
  city.trees.push(801,-4502,809,-4496,800,-4487,810,-4479,817,-4470,829,-4474,837,-4472,807,-4516,818,-4526,829,-4528,845,-4520,855,-4513)
  prepareBusDistrict(city)
  prepareTerminal(city)
