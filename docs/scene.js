@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=521'
+import {landscape} from './landscape.js?v=540'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=537'
+import {trafficPlan,signalLights} from './junctions.js?v=540'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=21'
+import {trafficRoutes,demand} from './traffic.js?v=22'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=539'
+import {roadPainter} from './road-paint.js?v=540'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=539'
+import {roadStream} from './road-stream.js?v=540'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -2668,6 +2668,12 @@ async function setup(){
  // Силуэты опор к северу от полевой дороги 3133. Высота и координаты
  // приблизительны, по спутниковому виду. Оставляем колею свободной.
  art.level('land',720)
+ // Два небольших навеса между береговой дорогой и водой.
+ for(const [x,z,length] of [[-7891,-5041,9],[-7804,-5024,5]]){
+  const shed=art.place(x,height(x,z),z,.16)
+  shed.box(0,1.15,0,length,2.3,3.7,'#837f73')
+  shed.box(0,2.4,0,length+.35,.22,4.1,'#a5a9a4')
+ }
  // Опоры вдоль колеи у теплиц, по теням на снимке. Размеры оценочные.
  for(const [x,z] of [[-3738,-3333],[-3702,-3318],[-3665,-3304],[-3630,-3290],
   [-3598,-3277],[-3564,-3265],[-3528,-3252],[-3493,-3240],[-3457,-3226],
@@ -5398,6 +5404,27 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Береговые посадки к югу от полевого проезда у Мирного.
+ city.trees.push(
+  -6425,-4954,-6409,-4948,-6390,-4943,-6366,-4934,-6345,-4932,
+  -6420,-4939,-6398,-4932,-6376,-4923,-6362,-4917,-6329,-4915,
+  -6467,-4874,-6482,-4854,-6490,-4838,-6509,-4828,-6532,-4810,
+  -6587,-4780,-6567,-4775,-6548,-4761,-6535,-4752,-6500,-4740,
+  -6488,-4730,-6463,-4726,-6435,-4719,-6415,-4710,-6398,-4703,
+  -6874,-4822,-6891,-4814,-6901,-4826,-6915,-4817,-6931,-4809,
+  -6948,-4795,-6962,-4801,-6975,-4795,-6990,-4808,-7003,-4801,
+  -7028,-4806,-7051,-4812,-7077,-4830,-7104,-4832,-7122,-4842,
+  -7156,-4859,-7176,-4861,-7205,-4856,-7223,-4849,-7254,-4858,
+  -7281,-4873,-7295,-4894,-7316,-4903,-7346,-4926,-7377,-4940,
+  -7411,-4990,-7422,-5007,-7449,-5014,-7466,-5034,-7487,-5034,
+  -7521,-5051,-7537,-5072,-7551,-5079,-7573,-5064,-7591,-5060,
+  -7605,-5077,-7622,-5084,-7630,-5061,-7639,-5043,-7658,-5037,
+  -7680,-5010,-7707,-5001,-7726,-4992,-7755,-4988,-7777,-4987,
+  -7795,-4993,-7816,-4997,-7848,-5004,-7885,-5014,-7927,-5014,
+  -7952,-5019,-7985,-5024,-8021,-5028,-8077,-5086,-8093,-5100,
+  -8088,-5130,-8104,-5124,-8108,-5151,-8122,-5141,-8132,-5168,
+  -8096,-5177,-8082,-5191,-8103,-5203,-8121,-5183,-8140,-5196
+ )
  // Два ряда деревьев между восточной границей теплиц и амбулаторией.
  city.trees.push(
   -2792,-3644,-2791,-3630,-2793,-3611,-2795,-3595,-2796,-3579,

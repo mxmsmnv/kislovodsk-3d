@@ -66,6 +66,11 @@ export function landscape(surfaces,hills,refresh,compact=false,airport){
      weight=mix(weight,.96,belt);
      // Match the satellite layer across the city and western survey edges.
      weight=max(weight,smoothstep(500.,1500.,rangeM)*smoothstep(6500.,7900.,offset.x));
+     // Вдоль Подкумка у Мирного сохраняем контуры малых прудов и
+     // берегового проезда при переходе к региональной текстуре.
+     vec2 valley=abs(groundPos.xz-vec2(-7150.,-4930.));
+     float shore=(1.-smoothstep(1030.,1180.,valley.x))*(1.-smoothstep(350.,530.,valley.y));
+     weight*=1.-shore*(1.-smoothstep(900.,2400.,rangeM));
      // Preserve the narrow river and trail strokes at the edge of the survey.
      float gorge=step(420.,groundPos.z)*step(groundPos.x,-1080.);
      float bank=step(.004,diffuseColor.b-diffuseColor.r)*step(.01,diffuseColor.g-diffuseColor.r);

@@ -789,8 +789,8 @@ function roads(){
  add([152,-88,179,-80,183,-86,160,-97],'#cdb49a')
  const schoolRoad=d.r[schoolRoadId]
  const pruDefault=pruSouthDefaultLine(d.r[1093][2])
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
  // Грунтовые проезды между теплицами у Тепличной улицы.
  for(const id of [642,647,659,662,2416]){
   add(network[id].curve,'#928776',5.5)
@@ -815,8 +815,45 @@ function roads(){
  add([-3810,-3958,-3810,-3942],'#a09786',3.5)
  add([-3764,-3925,-3690,-3925,-3662,-3923],'#a09786',4.2)
  add([-3690,-3925,-3691,-3907],'#a09786',3.8)
+ // Два пруда и галечная полоса вдоль русла Подкумка у Мирного.
+ const ponds=[
+  [-6451,-4804,-6436,-4830,-6408,-4850,-6372,-4860,-6354,-4902,
+   -6312,-4887,-6260,-4864,-6210,-4818,-6234,-4740,-6256,-4706,
+   -6301,-4729,-6340,-4750,-6380,-4764,-6457,-4788],
+  [-8051,-5204,-8012,-5211,-7952,-5222,-7897,-5241,-7851,-5254,
+   -7816,-5250,-7786,-5237,-7751,-5209,-7728,-5175,-7684,-5143,
+   -7671,-5116,-7670,-5073,-7685,-5047,-7720,-5030,-7753,-5023,
+   -7817,-5028,-7883,-5038,-7967,-5051,-8052,-5069]
+ ]
+ for(const pond of ponds){
+  add(pond,'#356b63')
+  add([...pond,...pond.slice(0,2)],'#747c66',3.4)
+ }
+ const channel=[-8240,-4994,-8117,-4978,-8018,-4972,-7957,-4960,-7904,-4915,
+  -7856,-4911,-7776,-4941,-7715,-4921,-7670,-4903,-7632,-4895,-7597,-4878,
+  -7535,-4872,-7480,-4822,-7403,-4814,-7340,-4786,-7279,-4793,-7218,-4778,
+  -7154,-4763,-7102,-4774,-7060,-4764,-7020,-4757,-6959,-4734,-6880,-4718,
+  -6800,-4688,-6710,-4679,-6630,-4660,-6550,-4650,-6486,-4651,-6405,-4639,
+  -6364,-4643,-6316,-4627,-6274,-4589,-6221,-4554,-6165,-4540,-6090,-4524]
+ const bed=new Path2D()
+ bed.moveTo(channel[0],channel[1])
+ for(let i=2;i<channel.length-2;i+=2){
+  bed.quadraticCurveTo(channel[i],channel[i+1],(channel[i]+channel[i+2])/2,(channel[i+1]+channel[i+3])/2)
+ }
+ bed.lineTo(channel.at(-2),channel.at(-1))
+ for(const [color,width] of [['#aa9c82',22],['#bdb9a2',12],['#557e7b',5.8]]){
+  add(channel,color,width)
+  items.at(-1).p=bed
+ }
+ // Каменистая полоса у изгиба к северу и на подходе к большому пруду.
+ add([-7291,-4934,-7282,-4920,-7264,-4905,-7247,-4899],'#b7aa8e',6.8)
+ add([-7464,-5116,-7435,-5104,-7409,-5090,-7368,-5066,-7351,-5046],'#b1a488',4.8)
+ // Ответвления к берегу и к полю, видимые между двумя прудами.
+ add([-6787,-4847,-6795,-4812,-6801,-4784,-6812,-4767],'#b9ad93',4)
+ add([-7530,-5139,-7555,-5186,-7564,-5211,-7554,-5231],'#a39273',2.8)
+ add([-7530,-5139,-7488,-5172,-7475,-5208],'#a39273',3.1)
  // Щебёночные проезды у Кисловодской и Бригадной.
- const gravelRoads=[network[1063],network[987],network[730],network[831]]
+ const gravelRoads=[network[1063],network[987],network[730],network[831],network[146]]
  for(const road of gravelRoads)add(road.curve,'#c4b99f',road.w+.6)
  // Светлая бровка серпантина от Центральной до съезда у Карагёза.
  const ridge=[-5381,4115,-5363,4124,-5357,4132,-5357,4140,-5364,4148,
@@ -880,6 +917,16 @@ function roads(){
   c.fillStyle=real?'#848b58':'#ced3a9';c.fillRect(0,0,size,size)
   if(real&&survey)c.drawImage(survey,(x+8000-span/2)/10,(z+9000-span/2)/10,span/10,span/10,0,0,size,size)
   c.setTransform(s,0,0,s,size/2-x*s,size/2-z*s);c.lineJoin=c.lineCap='round'
+  if(real&&x-b< -7840&&x+b> -8400&&z-b< -4600&&z+b> -5500){
+   // Продлеваем тон луга за западный край городской подложки.
+   const edge=c.createLinearGradient(-8400,0,-7840,0)
+   edge.addColorStop(0,'#848b58')
+   edge.addColorStop(.67,'#6c8c5d')
+   edge.addColorStop(.73,'#6c8c5d')
+   edge.addColorStop(1,'#6c8c5d00')
+   c.fillStyle=edge
+   c.fillRect(-8400,-5500,560,900)
+  }
   for(let o of items){
    if(!real&&(o.fill==="#8b8971"||o.fill==="#517e82"))continue
    if(o.r<x-b||o.l>x+b||o.b<z-b||o.t>z+b)continue
@@ -910,7 +957,7 @@ function roads(){
    c.save()
    c.lineJoin='round';c.lineCap='round'
    c.lineWidth=approach.w+.7;c.strokeStyle='#ad9d84';c.stroke(center)
-   c.lineWidth=approach.w;c.strokeStyle=approach===network[730]||approach===network[831]?'#c0b59e':'#d5c9ae';c.stroke(center)
+   c.lineWidth=approach.w;c.strokeStyle=approach===network[730]||approach===network[831]||approach===network[146]?'#c0b59e':'#d5c9ae';c.stroke(center)
    if(span<=112){
     c.globalAlpha=.34;c.strokeStyle=gravelSurface(c);c.stroke(center)
    }
