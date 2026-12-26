@@ -7,7 +7,17 @@ export function diagnostic(toggle,panel,read){
  const device=navigator.userAgentData?.platform||navigator.platform
  const browser=navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/\d+/)?.[0].replace('Version','Safari')||'Web'
  const version=new URL(document.querySelector('script[src*="scene.js"]').src).searchParams.get('v')
- let next=0,copyTimer
+ let next=0,copyTimer,hit
+ window.addEventListener('pointerdown',e=>{
+  if(panel.hidden)return
+  const menu=document.querySelector('#travel:not([hidden]),#preferences:not([hidden])')
+  if(!menu)return
+  const {clientX:x,clientY:y}=e,r=menu.getBoundingClientRect()
+  const inside=x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom
+  const el=document.elementFromPoint(x,y)
+  hit=[e.pointerType,e.button,Math.round(x),Math.round(y),e.target.id||e.target.tagName,
+    el?.id||el?.tagName,inside?'in':'out'].join(' ')
+ },true)
  // Reserve the first free slot in the right column. Use actual bounds:
  // the route editor, flight messages and movable menus can all resize.
  const controls=document.querySelectorAll(
@@ -50,6 +60,7 @@ export function diagnostic(toggle,panel,read){
   id.textContent='K3D '+version+' · '+code
   out.textContent=[
    'GPS ≈ '+gps,
+   ...(hit?[hit]:[]),
    mode+' · '+Math.round(y+datum)+' m · '+Math.round(speed)+' km/h · '+Math.round(fps)+' FPS',
    device+' · '+browser+' · '+innerWidth+'×'+innerHeight+' @'+Number(devicePixelRatio.toFixed(2))
   ].join('\n')

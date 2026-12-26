@@ -1,7 +1,7 @@
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2'
 import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
-import {diagnostic} from './diagnostic.js?v=3'
+import {diagnostic} from './diagnostic.js?v=4'
 import {setProgress as progress} from './loader/loader.js?v=1'
 import {t,language,distance} from './language.js?v=11'
 import {translatePlace} from './place-languages.js?v=23'
