@@ -792,10 +792,17 @@ function roads(){
  for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
  for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
  // Грунтовые проезды между теплицами у Тепличной улицы.
- for(const id of [647,662]){
+ for(const id of [642,647,659,662,2416]){
   add(network[id].curve,'#928776',5.5)
   add(network[id].curve,'#ada28f',3.8)
  }
+ // Служебная площадка у южного торца и проезд между теплицами.
+ add([-3903,-3596,-3788,-3594,-3742,-3594,-3690,-3595,-3657,-3593],'#948876',5.1)
+ add([-3788,-3506,-3775,-3501,-3738,-3497,-3692,-3485,-3671,-3464,-3669,-3406],'#a09786',3.6)
+ add([-3787,-3748,-3778,-3748],'#a09786',2.9)
+ // Разрывы между рядами у источника и кромка южного проезда.
+ add([-5473,-4452,-5449,-4447,-5422,-4442,-5396,-4437,-5373,-4434],'#a09786',3.5)
+ add([-2822,-3150,-2870,-3153,-2925,-3157,-2987,-3163,-3050,-3170,-3086,-3174],'#625d51',1.3)
  // Поперечные проходы к торцам секций.
  add([-4060,-3766,-4060,-3753,-4060,-3673],'#a09786',3.4)
  add([-3253,-3328,-3256,-3284,-3259,-3251],'#a09786',3.1)

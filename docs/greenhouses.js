@@ -22,13 +22,15 @@ const sections=new Map([
   [-3586,-3889,-3586,-3601,-3658,-3601,-3659,-3889]
  ]]
 ])
-export const greenhouseIds=new Set([332,346,347,358,364,373,400,410,415,426,462,483,512,...sections.keys()])
+// У источника видны узкие тёмные секции и два широких блока.
+const westernRows=new Set([958,966,968,974,976,978,982,985,988,989,994,998,1000])
+export const greenhouseIds=new Set([...westernRows,332,346,347,358,364,373,400,410,415,426,462,483,512,...sections.keys()])
 
 export function greenhouse(art,height,footprint,id){
- for(const section of sections.get(id)??[footprint])drawSection(art,height,section)
+ for(const section of sections.get(id)??[footprint])drawSection(art,height,section,westernRows.has(id))
 }
 
-function drawSection(art,height,footprint){
+function drawSection(art,height,footprint,western){
  const [x,z,u,v,w,t,a,b]=footprint
  const length=Math.hypot(u-x,v-z),depth=Math.hypot(a-x,b-z)
  const angle=Math.atan2(v-z,u-x)
@@ -42,11 +44,11 @@ function drawSection(art,height,footprint){
   const offset=-length/2+(i+.5)*pitch
   for(const side of [-1,1]){
    frame.box(offset+side*pitch/4,3.22,0,pitch*.52,.16,depth,
-    side<0?'#355251':'#476765',0,-side*.32)
+    western?(side<0?'#414445':'#545659'):(side<0?'#355251':'#476765'),0,-side*.32)
   }
-  frame.box(offset,3.64,0,.14,.12,depth,'#879891')
+  frame.box(offset,3.64,0,.14,.12,depth,western?'#707371':'#879891')
  }
  for(const offset of [-depth/2,0,depth/2])
-  frame.box(0,3.65,offset,length,.16,.34,'#a1ada5')
+  frame.box(0,3.65,offset,length,.16,.34,western?'#817f76':'#a1ada5')
  art.level('land')
 }

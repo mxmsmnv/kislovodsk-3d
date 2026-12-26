@@ -15,7 +15,7 @@ import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
 import {shoreTrees,shorePaths} from './north-shore.js?v=1'
-import {greenhouseIds,greenhouse} from './greenhouses.js?v=3'
+import {greenhouseIds,greenhouse} from './greenhouses.js?v=4'
 import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=538'
+import {roadPainter} from './road-paint.js?v=539'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=538'
+import {roadStream} from './road-stream.js?v=539'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5398,6 +5398,16 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Два ряда деревьев между восточной границей теплиц и амбулаторией.
+ city.trees.push(
+  -2792,-3644,-2791,-3630,-2793,-3611,-2795,-3595,-2796,-3579,
+  -2797,-3557,-2798,-3534,-2801,-3519,-2803,-3496,-2805,-3473,
+  -2770,-3649,-2770,-3626,-2773,-3605,-2777,-3588,-2778,-3566,
+  -2780,-3533,-2782,-3504,-2784,-3472,-2786,-3449,-2789,-3427,
+  -2801,-3404,-2802,-3388,-2808,-3353,-2810,-3338,-2814,-3301,
+  -2812,-3285,-2809,-3264,-2810,-3248,-2813,-3229,-2815,-3212,
+  -2815,-3198,-2817,-3180,-2821,-3164
+ )
  // Ряд деревьев между теплицами и служебным проездом на востоке.
  city.trees.push(-2846,-3324,-2866,-3326,-2882,-3327,-2902,-3328,
   -2918,-3330,-2931,-3331,-2962,-3333,-2976,-3334,-3004,-3337)
