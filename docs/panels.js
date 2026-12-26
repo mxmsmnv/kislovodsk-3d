@@ -86,7 +86,7 @@ export function panels($,hide,travel,section,garage){
   $('#garage').hidden=!show
   $('#travel').classList.toggle('choosing',show)
   $('#travel').scrollTop=0
-  if(show)garage.show()
+  if(!show)selection++
   align()
  }
  $('#chooseCar').onclick=()=>{cars(true);$('#garageBack').focus({preventScroll:true})}
@@ -125,8 +125,16 @@ export function panels($,hide,travel,section,garage){
  const observer=new ResizeObserver(align)
  observer.observe(prefs);observer.observe($('#travel'))
  $('#fold').onclick=()=>open(null)
- $('#travel').onclick=e=>{
-  if(e.target.closest('[data-car]')){open(null);travel('niva');return}
+ let selection=0
+ $('#travel').onclick=async e=>{
+  const car=e.target.closest('[data-car]')
+  if(car){
+   const request=++selection
+   if(await garage.choose(car.dataset.car)&&request===selection&&!$('#garage').hidden){
+    open(null);travel('niva')
+   }
+   return
+  }
   const choice=e.target.closest('[data-trip]')
   if(choice){open(null);travel(choice.dataset.trip)}
  }

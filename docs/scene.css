@@ -664,7 +664,7 @@ nav #cameraPad.guided:not(.tripFolded){
  gap:3px;height:auto;padding:4px 4px 11px;background:var(--surface);border:1px solid var(--edge);
  border-radius:13px;font-size:14px;line-height:1.24;text-align:center;white-space:normal
 }
-#carGrid canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;filter:drop-shadow(0 5px 3px #16223432)}
+#carGrid img{position:static;pointer-events:none;display:block;width:100%;height:auto;filter:drop-shadow(0 5px 3px #16223432)}
 #travel #carGrid span{font-weight:600;letter-spacing:-.25px}
 #travel #carGrid button:is(:hover,:focus-visible){border-color:var(--gold);background:var(--hover)}
 #travel #carGrid button[aria-pressed=true]{background:var(--gold);color:#241f16}

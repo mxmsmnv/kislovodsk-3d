@@ -62,49 +62,16 @@ export function drivingModel(car,bytes){
  }}
 }
 
-// Render one still per card with the map's WebGL context, never a second animation loop.
-function preview(gl,model,canvas){
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,.5,-.5,.1,100)
- const light=new T.DirectionalLight(0xfff6e5,2.3)
- light.position.set(-4,7,-4)
- scene.add(model.body,new T.HemisphereLight(0xffffff,0xdfd7ca,2),light)
- camera.position.set(6,2.9,-4.8);camera.lookAt(0,0,0);camera.updateMatrixWorld()
- const bounds=new T.Box3()
- model.body.traverse(o=>{
-  if(!o.isMesh)return
-  o.geometry.computeBoundingBox()
-  bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
- })
- const centre=bounds.getCenter(new T.Vector3())
- camera.position.normalize().multiplyScalar(36).add(centre)
- camera.lookAt(centre);camera.updateMatrixWorld()
- bounds.applyMatrix4(camera.matrixWorldInverse)
- const size=bounds.getSize(new T.Vector3())
- camera.zoom=.93/Math.max(size.y,size.x/2)
- camera.updateProjectionMatrix()
- const w=canvas.width,h=canvas.height,buffer=new Uint8Array(w*h*4)
- const target=new T.WebGLRenderTarget(w,h,{samples:4,colorSpace:T.SRGBColorSpace})
- const prior=gl.getRenderTarget(),clear=gl.getClearColor(new T.Color()),alpha=gl.getClearAlpha()
- try{
-  gl.setRenderTarget(target);gl.setClearColor(0,0);gl.render(scene,camera)
-  gl.readRenderTargetPixels(target,0,0,w,h,buffer)
- }finally{
-  gl.setRenderTarget(prior);gl.setClearColor(clear,alpha);target.dispose();scene.remove(model.body)
- }
- const ctx=canvas.getContext('2d'),image=ctx.createImageData(w,h)
- for(let i=0;i<h;i++)image.data.set(buffer.subarray(i*w*4,(i+1)*w*4),(h-1-i)*w*4)
- ctx.putImageData(image,0,0)
-}
-
-export function garage(gl,$){
+export function garage($){
  const grid=$('#carGrid'),models=new Map()
  let selected=cars[0]
  const buttons=cars.map(car=>{
-  const b=document.createElement('button'),canvas=document.createElement('canvas')
-  canvas.width=360;canvas.height=180;canvas.setAttribute('aria-hidden','true')
+  const b=document.createElement('button'),image=document.createElement('img')
+  image.width=360;image.height=180;image.alt=''
+  image.src=new URL('./cars/previews/'+car.key+'.webp',import.meta.url)
   const name=document.createElement('span'),info=document.createElement('small')
-  name.textContent=t(car.label);info.textContent=t('Загрузка…')
-  b.append(canvas,name,info);b.type='button';b.disabled=true
+  name.textContent=t(car.label);info.textContent=speedLimit(car.limit)
+  b.append(image,name,info);b.type='button'
   b.dataset.car=car.key;b.setAttribute('aria-pressed','false')
   grid.append(b)
   async function load(){
@@ -113,17 +80,10 @@ export function garage(gl,$){
    info.textContent=t('Загрузка…')
    try{
     const bytes=await readAsset(new URL('./cars/'+car.file+'.glb?v='+(car.key==='niva'||car.key==='GAZ-66'?13:12),import.meta.url))
-    const model=drivingModel(car,bytes)
-    model.body.updateMatrixWorld(true)
-    preview(gl,model,canvas)
-    models.set(car,model);info.textContent=speedLimit(car.limit)
+    models.set(car,drivingModel(car,bytes));info.textContent=speedLimit(car.limit)
    }catch(error){
     info.textContent=t('Загрузить ещё раз');console.warn(car.label,error)
    }finally{delete b.dataset.loading;b.disabled=false}
-  }
-  b.onclick=e=>{
-   if(!models.has(car)){e.stopPropagation();load();return}
-   selected=car
   }
   return {b,load}
  })
@@ -138,7 +98,7 @@ export function garage(gl,$){
   },
   get car(){return selected},
   get model(){return models.get(selected)},
-  show(){for(const {load} of buttons)load()},
+  choose(key){return this.select(cars.find(car=>car.key===key))},
   mark(active){
    $('#chooseCar').setAttribute('aria-pressed',String(active))
    $('#carLabel').textContent=t(active?selected.label:'Автомобиль')

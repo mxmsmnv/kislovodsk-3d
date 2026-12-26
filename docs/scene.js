@@ -473,7 +473,7 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
-import {garage,cars} from './garage.js?v=387'
+import {garage,cars} from './garage.js?v=388'
 import {mapSession} from './map-session.js?v=1'
 import {excursion} from './excursion.js?v=403'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
@@ -485,7 +485,7 @@ import {touchDrive} from './touch-drive.js?v=5'
 import {movement,keyboardNavigation} from './movement.js?v=355'
 import {enterFlight,top} from './flight-control.js?v=4'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=376'
-import {panels,sightList} from './panels.js?v=370'
+import {panels,sightList} from './panels.js?v=371'
 import {clearance,terrainSurface} from './clearance.js?v=484'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
 import {alignParkCrossings,alignKislovodskayaBridgePaths,buildBridges,postOfficeJunction,paintPostOffice} from './bridges.js?v=26'
@@ -667,7 +667,7 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=7'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
-import {airportDrive} from './airport-drive.js?v=20'
+import {airportDrive} from './airport-drive.js?v=21'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
 import {peakLimit} from './peak-orbit.js?v=1'
@@ -3101,7 +3101,7 @@ async function setup(){
  gl=new T.WebGLRenderer({canvas:cv,context:webgl})
  gl.setPixelRatio(min(devicePixelRatio,recovering?1:touchDevice?1.25:1.6));gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false
  scene=new T.Scene();scene.matrixAutoUpdate=false;scene.background=new C();scene.fog=new T.Fog(0xffffff,800,2300)
- carPicker=garage(gl,$)
+ carPicker=garage($)
  tripView=excursion(scene,carPicker)
  cam=new T.PerspectiveCamera(45,1,.65,124000)
  sun=new T.DirectionalLight();sun.castShadow=true;sun.shadow.mapSize.setScalar(touchDevice?1024:2048);sun.shadow.bias=-.00015;sun.shadow.normalBias=.45
@@ -5171,6 +5171,7 @@ async function travel(id,landing,resume=false){
  }else if(document.body.classList.contains('theater'))await toggleScreen()
  cv.focus({preventScroll:true})
  // Leaving the garage button fires blur, which clears keyboard motion.
+ if(!resume&&trips[id])savePosition(true)
  if(id==='niva'&&!resume){
   if(airportTrip?.trip){
    const speed=$('#flightSpeed')
