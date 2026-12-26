@@ -833,6 +833,20 @@ function roads(){
   }
   if(span<=384&&x+b>=-4856&&x-b<=-2516&&z+b>=-2745&&z-b<=-2515){
    const center=approach.p
+   // Светлая каменистая бровка вдоль южной обочины. Прерывается
+   // у примыканий, где её не видно на спутниковом снимке.
+   const verge=path([-3852,-2517,-3762,-2526,-3674,-2535,-3564,-2547,-3402,-2564,
+    -3281,-2578,-3140,-2594,-2901,-2617,-2701,-2625,-2556,-2629])
+   c.save()
+   c.lineJoin='round';c.lineCap='round'
+   c.strokeStyle='#887f6c';c.lineWidth=1.8;c.stroke(verge)
+   c.setLineDash([1.8,.6,4.2,1,.7,1.3])
+   c.strokeStyle='#baad93';c.lineWidth=1.2;c.stroke(verge)
+   if(span<=112){
+    c.setLineDash([1.3,.8,3.2,1.1,.6,1.6])
+    c.strokeStyle='#d8cbb5';c.lineWidth=.68;c.stroke(verge)
+   }
+   c.restore()
    c.save()
    c.lineJoin='round';c.lineCap='round'
    c.lineWidth=approach.w+.7;c.strokeStyle='#ad9d84';c.stroke(center)
