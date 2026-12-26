@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=545'
+import {landscape} from './landscape.js?v=546'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=545'
+import {trafficPlan,signalLights} from './junctions.js?v=546'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=27'
+import {trafficRoutes,demand} from './traffic.js?v=28'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=545'
+import {roadPainter} from './road-paint.js?v=546'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=545'
+import {roadStream} from './road-stream.js?v=546'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1470,6 +1470,20 @@ function buildings(){
    tank.cyl(0,7.15,0,7.3,.3,'#f0f0e7')
    continue
   }
+  if(id===4742){
+   // Две секции под общей ребристой крышей у Высокогорной.
+   const hall=art.place(-3855,height(-3855,-5991),-5991)
+   art.level('other',980)
+   hall.box(0,2.6,0,61,5.2,34,'#727f80')
+   for(const side of [-1,1]){
+    hall.box(0,6.1,side*8.5,61.6,.22,17.5,side<0?'#72828a':'#9aa8ab',0,0,0,-side*.105)
+    for(let x=-30;x<=30;x+=4)
+     hall.box(x,6.28,side*8.5,.2,.14,17.5,'#c1c3bd',0,0,0,-side*.105)
+   }
+   hall.box(0,7,0,61.7,.22,.32,'#b9bdb8')
+   art.level('land')
+   continue
+  }
   if(greenhouseIds.has(id)){
    greenhouse(art,height,a,id)
    continue
@@ -1607,7 +1621,7 @@ function buildings(){
    else if(id!==1569&&id!==1567)dress(art,entry,city.b[id],id,base,top,height,d.r,city.b)
   }
   const pobedyStyle=pobedy157Style[id]
-  const localRoof=({14012:'#24706a',15577:'#236150',14015:'#2e6c5b',12588:'#687d80',4275:'#765347'})[id]??industry?.roof??district?.roof??address?.roof??block?.roof??pobedyStyle?.roof??upperKutFinishes[id]?.roof??({3666:'#787a77',2:'#7d8587',9:'#bcbdb8',1782:'#284e87',2569:'#687777',[terminalBuilding]:'#7e8683'})[id]??engelsStyle?.roof??osipStyle?.roof??({12062:'#724335',7894:'#6f5651',7895:'#94374e',7896:'#756460',16435:'#777573',16436:'#85847c',7902:'#a4503c',1569:"#7d3036",1567:"#686568"})[id]??villaRoofs[id]??(id===1752?'#74665e':id===3578?'#684537':id===3524?'#777974':lakeRoof[id]??ostRoof[id]??kirRoof[id]??zanRoof[id]??medRoof[id]??octRoof[id]??erRoof[id]??lomRoof[id]??podRoof[id]??(id===16589?'#ad4134':voyRoof(id))),localWall=({2581:'#914c39',2679:'#b1a092',2680:'#ae977b',12588:'#c6c0ad',3124:'#cda98e',198:'#e6dfd0'})[id]??industry?.wall??district?.wall??address?.wall??pobedyStyle?.wall??upperKutFinishes[id]?.wall??engelsStyle?.wall??osipStyle?.wall??({2:'#b0b4b1',9:'#e7e6df',[terminalBuilding]:'#969c9a',12062:'#f5f2e4',7894:'#afa394',7895:'#eee7d8',7896:'#b8b5a7',16435:'#eee9e0',1569:"#b54d58",1567:"#bcb0a1"})[id]??villaWalls[id]??(id===1752?'#f3ede4':kolColors[id]??clinicColors[id]??mirColors[id]??(id===7918?'#dd9a67':id===15662?'#d6b061':id===1642?'#e4d9bf':lakeWall[id]??ostWall[id]??kirWall[id]??zanWall[id]??medWall[id]??octWall[id]??erWall[id]??lomWall[id]??podWall[id]??voyWall(id)))
+  const localRoof=({4739:'#954b39',4740:'#435768',4741:'#818e96',4743:'#818e96',4744:'#818e96',4745:'#818e96',4747:'#818e96',14012:'#24706a',15577:'#236150',14015:'#2e6c5b',12588:'#687d80',4275:'#765347'})[id]??industry?.roof??district?.roof??address?.roof??block?.roof??pobedyStyle?.roof??upperKutFinishes[id]?.roof??({3666:'#787a77',2:'#7d8587',9:'#bcbdb8',1782:'#284e87',2569:'#687777',[terminalBuilding]:'#7e8683'})[id]??engelsStyle?.roof??osipStyle?.roof??({12062:'#724335',7894:'#6f5651',7895:'#94374e',7896:'#756460',16435:'#777573',16436:'#85847c',7902:'#a4503c',1569:"#7d3036",1567:"#686568"})[id]??villaRoofs[id]??(id===1752?'#74665e':id===3578?'#684537':id===3524?'#777974':lakeRoof[id]??ostRoof[id]??kirRoof[id]??zanRoof[id]??medRoof[id]??octRoof[id]??erRoof[id]??lomRoof[id]??podRoof[id]??(id===16589?'#ad4134':voyRoof(id))),localWall=({2581:'#914c39',2679:'#b1a092',2680:'#ae977b',12588:'#c6c0ad',3124:'#cda98e',198:'#e6dfd0'})[id]??industry?.wall??district?.wall??address?.wall??pobedyStyle?.wall??upperKutFinishes[id]?.wall??engelsStyle?.wall??osipStyle?.wall??({2:'#b0b4b1',9:'#e7e6df',[terminalBuilding]:'#969c9a',12062:'#f5f2e4',7894:'#afa394',7895:'#eee7d8',7896:'#b8b5a7',16435:'#eee9e0',1569:"#b54d58",1567:"#bcb0a1"})[id]??villaWalls[id]??(id===1752?'#f3ede4':kolColors[id]??clinicColors[id]??mirColors[id]??(id===7918?'#dd9a67':id===15662?'#d6b061':id===1642?'#e4d9bf':lakeWall[id]??ostWall[id]??kirWall[id]??zanWall[id]??medWall[id]??octWall[id]??erWall[id]??lomWall[id]??podWall[id]??voyWall(id)))
   if(localRoof)roof.set(localRoof)
   if(localWall)color.set(localWall)
   const wallTone=['#e3dbca','#c4b8aa','#e4dfd4','#cac1ae','#d2b7a0','#d3cabe','#ded6c9']
@@ -2682,6 +2696,20 @@ async function setup(){
  // Силуэты опор к северу от полевой дороги 3133. Высота и координаты
  // приблизительны, по спутниковому виду. Оставляем колею свободной.
  art.level('land',720)
+ // Низкие крыши по краям садовых участков. Высота оценочная.
+ for(const [x,z,length,width,angle,roof] of [
+  [-5147,-6101,13,8,1.17,'#617f91'],[-4260,-5442,24,11,1.47,'#954b39'],
+  [-4285,-5568,18,11,1.19,'#9ca7ad'],[-4579,-5804,16,9,.32,'#8b8d89'],
+  [-4504,-5736,14,10,.35,'#557c7c'],[-4354,-5765,22,11,.45,'#adb2b0'],
+  [-4440,-5960,19,8,1.91,'#75838c'],[-4414,-5964,23,10,1.91,'#889ca6'],
+  [-4148,-5954,16,9,.28,'#947e64'],[-3881,-5876,13,10,.1,'#5e777b']
+ ]){
+  const shed=art.place(x,height(x,z),z,angle)
+  shed.box(0,1.65,0,length,3.3,width,'#b1a795')
+  for(const side of [-1,1])
+   shed.box(0,3.65,side*width/4,length+.4,.18,width*.52,roof,0,0,0,-side*.16)
+  shed.box(0,3.65+width*.04,0,length+.5,.16,.24,'#d0d2c9')
+ }
  // Длинный низкий навес между теплицами и трассой А-157.
  const canopyRoof=art.place(-5803,height(-5803,-5100),-5100,.22)
  canopyRoof.box(0,1.45,0,79,2.9,9,'#878c87')
@@ -5422,6 +5450,11 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Профили низких строений у северного въезда.
+ for(const id of [4739,4740,4741,4743,4744,4745,4747]){
+  city.b[id][1]=3.9
+  city.b[id][2]=1
+ }
  // Сиреневая продолжается от Донской вдоль леса до южных домов.
  d.r[489][1]='Сиреневая улица'
  city.trees.push(
