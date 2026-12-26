@@ -4,7 +4,7 @@ import {addressName} from './neighborhoods.js?v=1'
 import {houseNames} from './locality-houses.js?v=1'
 import {atlasBuildings} from './atlasBuildings.js?v=4'
 import {churches} from './churches.js?v=5'
-import {districtNames} from './district-fronts.js?v=7'
+import {districtNames} from './district-fronts.js?v=8'
 
 // The two maps share only the base building IDs. Additional models are
 // appended in a different order, so their labels travel with their contours.

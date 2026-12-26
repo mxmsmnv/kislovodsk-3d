@@ -1,5 +1,6 @@
 import {neighborhoodStyles} from './neighborhoods.js?v=1'
-import {streetHouses} from './district-houses.js?v=3'
+import {streetHouses} from './district-houses.js?v=4'
+import {sedloDuplicates} from './sedlogorskaya.js?v=1'
 
 const {PI,atan2,hypot,sin,cos,round,max,min}=Math
 const cream='#f1e6ce',white='#e9e6db',brown='#594737',iron='#41484a'
@@ -91,6 +92,11 @@ export function prepareDistrict(buildings,places,flat=false,roads=[]){
     places.push([name,mid(0),mid(1),'pin',floors])
    }
   }
+ }
+ for(const [id,original] of sedloDuplicates){
+  const row=buildings[original]
+  if(flat)buildings[id][0]=row[0]
+  else buildings[id].splice(0,4,...row.slice(0,4))
  }
 }
 export function districtPins(places,atlas){

@@ -14,7 +14,8 @@ import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=7'
+import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=1'
+import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=8'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=11'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=1'
@@ -1448,7 +1449,7 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=5'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=6'
 import {prepareBoulevard} from './boulevard-buildings.js?v=1'
 import {boulevardFacade} from './boulevard-facades.js?v=1'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
@@ -1459,7 +1460,7 @@ function buildings(){
  const groups=new Map()
  for(let id=0;id<city.b.length;id++){
   let [k,h,f,src,title,a]=city.b[id],pts=[]
-  if(yarEstateBuildings.has(id))continue
+  if(yarEstateBuildings.has(id)||sedloDuplicates.has(id))continue
   if(churchBuildings.has(id)||src==='church')continue
   const engelsStyle=engelsFrontStyle[id]
   if(engelsStyle){
@@ -5363,7 +5364,7 @@ async function start(){
  levelHallLot(dem)
  shopWalk(d)
  liftPaths151(d)
- city.trees.push(...gardens)
+ city.trees.push(...gardens,...sedloTrees)
  city.trees.push(801,-4502,809,-4496,800,-4487,810,-4479,817,-4470,829,-4474,837,-4472,807,-4516,818,-4526,829,-4528,845,-4520,855,-4513)
  prepareBusDistrict(city)
  prepareTerminal(city)
@@ -5390,7 +5391,7 @@ async function start(){
  for(let p of city.poi)if(!places.slice(0,22).some(q=>hypot(q[1]-p[1],q[2]-p[2])<45&&q[3]===p[3]))places.push([...p])
  let roads=new Set([...d.r,...d.p].map(r=>r[1]))
  for(let p of places)if(roads.has(p[0]))p[3]='street'
- for(const [id,[k,h,f,s,n,a]] of city.b.entries())if(n&&/\d/.test(n)&&!n.includes('санатория')){
+ for(const [id,[k,h,f,s,n,a]] of city.b.entries())if(n&&/\d/.test(n)&&!n.includes('санатория')&&!sedloDuplicates.has(id)){
   let x=0,z=0;for(let i=0;i<a.length-2;i+=2){x+=a[i];z+=a[i+1]}
   addressPins.set(places.length,houseLocality(id,a))
   places.push([n,round(2*x/(a.length-2)),round(2*z/(a.length-2)),'pin',s==='f'||s==='r'||s==='local'||s==='model'?f:null])

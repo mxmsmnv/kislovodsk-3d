@@ -22,11 +22,12 @@ import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
 import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=35'
 import {translatePlace} from './place-languages.js?v=25'
 import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=5'
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=5'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=6'
 import {prepareBoulevard} from './boulevard-buildings.js?v=1'
 import {t,language,distance} from './language.js?v=12'
 import {northPins} from './industrial.js?v=5'
-import {prepareDistrict,districtPins} from './district-fronts.js?v=7'
+import {prepareDistrict,districtPins} from './district-fronts.js?v=8'
+import {sedloDuplicates} from './sedlogorskaya.js?v=1'
 import {prepareAddresses} from './address-buildings.js?v=11'
 import {registerChurches} from './churches.js?v=5'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
@@ -297,7 +298,7 @@ function shape(a){
 function prepare(raw){
  let d={}
  for(let k in raw)d[k]=raw[k].map((v,id)=>Array.isArray(v.at(-1))?{...shape(v.at(-1)),id,v:v[0],name:v[1]}:shape(v))
- d.b.sort((a,b)=>a.b-b.b)
+ d.b=d.b.filter(o=>!sedloDuplicates.has(o.id)).sort((a,b)=>a.b-b.b)
  return d
 }
 const c=ctx, icons=Object.fromEntries(Object.entries(paths).map(([k,v])=>[k,new Path2D(v)]))
