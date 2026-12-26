@@ -1,4 +1,4 @@
-import {t,distance} from './language.js?v=9'
+import {t,distance} from './language.js?v=10'
 import {datum} from './flight-control.js?v=3'
 
 const start=Math.PI*.76, sweep=Math.PI*1.48
@@ -56,7 +56,30 @@ function needle(ctx,x,value,maximum,color,limit){
  ctx.restore()
 }
 
-export function carCluster(panel){
+export function carCluster(panel,button,focus){
+ const storageKey='kislovodsk.speedDisplay'
+ const actions={compact:'Показать приборную панель',full:'Скрыть спидометр',off:'Показать скорость'}
+ const velocity=panel.querySelector('.velocity')
+ let mode='compact'
+ try{
+  const saved=localStorage.getItem(storageKey)
+  if(Object.hasOwn(actions,saved))mode=saved
+ }catch{}
+ function display(){
+  panel.dataset.mode=button.dataset.mode=mode
+  button.setAttribute('aria-label',t(actions[mode]))
+  velocity.setAttribute('aria-label',t(mode==='full'?'Только скорость':actions.compact))
+ }
+ function change(next){
+  mode=next
+  display()
+  try{localStorage.setItem(storageKey,mode)}catch{}
+  focus()
+ }
+ display()
+ button.onclick=()=>change(mode==='compact'?'full':mode==='full'?'off':'compact')
+ velocity.onclick=()=>change(mode==='full'?'compact':'full')
+
  const canvas=panel.querySelector('canvas')
  const ctx=canvas.getContext('2d')
  const face=document.createElement('canvas')
@@ -80,7 +103,15 @@ export function carCluster(panel){
   previous=''
  }
  return ({speed,limit,maximum,ground,steering,reverse,trip,slope,route,street})=>{
-  const altitude=Math.round(ground+datum),kph=Math.round(speed)
+  if(mode==='off')return
+  const kph=Math.round(speed)
+  write('speed',String(kph))
+  if(mode==='compact'){
+   const label=t('Скорость')+' '+distance(kph,'км/ч')
+   if(panel.getAttribute('aria-label')!==label)panel.setAttribute('aria-label',label)
+   return
+  }
+  const altitude=Math.round(ground+datum)
   const range=altitude>3000?6000:3000
   const width=Math.ceil(panel.clientWidth*Math.min(2,devicePixelRatio))
   if(!width)return
@@ -95,7 +126,6 @@ export function carCluster(panel){
    needle(ctx,644,kph,maximum,green,limit)
    ctx.restore()
   }
-  write('speed',String(kph))
   write('height',String(altitude))
   const grade=Math.round(Math.tan(slope)*100)
   write('slope',(grade>0?'+':'')+grade+'%')

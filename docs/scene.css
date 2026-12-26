@@ -832,6 +832,9 @@ nav #mapActions svg{width:21px}
 nav #mapActions #info{width:44px}
 nav #mapActions button:first-child,nav #mapActions button:last-child{border-radius:9px}
 body.ready #bar{right:120px}
+body.ready:has(#speedDisplay:not([hidden])) #bar{right:170px}
+body.inCabin #speedDisplay{display:none}
+#speedDisplay[data-mode=off] svg{opacity:.55}
 @media(max-width:680px){body.ready #bar{display:none}nav #mapActions{bottom:12px;right:12px}}
 
 
@@ -1227,6 +1230,26 @@ body.touchDriving #cameraPad .instrument .secondary{padding:0;border:0}
  color:#f9fafc;font:600 14px/1.12 'Segoe UI',Arial,sans-serif;
  font-variant-numeric:tabular-nums;text-align:center
 }
+#carCluster .velocity{
+ padding:0;border:0;background:none;color:inherit;font:inherit;
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;user-select:none
+}
+#carCluster .velocity:focus-visible{outline:2px solid #64bfff;outline-offset:4px}
+#carCluster[data-mode=full]{opacity:.83}
+#carCluster[data-mode=full]:focus-within{opacity:1}
+#carCluster[data-mode=off],#carCluster[data-mode=compact]>:not(.velocity){display:none}
+#carCluster[data-mode=compact]{
+ width:max-content;container-type:normal;aspect-ratio:auto;filter:none
+}
+#carCluster[data-mode=compact] .velocity{
+ position:static;transform:none;flex-direction:row;gap:7px;justify-content:center;
+ min-width:104px;min-height:44px;padding:6px 13px;border-radius:15px;
+ color:#1c252d;background:#ffffffc9;box-shadow:0 2px 8px #15202b20;
+ backdrop-filter:blur(8px)
+}
+#carCluster[data-mode=compact] .velocity strong{font-size:26px;letter-spacing:-.04em}
+#carCluster[data-mode=compact] .velocity small{font-size:12px;color:inherit;font-weight:500}
+body.night #carCluster[data-mode=compact] .velocity{background:#d7e2ecad}
 #carCluster canvas{position:absolute;inset:0;width:100%;height:100%}
 #carCluster :is(.velocity,.elevation,.tripCentre){position:absolute}
 #carCluster :is(.velocity,.elevation){
@@ -1260,6 +1283,7 @@ body:has(#carRadio.playing) #carCluster .tuner{opacity:1;color:#ffc76b}
 #carCluster[hidden],body.inCabin #carCluster,
 body:has(#carCluster:not([hidden])) nav #cameraPad.guided.onGround>.instrument{display:none}
 body.quiet #carCluster{opacity:0}
+body.quiet #carCluster .velocity{pointer-events:none}
 body:not(.touchDriving):has(#carCluster:not([hidden])) nav #cameraPad.guided:not(.tripFolded){
  --radar:clamp(90px,min(14vw,19dvh),148px);
  left:calc(max(16px,env(safe-area-inset-left)) + clamp(24px,calc((100dvh - 224px)/13),46px) + 12px);
@@ -1293,11 +1317,18 @@ body:not(.touchDriving):has(#carCluster:not([hidden])) #miniStreet{
  #carCluster :is(.velocity,.elevation) small,#carCluster [data-readout=slope]{font-size:2.6cqw}
  #carCluster .tripCentre{top:16%;bottom:16%}
 }
-body.touchDriving #carCluster{width:min(90vw,540px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 94px)}
-body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided{bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 102px + min(31.4vw,188px))!important}
-body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 102px + min(31.4vw,188px))}
+body.touchDriving #carCluster[data-mode=full]{width:min(90vw,540px)}
+body.touchDriving #carCluster{bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 94px)}
+body.touchDriving:has(#carCluster[data-mode=off]:not([hidden])){--clusterHeight:0px}
+body.touchDriving:has(#carCluster[data-mode=full]:not([hidden])){--clusterHeight:min(31.4vw,188px)}
+body.touchDriving:has(#carCluster[data-mode=compact]:not([hidden])){--clusterHeight:44px}
+body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided,
+body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{
+ bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(48px,13vw,72px) + 102px + var(--clusterHeight))!important
+}
 @media(max-height:540px) and (orientation:landscape){
- body.touchDriving #carCluster{width:min(46vw,90dvh);bottom:max(10px,env(safe-area-inset-bottom))}
+ body.touchDriving #carCluster[data-mode=full]{width:min(46vw,90dvh)}
+ body.touchDriving #carCluster{bottom:max(10px,env(safe-area-inset-bottom))}
  body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #cameraPad.guided,
  body.touchDriving:has(#carCluster:not([hidden])):not(.inCabin) nav #mapActions{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 130px)!important}
 }

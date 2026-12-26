@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=489">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=490">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -331,6 +331,7 @@
 <button data-pan="0,1" aria-label="Сдвинуть вид вверх">↑</button><button data-pan="1,0" aria-label="Сдвинуть вид влево">←</button><button data-pan="-1,0" aria-label="Сдвинуть вид вправо">→</button><button data-pan="0,-1" aria-label="Сдвинуть вид вниз">↓</button>
  </div>
  <div id="mapActions">
+  <button id="speedDisplay" type="button" data-icon="speedometer" aria-controls="carCluster" hidden></button>
   <button id="info" data-icon="info" aria-label="О проекте" aria-haspopup="dialog"></button>
   <button id="settings" data-icon="sliders" data-pref="pilot" aria-controls="preferences" aria-expanded="false" aria-label="Настройки"></button>
  </div>
@@ -364,15 +365,15 @@
  <button type="button" data-copy-debug aria-label="Скопировать данные">⧉</button>
  <strong></strong><output></output>
 </section>
-<section id="carCluster" role="img" hidden>
+<section id="carCluster" role="group" data-mode="compact" hidden>
  <canvas aria-hidden="true"></canvas>
  <div class="elevation">
   <strong data-readout="height"></strong><small>м</small>
   <span data-readout="slope"></span>
  </div>
- <div class="velocity">
+ <button class="velocity" type="button">
   <strong data-readout="speed"></strong><small>км/ч</small>
- </div>
+ </button>
  <div class="tripCentre">
   <div class="indicators">
    <b data-readout="left">←</b>
@@ -564,7 +565,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=364"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=492"></script></body></html>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=493"></script></body></html>
 
 
 

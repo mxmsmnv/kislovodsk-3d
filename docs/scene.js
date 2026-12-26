@@ -1,9 +1,9 @@
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=1'
-import {carCluster} from './car-cluster.js?v=1'
+import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
 import {diagnostic} from './diagnostic.js?v=1'
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=9'
+import {t,language,distance} from './language.js?v=10'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -3894,7 +3894,7 @@ function menu(){
   const label=pinLabel(i),translated=displayName(label)
   return {i,name:norm(displayName(name)),text:norm([translated,label,name,...aliases].join(' '))}
  })
- cluster=carCluster($('#carCluster'))
+ cluster=carCluster($('#carCluster'),$('#speedDisplay'),()=>cv.focus({preventScroll:true}))
  meters=instruments($('#cameraPad'))
  debug=diagnostic($('#debugToggle'),$('#diagnostic'),()=>{
   const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
@@ -4833,7 +4833,7 @@ function groundPanel(id){
  if(!ridingHorse&&!(id==='walk'&&horseLanding)){
   removeTrail?.();removeTrail=null;tripView.clearHorse()
  }
- $('#carCluster').hidden=!carTrip
+ $('#carCluster').hidden=$('#speedDisplay').hidden=!carTrip
  directions.setVisible(carTrip)
  radio.setVisible(carTrip,carPicker.car)
  const mobileCar=carTrip&&(touchDevice||navigator.maxTouchPoints>0)
