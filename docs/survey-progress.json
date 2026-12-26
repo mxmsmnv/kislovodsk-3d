@@ -13448,25 +13448,25 @@
       ]
     },
     "nina": {
-      "name": "Храм святой Нины",
-      "category": "sight",
-      "at": "2026-12-24T21:33:02.703Z",
+      "name": "Храм святой равноапостольной Нины",
+      "category": "heritage",
+      "at": "2026-12-26T07:49:57.822Z",
       "camera": [
         -1026,
         265,
-        66,
+        54,
         -0.28,
-        0.41
+        0.34
       ],
-      "note": "Строящийся храм. Показаны кирпичные стены, фронтон и вход по снимку первой литургии в августе 2026 года. Степень готовности требует повторной проверки.",
+      "note": "Сверены два вида со стороны Кутузова и снимок первой литургии. Добавлены кирпичные арки, открытые верхние объёмы, леса, лестница и подход. Следующий этап — сверка после окончания строительства.",
       "sources": [
         [
-          "Первая литургия",
-          "https://kislovodskiy.ru/news/obschestvo/2026-08-04/pervuyu-bozhestvennuyu-liturgiyu-proveli-v-stroyaschemsya-hrame-svyatoy-niny-kislovodska-367229"
+          "Строительство, 2023–2024",
+          "https://sobory.ru/article/?object=60190"
         ],
         [
-          "Фотографии",
-          "https://sobory.ru/article/?object=60190"
+          "Август 2026",
+          "https://kislovodskiy.ru/news/obschestvo/2026-08-04/pervuyu-bozhestvennuyu-liturgiyu-proveli-v-stroyaschemsya-hrame-svyatoy-niny-kislovodska-367229"
         ]
       ]
     },
@@ -15093,6 +15093,148 @@
         [
           "Карточка дома · 17",
           "https://mkdbase.ru/mkd/26-stavropolskij/g-kislovodsk/ul-40-let-oktyabrya/kraj-stavropolskij-g-kislovodsk-ul-40-let-oktyabrya-d-17/"
+        ]
+      ]
+    },
+    "trout": {
+      "name": "Форелевый племенной завод",
+      "category": "parks",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -1745,
+        -3098,
+        90,
+        0.5,
+        0.75
+      ],
+      "note": "Проточные бассейны по контурам OSM. Сверены бортики и вода на фотографии. Нужны виды со стороны въезда и зданий хозяйства.",
+      "sources": [
+        [
+          "Пруды",
+          "https://yandex.com/maps/org/forelevy_plemennoy_zavod/1104038026/photos/"
+        ],
+        [
+          "Подъезд",
+          "https://www.forelevoe.ru/"
+        ]
+      ]
+    },
+    "lakeCafe": {
+      "name": "Кафе «Под самолётом»",
+      "category": "food",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -1971,
+        -1444,
+        23,
+        0.16,
+        0.43
+      ],
+      "note": "Сверены вывеска, остекление, цвет кладки и кровли. У гостиницы добавлены вход и цветники. Нужна сверка двора и места бывшего ресторана «Родопи».",
+      "sources": [
+        [
+          "Фото кафе",
+          "https://yandex.com/maps/org/pod_samolyotom/1053154966/photos/"
+        ],
+        [
+          "Гостиница",
+          "https://yandex.com/maps/org/hotel_na_ozernoy/69979352189/gallery/"
+        ],
+        [
+          "Историческое фото",
+          "https://etoretro.ru/pic59919.htm"
+        ]
+      ]
+    },
+    "baba": {
+      "name": "Баба-яга · Комсомольский парк",
+      "category": "parks",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -1862,
+        -1265,
+        8,
+        -0.65,
+        0.4
+      ],
+      "note": "Сверены поза и скамья по фотографии. Место на прогулочной дорожке приблизительное. Нужны координаты скамьи и остальных скульптур.",
+      "sources": [
+        [
+          "Скульптуры",
+          "https://stavgub.ru/kislovodsk/object_other/me_skulpture.php"
+        ]
+      ]
+    },
+    "sofia-falls": {
+      "name": "Софийские водопады",
+      "category": "parks",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -115998,
+        51640,
+        340,
+        3.142,
+        0.42
+      ],
+      "note": "Положение по карте Кавказ.РФ, девять потоков. Высота скального уступа и форма каскадов приблизительные. Нужны точные координаты истоков, тропы и обзорной площадки.",
+      "sources": [
+        [
+          "Каскады",
+          "https://kavkaz.travel/attractions/123/sofiiskie-vodopady"
+        ]
+      ]
+    },
+    "azau": {
+      "name": "Поляна Азау",
+      "category": "parks",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -19250,
+        70415,
+        370,
+        2.7,
+        0.76
+      ],
+      "note": "Канатные дороги, парковка, шаттл и трассы. Нужна сверка очертаний отдельных зданий и подъездных дорог. Дорожное соединение долины с Кисловодском требует отдельной трассировки.",
+      "sources": [
+        [
+          "Карта",
+          "https://resort-elbrus.ru/resortMap"
+        ],
+        [
+          "Трассы",
+          "https://resort-elbrus.ru/tracks"
+        ],
+        [
+          "Парковка",
+          "https://resort-elbrus.ru/importantToKnow/parking"
+        ]
+      ]
+    },
+    "old-lake": {
+      "name": "Старое озеро",
+      "category": "parks",
+      "at": "2026-12-26T07:49:57.822Z",
+      "camera": [
+        -2105,
+        -1433,
+        75,
+        0.42,
+        0.45
+      ],
+      "note": "Проверены пляж, катамараны, зрители и экран. Летние события в симуляции. Новое озеро у Подкумка осушено, его контур выделен отдельно.",
+      "sources": [
+        [
+          "Пляж",
+          "https://kislovodskiy.ru/articles/turizm/2025-07-03/obzor-starogo-ozera-v-kislovodske-kak-dobratsya-chto-posmotret-i-chem-zanyatsya-letom-na-kurorte-330242"
+        ],
+        [
+          "Кинотеатр",
+          "https://stavropol.media/news/1826812/"
+        ],
+        [
+          "Новое озеро",
+          "https://kislovodskiy.ru/news/blagoustroistvo/2026-06-30/mer-kislovodska-soobschil-kogda-nachnyotsya-rekonstruktsiya-novogo-ozera-363945"
         ]
       ]
     }

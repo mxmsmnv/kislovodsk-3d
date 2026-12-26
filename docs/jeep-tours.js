@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {roadMesh} from './jilyTerrain.js?v=32'
 import {copyView} from './share.js?v=120'
-import {local} from './guide-layer.js?v=1'
+import {local} from './guide-layer.js?v=2'
 import {itinerary,presets,selection,tourLink,readTour,position} from './jeep-routes.js?v=1'
 import {parseTrack} from './tour-track.js?v=1'
 import {language,t} from './language.js?v=11'

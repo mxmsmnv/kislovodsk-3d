@@ -323,3 +323,67 @@ export const guideData={
   'Açık havada Çeget teleferiğinin üst istasyonundan Elbruz’un iki zirvesi de görülür. Haritada onları görmek için kamerayı kuzeybatıya çevirin.'
  ]),
 }
+
+// The photographs stay with their authors. These links open the original
+// albums on demand, including the dates and viewpoints of the photographs.
+const churches={
+ holy:'00978',baptism:'64561',all:'44601',luke:'47211',assumption:'47209',
+ panteleimon:'14996',panteleimonSmall:'63520',intercession:'47213',
+ alexander:'17296',george:'47210',nina:'60190',luchChurch:'28191',
+ iconChapel:'24828',nicholasChapel:'44602'
+}
+for(const [key,id] of Object.entries(churches)){
+ guideData[key]??=guide(['Соборы.ру','https://sobory.ru/article/?object='+id])
+}
+const photos={
+ adventists:'https://yandex.com/maps/org/tserkov_khristian_adventistov_sedmogo_dnya/85949071771/photos/',
+ belorechenskyMosque:'https://yandex.com/maps/org/mechet/194018431785/photos/',
+ industryMosque:'https://yandex.com/maps/org/mechet/197337017704/photos/',
+ mosque:'https://yandex.com/maps/org/mosque/28781588669/photos/',
+ p15:'https://sobory.ru/article/?object=00787',
+ vardan:'https://kislovodsk-kurort.org/o-gorode-kurorte/putevoditel/dostoprimechatelnosti1547716151/tserkov-sviatogo-vardana-mamikoniana',
+ springChurch:'https://kislovodsk-6.cerkov.ru/',
+ trout:'https://yandex.com/maps/org/forelevy_plemennoy_zavod/1104038026/photos/',
+ lakeCafe:'https://yandex.com/maps/org/pod_samolyotom/1053154966/photos/',
+ lakeHotel:'https://yandex.com/maps/org/hotel_na_ozernoy/69979352189/gallery/',
+ baba:'https://stavgub.ru/kislovodsk/object_other/me_skulpture.php'
+}
+for(const [key,source] of Object.entries(photos))guideData[key]??=guide(['Фото',source])
+guideData.nina=guide(['Соборы.ру','https://sobory.ru/article/?object=60190',
+ 'Храм на холме у улицы Кутузова строится с 2016 года. Первую литургию здесь провели 1 августа 2026 года. На карте показан храм на этом этапе строительства.',
+ 'Construction on the hill by Kutuzova Street began in 2016. The first liturgy took place on 1 August 2026. The model shows the church at that stage.',
+ '库图佐夫街旁山丘上的教堂于2016年开工，2026年8月1日举行首次礼拜。模型展示该阶段的建筑。',
+ 'Kutuzova Caddesi yanındaki tepede inşaat 2016 yılında başladı. İlk ayin 1 Ağustos 2026 tarihinde yapıldı. Model bu aşamayı gösteriyor.'
+])
+guideData['sofia-falls']=guide(['Кавказ.РФ','https://kavkaz.travel/attractions/123/sofiiskie-vodopady',
+ 'Девять каскадов на склоне горы София питаются ледниковой водой. От поляны Таулу к ним ведёт тропа вдоль реки Софии. Зимой потоки замерзают.',
+ 'Nine cascades on Mount Sofia are fed by glacial meltwater. The trail from Taulu follows the Sofia River. In winter the falls freeze.',
+ '索菲亚山坡上的九道瀑布由冰川融水补给。小径从陶卢草甸沿索菲亚河延伸。瀑布冬季结冰。',
+ 'Sofya Dağı’ndaki dokuz şelale buzul sularıyla beslenir. Taulu’dan başlayan patika Sofya Nehri boyunca uzanır. Şelaleler kışın donar.'
+])
+guideData.trout=guide(['СПЗ «Форелевый»','https://www.forelevoe.ru/',
+ 'У прудов на северной окраине Кисловодска видны ряды проточных бассейнов. Подъезд со стороны Промышленной улицы.',
+ 'Rows of flow-through tanks are visible beside the ponds on the northern edge of Kislovodsk. Access is from Promyshlennaya Street.',
+ '基斯洛沃茨克北郊的池塘旁设有成排的流水养鱼池。入口在工业街方向。',
+ 'Kislovodsk’un kuzeyindeki göletlerin yanında sıralı balık havuzları bulunur. Giriş Promışlennaya Caddesi yönündedir.'
+])
+
+guideData.newLake=guide(['Кисловодский','https://kislovodskiy.ru/news/blagoustroistvo/2026-06-30/mer-kislovodska-soobschil-kogda-nachnyotsya-rekonstruktsiya-novogo-ozera-363945',
+ 'Бывшее озеро у Подкумка осушили в 2002 году. Здесь показан контур водоёма. Пляж и прокат катамаранов находятся у Старого озера.',
+ 'The lake near the Podkumok was drained in 2002. The outline marks the former shore. The beach and pedal boats are at Old Lake.',
+ '波德库莫克河边的湖泊于2002年排干。地图标出旧湖岸。沙滩和脚踏船租赁点位于老湖。',
+ 'Podkumok yakınındaki göl 2002 yılında kurutuldu. Haritada eski kıyı çizgisi gösteriliyor. Plaj ve deniz bisikletleri Eski Göl’dedir.'
+])
+guideData.ridgeTowers=guide(['OpenStreetMap','https://www.openstreetmap.org/node/2296144848',
+ 'Две 72-метровые башни связи на Боргустанском хребте. Отсюда открывается вид на северную часть Кисловодска.',
+ 'Two 72-metre communications towers on the Borgustan ridge overlook northern Kislovodsk.',
+ '博尔古斯坦山脊上的两座72米通信塔俯瞰基斯洛沃茨克北部。',
+ 'Borgustan sırtındaki iki adet 72 metrelik iletişim kulesi Kislovodsk’un kuzeyine bakar.'
+])
+
+guideData['arkhyz-8809']=guide([caucasus,kvr+'resorts/11',
+ 'Село Архыз находится в долине Большого Зеленчука. Дальше по дороге расположены Романтик и Лунная Поляна. Софийские водопады находятся в отдельном ущелье к югу от села.',
+ 'Arkhyz village lies in the Greater Zelenchuk valley. Romantik and Lunnaya Polyana are farther along the road. The Sofia waterfalls are in a separate gorge south of the village.',
+ '阿尔赫兹村位于大泽连丘克河谷。沿公路继续前行可到浪漫村和月亮草甸。索菲亚瀑布位于村南的另一条峡谷。',
+ 'Arhız köyü Büyük Zelençuk vadisindedir. Yolun devamında Romantik ve Lunnaya Polyana bulunur. Sofya Şelaleleri köyün güneyindeki ayrı bir vadidedir.'
+])

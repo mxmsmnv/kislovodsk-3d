@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {loadCharacter,hikerModel} from './characters.js?v=2'
 import {traveller} from './travellers.js?v=379'
 import {gathering} from './seasonal-details.js?v=7'
 import {offset} from './dombay-lifts.js?v=5'
@@ -88,14 +89,16 @@ export function resortLife(art,road,height,stations){
   terrace(art,station)
   if(station.level>2200)hillside(art,height,station.x,station.z,180,85,true,water)
  }
- for(const [x,z] of [[-87867,67643],[-78455,51432],[-123580,39536],[-124484,38737]]){
+ for(const [x,z] of [[-115649,37454],[-87867,67643],[-78455,51432],[-123580,39536],[-124484,38737]]){
   hillside(art,height,x,z,560,390,false,water)
  }
  const group=new T.Group()
  group.name='Гости горных курортов'
  road.add(group)
  const people=[],games=new Map()
+ let tourist,requested=false
  const paths=stations.map(s=>({...s,along:3,side:6.54,span:3.4}))
+ paths.push({x:-115649,z:37454,y:height(-115649,37454),angle:1.34,along:0,side:6.3,span:5})
  paths.push({x:-78454,z:51569,y:height(-78454,51569),angle:0,along:0,side:3.5,span:4})
  let last=0
  return (time,cam,enabled,day,season)=>{
@@ -104,6 +107,15 @@ export function resortLife(art,road,height,stations){
   group.visible=enabled&&day>.08
   if(!group.visible)return
   let count=0,nearest=null,distance=90
+  if(!requested&&typeof Image!=='undefined'&&paths.some(p=>hypot(p.x-cam.position.x,p.z-cam.position.z)<250)){
+   requested=true
+   loadCharacter('hiker').then(asset=>{
+    if(!asset)return
+    tourist=asset
+    for(const person of people)group.remove(person.body)
+    people.length=0
+   })
+  }
   for(const game of games.values())game.group.visible=false
   for(const path of paths){
    const d=hypot(cam.position.x-path.x,cam.position.z-path.z)
@@ -112,7 +124,7 @@ export function resortLife(art,road,height,stations){
    for(let i=0;i<5;i++){
     if(count>=12)break
     if(!people[count]){
-     const actor=traveller('walk',undefined,count)
+     const actor=tourist?hikerModel(tourist):traveller('walk',undefined,count)
      actor.body.scale.setScalar(.92+count%3*.045)
      group.add(actor.body)
      people.push(actor)
@@ -126,7 +138,7 @@ export function resortLife(art,road,height,stations){
     person.body.visible=true
     person.body.position.set(p.x,path.line?path.y:height(p.x,p.z),p.z)
     person.body.rotation.y=-path.angle+(walking?cos(phase)>0?-PI/2:PI/2:0)
-    person.animate(dt,0,walking?time*5+i:0,0,walking?.7*dt:0)
+    person.animate(dt,0,walking?time*5+i:0,0,walking?Math.abs(cos(phase))*path.span*.24*dt:0,3)
    }
   }
   for(let i=count;i<people.length;i++)people[i].body.visible=false

@@ -1,3 +1,4 @@
+import {neighborhoodStyles} from './neighborhoods.js?v=1'
 import {streetHouses} from './district-houses.js?v=3'
 
 const {PI,atan2,hypot,sin,cos,round,max,min}=Math
@@ -54,7 +55,8 @@ const pins=[
  ['Церковь святителя Луки',1494,14,'sight','Церковь святителя Луки','Храм святого Луки Войно Ясенецкого проспект Ленина 38']
 
 ]
-export function prepareDistrict(buildings,places,flat=false){
+export function prepareDistrict(buildings,places,flat=false,roads=[]){
+ if(roads.length)neighborhoodStyles(buildings,roads,places,districtStyles,flat)
  // Проезд у дома 10 на Жуковского проходит через смежную секцию без адреса.
  if(flat){
   places.push([names[5515],84,-1849,'pin',2,'Московская улица 8А Московская 8А Победы 8А'])
@@ -466,13 +468,39 @@ export function belayaVezha(art,row,base){
  art.identify(null)
 }
 
+function neighborhoodFront(p,w,h,levels,number,seed,unknown){
+ const count=Math.max(1,Math.round(w/(unknown?5.2:3.1))),bay=w/count
+ const step=h/levels
+ const trim=seed%3===0?'#c9b797':white
+ const door=seed%2===0?0:count-1
+ p.box(0,.28,.07,w,.56,.16,'#8f8173')
+ p.box(0,h-.13,.13,w+.17,.22,.33,trim)
+ for(let i=0;i<count;i++){
+  const x=(i+.5-count/2)*bay
+  for(let floor=0;floor<levels;floor++){
+   if(!unknown&&i===door&&floor===0){
+    entrance(p,x,Math.min(bay,2.35),number)
+    continue
+   }
+   const y=floor*step+step*.5+.09
+   if(unknown){
+    p.box(x,y,.1,Math.min(2.4,bay*.62),Math.min(1.3,step*.42),.14,glass[(seed+i+floor)%glass.length])
+    p.box(x,y-.66,.16,Math.min(2.6,bay*.67),.12,.22,trim)
+    continue
+   }
+   const width=Math.min(1.7,bay*.61),height=Math.min(1.57,step*.54)
+   window(p,x,y,width,height,glass[(seed+i+floor)%glass.length],trim)
+  }
+ }
+}
+
 export function districtFront(art,row,id,base,top){
- const {edge,style,doors}=districtStyles.get(id)
+ const {edge,style,doors,unknown}=districtStyles.get(id)
  const [kind,,levels,,name,ring]=row
  const faces=new Set()
  let area=0
  for(let j=0;j<ring.length-2;j+=2)area+=ring[j]*ring[j+3]-ring[j+1]*ring[j+2]
- art.level(kind,style==='house'||style==='low'?380:890)
+ art.level(kind,style==='house'||style==='low'||style==='neighborhood'?380:890)
  art.identify(name)
  for(let j=0;j<ring.length-2;j+=2){
   const [x,z,u,v]=ring.slice(j,j+4),width=hypot(u-x,v-z)
@@ -484,6 +512,14 @@ export function districtFront(art,row,id,base,top){
    p.part('pyr',0,top-base+1.19,-depth*.5,width+.52,2.57,depth+.58,'#36588a')
   }
   const main=face===edge
+  if(style==='neighborhood'){
+   if(main){
+    const number=name.match(/(?:^| )([0-9]+[А-Яа-яЁё]?(?:\/[0-9]+)?)$/)?.[1]??''
+    neighborhoodFront(p,width,top-base,levels,number,id,unknown)
+    faces.add(face)
+   }
+   continue
+  }
   // На боковых стенах сохраняем штатную текстуру карты, кроме торцов с рельефами.
   const end=style==='mural'&&width<16||style==='medallion'&&face===0||style==='star'&&face===12
   if(!main&&!end&&!['favorit','raigond','villa','historic','tower','club','pechorin','terrace','pobedyTower','school'].includes(style))continue

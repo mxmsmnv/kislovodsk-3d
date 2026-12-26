@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {language,t} from './language.js?v=11'
-import {guideData} from './guide-data.js?v=1'
+import {language,t} from './language.js?v=12'
+import {guideData} from './guide-data.js?v=2'
 import {peaks} from './kmv.js?v=5'
 import {mountainRoutes} from './jily.js?v=35'
 import {copyView} from './share.js?v=120'
@@ -100,6 +100,14 @@ export function guideLayer({atlas,places,displayName,height,choose,focus,refresh
    source.target='_blank'
    source.textContent=local('Источник','Source','资料来源','Kaynak')+' · '+article.label
    body.append(source)
+   if(r.code==='nina'){
+    const recent=document.createElement('a')
+    recent.href='https://kislovodskiy.ru/news/obschestvo/2026-08-04/pervuyu-bozhestvennuyu-liturgiyu-proveli-v-stroyaschemsya-hrame-svyatoy-niny-kislovodska-367229'
+    recent.target='_blank'
+    recent.rel='noopener noreferrer'
+    recent.textContent=local('Фото · август 2026','Photo · August 2026','照片 · 2026年8月','Fotoğraf · Ağustos 2026')
+    body.append(recent)
+   }
   }
   const actions=document.createElement('div')
   actions.className='guideActions'

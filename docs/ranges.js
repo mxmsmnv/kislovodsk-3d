@@ -160,7 +160,7 @@ export function lakeBed(lake,dem,city){
 export function borgustan(art,height){
  const red='#b43328',white='#f6f2e7',steel='#656c72'
  art.level('public',3600)
- for(const [x,z,H,tube] of [[-2369,-6108,82,true],[-2244,-5995,72],[-2177,-6001,72],[-2112,-5966,43]]){
+ for(const [x,z,H,tube] of [[-2369,-6108,82,true],[-2248,-5995,72],[-2181,-6001,72],[-2112,-5966,43]]){
   const {box,rod,cyl,part,frame}=art.place(x,height(x,z),z,.25)
   const span=y=>tube ? .65 : .55+Math.max(0,1-y/(H*.75))*H*.047
   const bands=tube?10:H===72?16:10
@@ -193,6 +193,12 @@ export function borgustan(art,height){
   if(tube)for(let j=0;j<3;j++){
    const p=frame(0,0,0,j*Math.PI*2/3)
    for(const y of [32,65])p.rod(0,y,0,29,-4,0,.055,steel)
+  }
+  for(const side of [-1,1]){
+   const base=frame(0,0,0,side*Math.PI/2)
+   base.box(0,.12,0,span(0)*2+.85,.48,span(0)*2+.85,'#98968c')
+   for(const u of [-1,1])base.box(u*span(0),.47,span(0),.64,1.14,.64,'#a2a3a2')
+   for(let i=1;i<5;i++)base.rod(1.7,3.1*i,0,1.7,3.1*(i+1),0,.08,steel)
   }
   const hut=frame(8,0,-6)
   hut.box(0,.35,0,7,5.1,4.6,'#d7cdb5')

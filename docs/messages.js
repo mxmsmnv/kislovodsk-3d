@@ -806,10 +806,10 @@ export const messages=new Map([
   "Drag with one finger to pan. Twist two fingers to rotate the map. Spread them to zoom in or pinch to zoom out.",
   "单指拖动平移地图，双指旋转调整方向。双指张开放大，捏合缩小。",
   "Haritayı tek parmakla kaydırın. Döndürmek için iki parmağınızı çevirin. Yakınlaştırmak için parmaklarınızı açın, uzaklaştırmak için birleştirin."]],
- ["Один палец — сдвиг · Два пальца — поворот и масштаб",[
-  "One finger to pan · Two to rotate and zoom",
-  "单指平移 · 双指旋转和缩放",
-  "Tek parmakla kaydırın · İki parmakla döndürün ve yakınlaştırın"]],
+ ["Один палец — сдвиг · Два пальца — поворот, наклон и масштаб",[
+  "One finger to pan · Two to rotate, tilt and zoom",
+  "单指平移 · 双指旋转、倾斜和缩放",
+  "Tek parmakla kaydırın · İki parmakla döndürün, eğin ve yakınlaştırın"]],
  ["Левой кнопкой поворачивайте и наклоняйте карту. Правой перемещайте её.",[
   "Drag with the left button to rotate and tilt. Use the right button to pan.",
   "按住左键拖动可旋转和倾斜地图，按住右键拖动可平移地图。",

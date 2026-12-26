@@ -1,6 +1,9 @@
 import * as T from './three.module.min.js'
 import {elbrusBounds as bounds,summit} from './elbrus-places.js?v=4'
-import {lodges,lifts,valleyPaths,forest} from './elbrus-sites.js?v=2'
+import {lodges,valleyPaths,forest} from './elbrus-sites.js?v=2'
+import {roundRibbon} from './road-bends.js?v=1'
+import {cableways} from './elbrus-lifts.js?v=1'
+import {elbrusLife} from './elbrus-life.js?v=1'
 
 const {west,east,north,south}=bounds
 const step=20,cols=(east-west)/step+1,rows=(south-north)/step+1
@@ -77,6 +80,8 @@ function rocks(art,ground){
  art.identify(null)
 }
 
+// Round sharp corners inside the available approach and exit lengths.
+// Keep the road ends fixed so adjoining sections meet at their junctions.
 // Follow the survey with a continuous ribbon. The Baksan data extends
 // well beyond the height grid, so clip at the last in-bounds point.
 export function valleyRibbon(points,ground,width,water){
@@ -134,6 +139,8 @@ function valley(group,art,ground){
   const base=ground(x,z)
   if(base==null)continue
   const q=art.place(x,base,z,a)
+  const district=Math.hypot(x+19250,z-70415)<780||Math.hypot(x+16582,z-71552)<550
+  art.identify(district?(x< -18000?'Поляна Азау':'Терскол'):null)
   // Anchor buildings to both the uphill and downhill corners.
   let foot=base-2
   for(const u of [-w/2,w/2])for(const v of [-d/2,d/2]){
@@ -143,14 +150,32 @@ function valley(group,art,ground){
   q.box(0,(h+foot-base)/2,0,w,h+base-foot,d,colors[i%4])
   q.part('mansard',0,h+.82,0,w+.65,1.8,d+.62,roofs[(i*3)%4])
   for(const side of [-1,1])for(let j=0;j<h/3.1;j++){
-   q.box(0,1.82+3.1*j,d*.5*side,w*.82,1.27,.18,'#394e56')
+   if(!district){
+    q.box(0,1.82+3.1*j,d*.5*side,w*.82,1.27,.18,'#394e56')
+    continue
+   }
+   const count=Math.max(1,Math.floor(w/3.4))
+   const spacing=w/count
+   for(let n=0;n<count;n++){
+    const u=(n+.5-count/2)*spacing
+    const y=1.82+3.1*j
+    const depth=d*.5*side
+    q.box(u,y,depth,spacing*.7,1.63,.15,'#e9e0d0')
+    q.box(u,y,depth+side*.11,spacing*.61,1.36,.12,'#394e56',0,0,(j+n+i)%4===0?2:1)
+    q.box(u,y,depth+side*.19,.07,1.4,.08,'#dfd4c8')
+    if(j&&n%2===1&&w>11){
+     q.box(u,y-.94,depth+side*.61,spacing*.86,.14,1.17,'#55443a')
+     q.box(u,y-.5,depth+side*1.18,spacing*.86,.77,.09,'#775941')
+    }
+   }
   }
  }
+ art.identify(null)
  const channel=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:24})
  const road=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  for(const [kind,points] of valleyPaths){
   const water=kind==='river',w=water?8:kind==='primary'?7.2:4
-  const geometry=valleyRibbon(points,ground,w,water)
+  const geometry=valleyRibbon(water?points:roundRibbon(points,w),ground,w,water)
   if(!geometry)continue
   const mesh=new T.Mesh(geometry,water?channel:road)
   mesh.name=water?'Река · Баксанское ущелье':'Дорога · Баксанское ущелье'
@@ -165,46 +190,11 @@ function valley(group,art,ground){
   const q=art.place(x,y,z)
   q.cyl(0,h*.22,0,.42,h*.5,'#64513f')
   q.part('spire',0,h*.64,0,h*.61,h*.91,h*.61,i%4?'#335437':'#3a563e')
- }
-}
-
-function cableways(art,ground){
- art.level('public',2800)
- const gray='#636d72'
- for(const [name,kind,points] of lifts){
-  art.identify(name||'Канатная дорога')
-  const chair=kind==='chair_lift'
-  for(let i=0;i<points.length;i++){
-   const [x,z]=points[i],a=ground(x,z)
-   const q=art.place(x,a,z)
-   const h=i===0||i===points.length-1?8:13
-   if(h===8){
-    q.box(0,3.2,0,chair?11:24,7.1,chair?10:17,'#b5b6b1')
-    q.box(0,7,0,chair?12:26,.84,chair?11:19,'#48555f')
-    const width=chair?11:24,depth=chair?10:17
-    for(const side of [-1,1]){
-     q.box(0,4.1,side*depth/2,width-.8,3.5,.24,'#334b57')
-     for(let n=1;n<5;n++)q.box(width*(n/5-.5),4.1,side*(depth/2+.15),.23,3.7,.18,'#d6d6d1')
-     q.box(side*width/2,3.6,0,.28,4.65,depth-1,'#50646c')
-    }
-   }else{
-    q.cyl(0,6.4,0,.76,13,gray)
-    q.box(0,12.8,0,5.5,.68,.69,gray)
-   }
-   if(i===0)continue
-   const [u,v]=points[i-1],b=ground(u,v),last=i===1?8:13
-   const distance=Math.hypot(x-u,z-v)
-   const r=art.place((x+u)/2,(a+b+h+last)/2,(z+v)/2,Math.atan2(z-v,x-u))
-   for(const side of [-1,1]){
-    r.rod(-distance/2,(b+last-a-h)/2,side*2,distance/2,(a+h-b-last)/2,side*2,.09,gray)
-    if(chair||kind==='cable_car')continue
-    r.box(0,-1.18,side*2,1.6,1.9,1.7,'#bcc3c5')
-    r.box(0,-1,side*2,1.68,1.02,1.78,'#354852')
-    r.box(0,-2,side*2,1.69,.5,1.79,'#ce3f35')
-   }
+  if(i%6===0){
+   q.part('spire',0,h*.44,0,h*.71,h*.39,h*.71,'#2a4736')
+   q.part('hedge',1.4,.45,-1.5,1.7,1.15,1.8,'#608043')
   }
  }
- art.identify(null)
 }
 
 export function buildElbrus(scene,art,terrain,refresh){
@@ -234,7 +224,7 @@ export function buildElbrus(scene,art,terrain,refresh){
  for(let j=(54000-north)/step;j<rows-1;j+=100)for(let i=0;i<cols-1;i+=100){
   const x=west+(i+50)*step,z=north+(j+50)*step
   const summitArea=Math.hypot(x-summit[0],z-summit[1])<5800
-  const stride=summitArea||Math.hypot(x+18700,z-69000)<6500?1:4
+  const stride=summitArea||Math.hypot(x+18700,z-69000)<6500||Math.hypot(x+15000,z-72300)<5100?1:4
   const mesh=new T.Mesh(patch(terrain,i,j,Math.min(cols-1,i+100),Math.min(rows-1,j+100),stride),material)
   mesh.name='Эльбрус'
   group.add(mesh)
@@ -242,6 +232,15 @@ export function buildElbrus(scene,art,terrain,refresh){
  scene.add(group)
  rocks(art,terrain.surface)
  valley(group,art,terrain.surface)
- cableways(art,terrain.surface)
+ const lifts=cableways(group,art,terrain.surface)
+ const life=elbrusLife(group,art,terrain.surface,refresh)
+ group.userData.active=false
+ group.userData.update=(time,cam,on,people,season,night)=>{
+  const {x,z}=cam.position
+  group.userData.active=x> -25500&&x< -10500&&z>61000&&z<77000&&cam.position.y<9500
+  if(!group.userData.active)return
+  lifts(time)
+  life(time,cam.position,on,people,season,night)
+ }
  return group
 }

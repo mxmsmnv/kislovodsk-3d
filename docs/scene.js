@@ -3,20 +3,23 @@ import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
 import {diagnostic} from './diagnostic.js?v=4'
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=11'
-import {translatePlace} from './place-languages.js?v=23'
-import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
+import {t,language,distance} from './language.js?v=12'
+import {translatePlace} from './place-languages.js?v=24'
+import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
-import {mapGestures} from './map-gestures.js?v=1'
+import {mapGestures} from './map-gestures.js?v=2'
 import {PackedValues} from './packed-values.js?v=1'
 import {solShalyapin} from './sol-shalyapin.js?v=1'
 import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=6'
+import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=7'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=11'
-import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=4'
+import {lakeside,newLakeOutline} from './lakeside.js?v=3'
+import {slopeLife} from './slope-life.js?v=1'
+let troutLife,slopes
+import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=5'
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
 import {pedestrianSpeech} from './pedestrianSpeech.js?v=3'
 import {fountainSound} from './fountainSound.js?v=7'
@@ -24,8 +27,8 @@ import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheel
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
-import {guideLayer} from './guide-layer.js?v=1'
-import {jeepTours} from './jeep-tours.js?v=2'
+import {guideLayer} from './guide-layer.js?v=2'
+import {jeepTours} from './jeep-tours.js?v=3'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=1'
 import {pyatRoad,paintPyatBump} from './pyatRoad.js?v=2'
@@ -627,7 +630,7 @@ let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
 let sky,weather,pins,season='summer',winter=false
-import {register} from './catalog.js?v=485'
+import {register} from './catalog.js?v=486'
 import {miraBuildings,miraQuarter,paintMiraQuarter} from './mira-quarter.js?v=3'
 import {krepostMuseum,museumGatePassage} from './krepost-museum.js?v=2'
 import {krepostSanatorium,krepostBuildings} from './krepost-sanatorium.js?v=3'
@@ -651,9 +654,9 @@ import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=4'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=4'
 import {dress} from './architecture.js?v=36'
-import {ranges,lakeBed,borgustan} from './ranges.js?v=486'
-import {waterfront} from './waterfront.js?v=37'
-import {landmarks,sportsGrade,sites} from './landmarks.js?v=374'
+import {ranges,lakeBed,borgustan} from './ranges.js?v=487'
+import {waterfront} from './waterfront.js?v=38'
+import {landmarks,sportsGrade,sites} from './landmarks.js?v=375'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=369'
@@ -674,8 +677,8 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
-import {peakLimit} from './peak-orbit.js?v=1'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=5'
+import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
 import {regionalRoads} from './kmv-roads.js?v=2'
@@ -683,13 +686,13 @@ import {beginApproach,canLand,depart,stepApproach,snapshotApproach,resumeApproac
 import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
-import {registerResortFeatures} from './resort-features.js?v=5'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=16'
+import {registerResortFeatures} from './resort-features.js?v=6'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=17'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
 import {resortTrees} from './resort-data.js?v=4'
-import {maraTerrain,buildMara} from './mara-terrain.js?v=9'
+import {maraTerrain,buildMara} from './mara-terrain.js?v=10'
 import {maraRoads,maraWater} from './mara.js?v=7'
 import {maraTrees} from './mara-data.js?v=3'
 import {bermamytLine} from './bermamyt-road.js?v=1'
@@ -722,7 +725,7 @@ import {loadModels} from './model-library.js?v=14'
 import {citySound} from './sound.js?v=360'
 import {carRadio} from './car-radio.js?v=6'
 import {driveNavigator} from './drive-navigator.js?v=10'
-import {miniMap} from './minimap.js?v=85'
+import {miniMap} from './minimap.js?v=86'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza} from './plaza.js?v=114'
@@ -1016,6 +1019,7 @@ function graphicsSettings(){
  }
 }
 let streetsByPath,detailMaps
+import {roundRoad,gravelSurface} from './road-bends.js?v=1'
 function streetNetwork(){
  const motor=new Set(city.lines.map(([,p])=>p.join()))
  const nodes=new Map()
@@ -1036,12 +1040,13 @@ function streetNetwork(){
   }
   return r
  })
+ for(const r of network)r.curve=roundRoad(r.a,r.w,nodes)
  return {network,junctions:[...nodes.values()].filter(n=>n.degree>2)}
 }
 // Offset on the bisector so both sides of each bend meet, including tight curves.
 function stripe(r,offset){
  if(r.lines.has(offset))return r.lines.get(offset)
- const p=new Path2D(),a=r.a
+ const p=new Path2D(),a=r.curve??r.a
  let nx=0,nz=0
  for(let i=0;i<a.length;i+=2){
   let dx=a[i+2]-a[i],dz=a[i+3]-a[i+1],len=hypot(dx,dz)
@@ -1058,6 +1063,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
  function stroke(p,w,color,dash=[]){
   c.strokeStyle=color;c.lineWidth=max(w,.84/c.getTransform().a);c.setLineDash(dash);c.stroke(p)
  }
+ const gravel=real&&fine?gravelSurface(c):null
  const asphalt=real?'#606267':'#878b90'
  roads.sort((a,b)=>a.w-b.w)
  c.save()
@@ -1074,7 +1080,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
    // irregular shoulders, rather than the standard arterial kerbs.
    if(r.a===d.r[1008][2]){
     if(extra===1.94)stroke(r.p,r.w+.64,real?'#88806e':'#a49b89')
-    if(extra===0)stroke(r.p,r.w,real?'#a39782':'#b9ad99')
+    if(extra===0)stroke(r.p,r.w,gravel??(real?'#a39782':'#b9ad99'))
     continue
    }
    if(r.a===d.r[882][2]){
@@ -1095,7 +1101,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
    }
    if(r.a===d.r[354][2]||r.a===d.r[2373][2]){
     if(extra===1.94)stroke(r.p,r.w+.88,real?'#a29a86':'#b6a991')
-    if(extra===0)stroke(r.p,r.w,real?'#827a6e':'#9c9284')
+    if(extra===0)stroke(r.p,r.w,gravel??(real?'#827a6e':'#9c9284'))
     continue
    }
    if(r.a===d.r[165][2]&&extra===0){
@@ -1105,7 +1111,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
    if(r.a===d.r[101][2]){
     if(extra===1.94)stroke(r.p,r.w+1.2,real?'#8f8678':'#b8ad99')
     if(extra===1.04)stroke(r.p,r.w+.52,real?'#a29c90':'#c0b7a8')
-    if(extra===0)stroke(r.p,r.w,real?'#827a70':'#aaa297')
+    if(extra===0)stroke(r.p,r.w,gravel??(real?'#827a70':'#aaa297'))
     continue
    }
    if(r.a===d.r[299][2]){
@@ -1119,7 +1125,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
     continue
    }
    if(r.w<4.5&&!r.paved){
-    if(extra===0)stroke(r.p,r.w+.28,real?'#888684':'#bcb8ae')
+    if(extra===0)stroke(r.p,r.w+.28,gravel??(real?'#988c76':'#bcb8ae'))
     continue
    }
    const marta=r.a===d.r[47][2]||r.a===d.r[1989][2]||r.a===d.r[183][2]
@@ -1638,6 +1644,8 @@ function roads(){
  }
  for(let [a,...holes] of city.woods){let p=add(a,'#82b277');for(let h of holes)p.addPath(path(h))}
  for(let a of d.g)add(a,'#94bf7f')
+ add(newLakeOutline,'#a99c78',1.9,true)
+
  for(const [i,a] of d.lake.entries())if(i!==51)add(a,'#53afc9')
  add(mirrorPondOutline.flat(),'#596b61')
  for(let [n,a,scale=1] of d.w){
@@ -1682,7 +1690,7 @@ function roads(){
  addFitness(add,d.r)
  addParkLane(add,d.r)
  for(let r of network){
-  r.p=path(r.a)
+  r.p=path(r.curve)
   if(r.a===d.r[1093][2])r.pruDefault={...r,a:pruDefault,p:path(pruDefault),lines:new Map()}
   let xs=r.a.filter((_,i)=>!(i%2)),zs=r.a.filter((_,i)=>i%2)
   r.left=min(...xs);r.right=max(...xs);r.top=min(...zs);r.bottom=max(...zs)
@@ -2130,7 +2138,7 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=3'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=4'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
 import {roofPalette,roofscape} from './roofscape.js?v=2'
 function buildings(){
@@ -2870,7 +2878,8 @@ function focusHeight(){
 const maxZoom=42000000
 function mountainLimit(){
  if(flying||modes?.ground||flight&&!flight.local)return 0
- return peakLimit(atlas.index.get(chosen),X,Z)
+ const limit=peakLimit(atlas.index.get(chosen),X,Z)
+ return limit||(inElbrus(X,Z)&&dist<5600?5600:0)
 }
 const zoomLimit=()=>mountainLimit()||maxZoom
 // Above the survey keep the horizontal offset local and lift the eye vertically.
@@ -2984,7 +2993,8 @@ function camera(){
   h+=settling.offset*(1-t*t*(3-2*t))
   if(t===1)settling=null
  }
- cam.position.set(cx,max(h+rise,floorY),cz)
+ const orbitY=max(h+rise,floorY)
+ cam.position.set(cx,mountain&&inElbrus(X,Z)?mountainEye(height,X,Z,cx,cz,h,orbitY):orbitY,cz)
  // Centre the globe gently as the horizon leaves the flight view.
  const orbit=T.MathUtils.smoothstep(cam.position.y,22000,1700000)
  if(pose)cam.rotation.set(-pose.angle,yaw,0,'YXZ')
@@ -3182,6 +3192,8 @@ async function setup(){
  buildings()
  renderYarEstate(art,height,city.b,atlas)
  renderChurches(art,height,atlas)
+ troutLife=lakeside(art,(x,z)=>terrainSurface(roadVertex,x,z,20),d.lake,scene)
+ slopes=slopeLife(scene,height,touchDevice)
  raduga(art,height,atlas.keys.get('r38').n)
  busDistrict(scene,art,height)
  drawTerminal(scene,art,height,city)
@@ -3474,6 +3486,7 @@ function frame(t){
   horseLanding=null
  }
  const delta=walkFrame==null?0:Math.min(.085,Math.max(0,(t-walkFrame)/1000))
+ elbrusScene?.userData.update(t*.001,cam,on,walkers.enabled,season,night)
  if(resortScene){
   lifts.update(delta,X,Z,flying||flight||demo||(!groundMode&&dist>1400)?null:groundMode||'map')
   updateResortLinks()
@@ -3552,7 +3565,7 @@ function frame(t){
   const pos=eagleActive?cruise:tripView.position??cam.position
   sound.update(t,groundMode||(flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
  }
- if(!changing&&!dirty&&!tripView.animating&&(!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:21)))return
+ if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:21)))return
  updateClocks()
  if(on.cars){
   trafficControl.advance(fleet,t*.001,walkingPosition())
@@ -3588,6 +3601,8 @@ function frame(t){
  passerbySpeech?.update(t*.001,sound.audible&&!rider?player:null,walkers.speaker(t*.001))
  fountainAmbience?.update(cam.position,yaw,winter)
  updateBoulevardPair(t*.001,cam,walkers.enabled,sound.audible)
+ troutLife(t*.001,cam,season)
+ slopes(cam,season,on.trees)
  details.update(t*.001,cam,season,exposure.day,on.trees,walkers.enabled)
  if(carTrip||groundMode==='moto')roadLights.update(night,carControls.braking||keyboard.braking)
  if(on.cars)drive(t*.001)
@@ -3595,7 +3610,7 @@ function frame(t){
  updateCable(t*.001,on.public&&dist<6100)
  if(alpine?.karakaya&&hypot(cam.position.x-fallPoint[0],cam.position.z-fallPoint[1])<1500)alpine.karakaya.update(t*.001)
  honeyWaters.update(t*.001,night,cam.position)
- updateEarth.tick(t,exposure.solar,night);waters.update(t*.001,night,exposure.snow);glassJet.update(t*.001,night,exposure.snow);parkJets(t,winter);resortJets(t,winter||!on.houses||!on.spa);renderStreet();last=t;countFrame(t)
+ updateEarth.tick(t,exposure.solar,night);waters.update(t*.001,night,exposure.snow,season,time,cam.position,walkers.enabled);glassJet.update(t*.001,night,exposure.snow);parkJets(t,winter);resortJets(t,winter||!on.houses||!on.spa);renderStreet();last=t;countFrame(t)
  // A drag, scroll or shared link can skip the introductory flight.
  if(!controlsReady&&modes&&!flight?.intro){
   controlsReady=true
@@ -3605,7 +3620,7 @@ function frame(t){
  }
 }
 
-const norm=s=>s.toLowerCase().replaceAll('i̇','i').replaceAll('ё','е').replace(/["«»,.]/g,'').replace(/\s+/g,' ').trim()
+const norm=s=>s.toLowerCase().replaceAll('i̇','i').replaceAll('ё','е').replace(/["«»,.]/g,'').replace(/\s+/g,' ').trim().replace(/(?:а?панасенко|аланасенко)/g,'апанасенко')
 function hide(v){
  aside.classList.toggle('hide',v)
  $('#sights').setAttribute('aria-expanded',String(!v))
@@ -4098,6 +4113,15 @@ function menu(){
   results.hidden=!raw;results.replaceChildren()
   fav.hidden=!!raw
   if(!raw)return
+  const gps=gpsSearch(input.value,d.r)
+  if(gps){
+   const el=document.createElement('button')
+   el.className='row'
+   el.textContent=displayName(gps.translated)
+   el.onclick=()=>showStreet(gps)
+   results.append(el)
+   return
+  }
   const numbered=!spas&&/^\d+$/.test(q)?picks[Number(q)-1]:undefined
   if(numbered!==undefined)button(numbered,results,Number(q))
   const words=q.split(' ').map(word=>({ул:'улица',пр:'проспект',пер:'переулок',бул:'бульвар'})[word]||word)
@@ -5505,7 +5529,7 @@ function interact(){
  $('#leftTurn').onclick=()=>turn(PI/6)
  $('#rightTurn').onclick=()=>turn(-PI/6)
  $('#tilt').onclick=()=>adjust(yaw,pitch<.42?.72:pitch<.9?1.12:.32)
- if(touchDevice)$('#tip').textContent=t('Один палец — сдвиг · Два пальца — поворот и масштаб')
+ if(touchDevice)$('#tip').textContent=t('Один палец — сдвиг · Два пальца — поворот, наклон и масштаб')
  let walkPress
  const gestures=mapGestures({
   history:gestureHistory(),zoom,rotatesMap,
@@ -5513,8 +5537,9 @@ function interact(){
    // Small shifts of the midpoint of a pinch must not move a summit.
    if(points.size!==2||!mountainLimit())pan(dx,dy)
   },
-  read:()=>[X,Z,dist,yaw],
-  write:view=>{[X,Z,dist,yaw]=view},
+  mountain:()=>!!mountainLimit(),
+  read:()=>[X,Z,dist,yaw,pitch],
+  write:view=>{[X,Z,dist,yaw,pitch]=view},
   orbit:(a,b)=>orbit(a*pilot.x,b*pilot.y),
   rotationGlide(){
    // Translation sampled during the drag belongs to WASD, not the mouse.
@@ -5843,6 +5868,8 @@ async function start(){
  city.b[3544].splice(0,4,'public',7.3,2,'model')
  city.b[3169].splice(0,4,'public',7.3,2,'model')
  city.b[2680].splice(0,4,'apart',12.9,4,'model')
+ // Join the stair landing to the existing footpath from the west.
+ d.p[1442][2].push(-1046,268,-1041,278,-1034,281,-1029.35,276.54)
  prepareHospitalPaths(d)
  alignKislovodskayaBridgePaths(d)
  alignParkCrossings(d)
@@ -5852,7 +5879,7 @@ async function start(){
  setBackSchoolHouse(city.b)
  prepareLowerPark(city,d)
  plantPark(city,d,raw)
- prepareDistrict(city.b,places)
+ prepareDistrict(city.b,raw,false,d.r)
  places=raw.map(([n,x,z,k],i)=>[n,x,z,i===6?'spa':i<22?'sight':k==='pin'?'pin':'sight'])
  for(let p of city.poi)if(!places.slice(0,22).some(q=>hypot(q[1]-p[1],q[2]-p[2])<45&&q[3]===p[3]))places.push([...p])
  let roads=new Set([...d.r,...d.p].map(r=>r[1]))
@@ -5894,7 +5921,7 @@ async function start(){
  registerResortFeatures(places,atlas,!!resorts,!!elbrus)
  registerGorges(places,atlas)
  const addresses=await houseAddresses
- const index=houseIndex(city.b,places,addresses)
+ const index=houseIndex(city.b,places,addresses,false,d.r,(await coverage).outlines)
  houseNames=index.names
  for(const [i,name] of addresses.extra.entries())houseNames[city.b.length+i]=name
  for(const [name,x,z] of index.search)places.push([name,round(x),round(z),'pin'])

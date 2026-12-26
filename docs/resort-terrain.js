@@ -1,13 +1,15 @@
+import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
-import {relief} from './ranges.js?v=486'
+import {relief} from './ranges.js?v=487'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
-import {river,bridge} from './mara-terrain.js?v=9'
+import {river,bridge} from './mara-terrain.js?v=10'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=5'
 import {arkhyzLines} from './arkhyz-lifts.js?v=1'
-import {resortPlaces} from './dombay-places.js?v=4'
+import {resortPlaces} from './dombay-places.js?v=5'
 import {buildDombay} from './dombay-scene.js?v=5'
-import {resortLife} from './resort-life.js?v=6'
+import {sofiaFalls} from './sofia.js?v=1'
+import {resortLife} from './resort-life.js?v=7'
 import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math
@@ -130,7 +132,7 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  for(const [name,y,outline] of resortLakes)resortLake(road,name,y,outline)
  for(const [name,width,line] of resortStreets){
   const w=width/2
-  const mesh=roadMesh(line,[[-w-.55,-.33],[-w,.12],[w,.12],[w+.55,-.33]],['#999482','#59595a','#59595a','#999482'],undefined,false,true)
+  const mesh=roadMesh(roundRibbon(line,width),[[-w-.55,-.33],[-w,.12],[w,.12],[w+.55,-.33]],['#999482','#59595a','#59595a','#999482'],undefined,false,true)
   mesh.name=name
   road.add(mesh)
  }
@@ -151,5 +153,10 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  }
  village(art,height,resortPlaces(art,height,lifts.ends))
  park(art,height)
- return {land,road,update:resortLife(art,road,height,lifts.ends),lifts,lakes:resortLakes.map(([, ,ring])=>ring.flat())}
+ const life=resortLife(art,road,height,lifts.ends)
+ const falls=sofiaFalls(road,height)
+ return {land,road,update(time,cam,enabled,day,season){
+  life(time,cam,enabled,day,season)
+  falls(time,cam,season,day)
+ },lifts,lakes:resortLakes.map(([, ,ring])=>ring.flat())}
 }

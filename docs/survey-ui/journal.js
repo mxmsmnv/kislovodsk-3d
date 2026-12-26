@@ -1,6 +1,6 @@
 import {estimate,weeklyGoal} from './estimate.js?v=2'
 import {samples,totals,newestFirst,progressRecords,panorama,googlePanorama,view,format,reviewedObjects,objectView} from '../survey.js?v=7'
-import {surveyCategories,linkSurveyObjects,matchesSurveyCategory,prioritySurveyQueue,essentialSurveyObjects,surveyObjectSources} from '../survey-priority.js?v=3'
+import {surveyCategories,linkSurveyObjects,matchesSurveyCategory,prioritySurveyQueue,essentialSurveyObjects,surveyObjectSources} from '../survey-priority.js?v=4'
 
 import {loadAirViews,airStatus} from '../survey-air.js?v=2'
 

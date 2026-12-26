@@ -1,8 +1,9 @@
-import {houseLocality,localityAt,withLocality,center} from './locality.js?v=4'
+import {houseLocality,localityAt,withLocality,center,houseLabel} from './locality.js?v=5'
+import {addressName} from './neighborhoods.js?v=1'
 import {houseNames} from './locality-houses.js?v=1'
 import {atlasBuildings} from './atlasBuildings.js?v=4'
-import {churches} from './churches.js?v=4'
-import {districtNames} from './district-fronts.js?v=6'
+import {churches} from './churches.js?v=5'
+import {districtNames} from './district-fronts.js?v=7'
 
 // The two maps share only the base building IDs. Additional models are
 // appended in a different order, so their labels travel with their contours.
@@ -18,8 +19,8 @@ export async function loadHouseAddresses(){
  }
 }
 
-export function houseIndex(buildings,places,addresses,flat=false){
- const names=addresses.base.slice()
+export function houseIndex(buildings,places,addresses,flat=false,roads=[],coverage=[]){
+ const names=addresses.base.map(addressName)
  if(flat){
   for(const [id,name] of Object.entries(districtNames))names[id]=name
   for(let i=16360;i<=16386;i++)if(names[i])names[i]=names[i].replace('_','/')
@@ -34,9 +35,22 @@ export function houseIndex(buildings,places,addresses,flat=false){
  const search=[]
  for(let id=0;id<addresses.base.length;id++){
   const name=names[id]
-  if(!name||!/[0-9]/.test(name)||name.startsWith('№ ')||(!flat&&buildings[id][4]))continue
   const outline=buildings[id].at(-1)
-  const label=withLocality(name,houseLocality(id,outline))
+  const locality=houseLocality(id,outline)
+  const numbered=name&&/[0-9]/.test(name)&&!name.startsWith('№ ')
+  const survey=roads.length&&(locality==='Мирный'||locality==='Нежинский'||name?.startsWith('улица Апанасенко'))
+  if(!numbered&&!survey||!flat&&buildings[id][4]&&!survey)continue
+  if(!numbered&&name&&!name.startsWith('№ '))continue
+  const label=numbered?withLocality(name,locality):houseLabel(id,name,outline,roads)
+  if(seen.has(label))continue
+  seen.add(label)
+  search.push([label,...center(outline)])
+ }
+ if(roads.length)for(const [i,[,outline]] of coverage.entries()){
+  const locality=localityAt(...center(outline))
+  if(locality!=='Мирный'&&locality!=='Нежинский')continue
+  const name=addresses.extra[i]
+  const label=houseLabel(buildings.length+i,name,outline,roads)
   if(seen.has(label))continue
   seen.add(label)
   search.push([label,...center(outline)])

@@ -1,5 +1,5 @@
 import {upperSport,upperCableStation,stationGrade} from './upper-sport.js?v=1'
-import {churches} from './churches.js?v=3'
+import {churches} from './churches.js?v=5'
 import {landau} from './landau.js?v=1'
 import {cathedralSDF} from './plaza.js?v=41'
 const {abs,min,max,floor,cos,sin,PI,hypot,atan2}=Math

@@ -17,17 +17,17 @@ import {castleWater} from './castleGorge.js?v=2'
 import {birchChannel} from './birchWalk.js?v=2'
 import {yanChannel} from './yanovsky.js?v=2'
 import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.js?v=2'
-import {registerResortFeatures} from './resort-features.js?v=5'
+import {registerResortFeatures} from './resort-features.js?v=6'
 import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
 import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=35'
-import {translatePlace} from './place-languages.js?v=23'
-import {houseLabel,localityAt,streetGroups,withLocality} from './locality.js?v=4'
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=3'
-import {t,language,distance} from './language.js?v=2'
+import {translatePlace} from './place-languages.js?v=24'
+import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=5'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=4'
+import {t,language,distance} from './language.js?v=12'
 import {northPins} from './industrial.js?v=5'
-import {prepareDistrict,districtPins} from './district-fronts.js?v=6'
+import {prepareDistrict,districtPins} from './district-fronts.js?v=7'
 import {prepareAddresses} from './address-buildings.js?v=11'
-import {registerChurches} from './churches.js?v=4'
+import {registerChurches} from './churches.js?v=5'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
 import {addFlatBlocks} from './city-corrections.js?v=207'
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
@@ -118,7 +118,7 @@ function select(i,point){
  if(mobile.matches){fold(true);$('input').blur()}
  list();request()
 }
-const norm=v=>v.toLowerCase().replaceAll('i̇','i').replaceAll('ё','е').replaceAll('·',' ').replace(/["«»,.]/g,'').replace(/\s+/g,' ').trim()
+const norm=v=>v.toLowerCase().replaceAll('i̇','i').replaceAll('ё','е').replaceAll('·',' ').replace(/["«»,.]/g,'').replace(/\s+/g,' ').trim().replace(/(?:а?панасенко|аланасенко)/g,'апанасенко')
 function list(){
  const q=norm($('input').value),box=$('#results')
  box.replaceChildren()
@@ -126,6 +126,14 @@ function list(){
  title.textContent=t(q?'Результаты':'Интересные места')
  box.append(title)
  if(!places.length)return
+ const gps=gpsSearch($('input').value,streetsRaw)
+ if(gps){
+  const btn=document.createElement('button')
+  btn.className='row';btn.textContent=displayName(gps.translated)
+  btn.onclick=()=>select(-1,gps.point)
+  box.append(btn)
+  return
+ }
  let count=0
  if(q)for(const {name,label,point} of streets.values()){
   if(label===name)continue
@@ -413,7 +421,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  addFlatBlocks(raw,p)
  registerChurches(raw.b,p)
  prepareAddresses(raw.b,p,true)
- prepareDistrict(raw.b,p,true)
+ prepareDistrict(raw.b,p,true,raw.r)
  districtPins(p)
  raw.p.push(minutkaApproach)
  p.push([minutkaName,...minutkaCenter,'pin',null,minutkaAlias])
@@ -454,7 +462,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  for(const [id,,,,,,outline] of observatoryBuildings)raw.b.push([id===411560856?15:5,outline])
  raw.p.push([3.8,'',viewpointTrack.flat()])
  raw.p.push(...plateauPaths.map(path=>[1.8,'',path.flat()]))
- const index=houseIndex(raw.b,p,addresses,true)
+ const index=houseIndex(raw.b,p,addresses,true,raw.r,coverage.outlines)
  houseNames=index.names
  houseSearch=index.search
  for(const [i,name] of addresses.extra.entries())houseNames[raw.b.length+i]=name

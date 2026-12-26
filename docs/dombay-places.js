@@ -184,7 +184,7 @@ export function resortPlaces(art,height,stations){
   // The OSM footprint of a terminal is already represented by its platform.
   if(stations.some(a=>hypot(x-a.x,z-a.z)<Math.max(w,d)*.5+8))continue
   const centre=hypot(x+87867,z-67643)<570||hypot(x+78455,z-51432)<600||hypot(x+78845,z-50654)<350
-  const arkhyz=hypot(x+123580,z-39536)<420||hypot(x+124484,z-38737)<390
+  const arkhyz=hypot(x+115649,z-37454)<550||hypot(x+123580,z-39536)<420||hypot(x+124484,z-38737)<390
   if((centre||arkhyz)&&w>5&&d>5&&w<72){
    lodge(art,height,house)
   }else other.push(house)

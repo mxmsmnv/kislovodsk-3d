@@ -1,3 +1,4 @@
+import {sofiaPoint} from './sofia.js?v=1'
 import {arkhyzStops} from './arkhyz-lifts.js?v=1'
 import {resortWater,resortLifts} from './resort-data.js?v=4'
 import {lifts} from './elbrus-sites.js?v=2'
@@ -32,6 +33,9 @@ export function registerResortFeatures(places,atlas,resorts,elbrus){
  }
  if(resorts){
   arkhyzStops(places,atlas,add)
+  add('sofia-falls','Софийские водопады',sofiaPoint,265,'Архыз София Софийское ущелье водопад Sofia waterfalls')
+  const falls=atlas?.keys.get('sofia-falls')
+  if(falls)Object.assign(falls,{a:Math.PI,p:.42,top:72})
   describe('dombay-4275','estate')
   describe('dombay-4372','lake')
   describe('dombay-5264','valley')

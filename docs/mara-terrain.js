@@ -1,3 +1,4 @@
+import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
 import {maraLine,maraBridges,maraHouses,maraRivers,maraStreets} from './mara-data.js?v=3'
@@ -107,7 +108,7 @@ export function buildMara(scene,art,terrain,height,drawHouses){
  for(const [name,width,line] of maraRivers)river(road,name,width,line)
  for(const [name,width,line] of maraStreets){
   const w=width/2
-  const mesh=roadMesh(line,[[-w-.7,-.25],[-w,.12],[w,.12],[w+.7,-.25]],['#999281','#56595c','#56595c','#999281'],undefined,false,true)
+  const mesh=roadMesh(roundRibbon(line,width),[[-w-.7,-.25],[-w,.12],[w,.12],[w+.7,-.25]],['#999281','#56595c','#56595c','#999281'],undefined,false,true)
   mesh.name=name
   // Side streets meet the highway at a common grade. Keep their edges
   // below the centreline marking even at a shallow viewing angle.
