@@ -215,6 +215,8 @@ function sports(studio,lowerHeight){
    lodge.box(0,1.2,0,143,12,12,'#d7d9d4')
    for(let j=-15;j<=15;j++)for(let y of [1.9,5.2])lodge.box(j*3.79,y,6.1,3,2.1,.3,'#485d6d',0,0,1)
   }
+  // У стадиона на проспекте Победы вдоль дорожки нет крытой трибуны.
+  if(cx===354)continue
   const stand=o.frame(0,0,-d-1)
   for(let j=0;j<7;j++){
    stand.box(0,j*.22-1,-j*.91,75,2+j*.44,.99,'#b3b5ac')

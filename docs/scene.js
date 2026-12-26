@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=547'
+import {landscape} from './landscape.js?v=548'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,7 +557,7 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=547'
+import {trafficPlan,signalLights} from './junctions.js?v=548'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
 import {trafficRoutes,demand} from './traffic.js?v=29'
@@ -700,7 +700,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=4'
 import {dress} from './architecture.js?v=37'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=521'
 import {waterfront} from './waterfront.js?v=38'
-import {landmarks,sportsGrade,sites} from './landmarks.js?v=521'
+import {landmarks,sportsGrade,sites} from './landmarks.js?v=522'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=547'
+import {roadPainter} from './road-paint.js?v=548'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=547'
+import {roadStream} from './road-stream.js?v=548'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5450,6 +5450,17 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Зелёная полоса между стадионом и дельфинарием, деревья вдоль берега.
+ city.trees.push(
+  327,-4764,345,-4766,358,-4765,373,-4764,391,-4766,407,-4765,420,-4766,
+  448,-4755,458,-4748,472,-4743,486,-4741,504,-4737,521,-4738,538,-4735,
+  562,-4737,585,-4736,592,-4730,602,-4717,611,-4706,
+  689,-4616,676,-4605,660,-4586,640,-4568,625,-4547,604,-4527,570,-4487,
+  558,-4473,540,-4452,520,-4430,503,-4412,483,-4396,471,-4379,
+  1800,-4784,1817,-4788,1837,-4793,1853,-4792,1867,-4798,1891,-4802,
+  1915,-4804,1930,-4807,1952,-4812,1972,-4815,1995,-4819,2013,-4823,
+  2042,-4826,2052,-4831,2074,-4832,2102,-4840,2116,-4848,2139,-4850
+ )
  // Поросль по краям дороги у садов Белоглинки. Внутри поворотов оставлены просветы.
  city.trees.push(
   2578,-4859,2589,-4878,2599,-4888,2616,-4901,2624,-4915,2640,-4931,
