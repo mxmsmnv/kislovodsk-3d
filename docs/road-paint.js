@@ -789,8 +789,8 @@ function roads(){
  add([152,-88,179,-80,183,-86,160,-97],'#cdb49a')
  const schoolRoad=d.r[schoolRoadId]
  const pruDefault=pruSouthDefaultLine(d.r[1093][2])
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
  // Грунтовые проезды между теплицами у Тепличной улицы.
  for(const id of [642,647,659,662,2416]){
   add(network[id].curve,'#928776',5.5)
@@ -900,8 +900,16 @@ function roads(){
  const westernEntry=add(d.r[2988][2].slice(0,8),'#b8ab90',5.4)
  const brigadnayaEntry=add(d.r[894][2].slice(0,8),'#d5c9ae',5.9)
  add([-2880,-1927,-2858,-1924,-2836,-1917,-2800,-1914],'#b8aa8c',3.2)
- const fields=[network[3133],network[144],network[195],network[349],network[2906]]
+ const fields=[network[3133],network[144],network[195],network[349],network[2906],network[2905]]
  for(const field of fields)add(field.curve,'#88785c',2.74)
+ // На южной опушке колея проходит между лесом и светлым каменистым склоном.
+ const ridgeRoad=network[2905].a
+ add([-600,-6772,-519,-6780,-490,-6790,-426,-6735,-457,-6727,-535,-6734],'#a99a73')
+ add([-337,-6833,-342,-6632,-401,-6661,-410,-6736,-389,-6825],'#9b906b')
+ add(roundRoad(ridgeRoad.slice(48,70),3.8),'#c5b499',3.8)
+ add(roundRoad(ridgeRoad.slice(86,120),3.6),'#c0b194',3.6)
+ add(roundRoad(ridgeRoad.slice(120,132),4),'#cfbfa2',4)
+ add(roundRoad(network[349].a.slice(56,94),3.5),'#bfaf95',3.5)
  // Полевой проезд от Боргустанской вдоль опушки. На востоке видны
  // светлые участки отсыпки, на изгибе у леса — поперечная колея.
  add([-985,-7075,-923,-7073,-900,-7072],'#b6a587',3.2)

@@ -124,6 +124,14 @@ export function landscape(surfaces,hills,refresh,compact=false,airport){
       float band=sin(groundPos.y*3.8+.14*groundPos.z+.35*debris.r);
       vec3 limestone=lit*vec3(.38,.31,.21)*(.65+grit.r*1.25+band*.07);
       outgoingLight=mix(outgoingLight,limestone,exposed*.72);
+      // Светлые выходы породы на южном склоне под лесной дорогой.
+      // Отступ от края проезда растёт к востоку вместе с уклоном.
+      float ridgeZ=mix(-6450.,-6290.,smoothstep(-80.,550.,groundPos.x));
+      float ridgeSide=smoothstep(-330.,-250.,groundPos.x)*(1.-smoothstep(550.,700.,groundPos.x));
+      float ridgeBand=smoothstep(0.,42.,groundPos.z-ridgeZ)*(1.-smoothstep(90.,175.,groundPos.z-ridgeZ));
+      float outcrop=smoothstep(.02,.18,slope+.12*(debris.r-.3));
+      outgoingLight=mix(outgoingLight,lit*vec3(.61,.57,.47)*(.48+grit.r*1.6),
+                        ridgeSide*ridgeBand*outcrop*medium*green);
       float flow=sin(dot(uv,vec2(2.8,4.2))+11.*grit.r)*.07;
       outgoingLight*=1.+stream*medium*clamp(flow+grit.r-.16,-.25,.25);
      }

@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=542'
+import {landscape} from './landscape.js?v=544'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=542'
+import {trafficPlan,signalLights} from './junctions.js?v=543'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=24'
+import {trafficRoutes,demand} from './traffic.js?v=25'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=542'
+import {roadPainter} from './road-paint.js?v=543'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=542'
+import {roadStream} from './road-stream.js?v=543'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5414,6 +5414,21 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Деревья вдоль края вырубки и на внутренней стороне поворотов.
+ city.trees.push(
+  -763,-6737,-740,-6726,-714,-6713,-676,-6698,-646,-6691,-622,-6678,
+  -368,-6612,-360,-6608,-332,-6575,-315,-6560,-296,-6542,-276,-6537,
+  -225,-6513,-196,-6506,-169,-6509,-142,-6500,-116,-6493,-83,-6493,
+  -50,-6498,-24,-6493,-13,-6510,-14,-6532,-11,-6557,-11,-6582,
+  187,-6559,218,-6540,240,-6523,256,-6500,280,-6476,305,-6441,
+  332,-6435,363,-6432,383,-6423,402,-6417,429,-6403,450,-6391,
+  478,-6384,498,-6361,527,-6354,559,-6334,584,-6344,609,-6356,
+  -1262,-6600,-1239,-6589,-1217,-6581,-1192,-6570,-1168,-6566,
+  -1142,-6555,-1118,-6551,-1090,-6554,-1062,-6551,-1043,-6560,
+  -1198,-6593,-1166,-6585,-1153,-6577,-1129,-6570,-1105,-6574,
+  -1083,-6579,-1060,-6590,-1050,-6610,-1059,-6630,-1058,-6652,
+  -983,-6620,-949,-6596,-931,-6587,-898,-6582,-877,-6575,-859,-6578
+ )
  // Редкая поросль на лугу между полевой дорогой и лесом.
  city.trees.push(
   -1393,-7014,-1372,-7003,-1354,-7017,-1334,-7020,-1314,-7033,
