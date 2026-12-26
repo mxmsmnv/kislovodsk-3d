@@ -1,6 +1,6 @@
 import {estimate,weeklyGoal} from './estimate.js?v=2'
-import {samples,totals,newestFirst,progressRecords,panorama,view,format,reviewedObjects,objectView} from '../survey.js?v=6'
-import {surveyCategories,linkSurveyObjects,matchesSurveyCategory,prioritySurveyQueue,essentialSurveyObjects,surveyObjectSources} from '../survey-priority.js?v=2'
+import {samples,totals,newestFirst,progressRecords,panorama,googlePanorama,view,format,reviewedObjects,objectView} from '../survey.js?v=7'
+import {surveyCategories,linkSurveyObjects,matchesSurveyCategory,prioritySurveyQueue,essentialSurveyObjects,surveyObjectSources} from '../survey-priority.js?v=3'
 
 import {loadAirViews,airStatus} from '../survey-air.js?v=2'
 
@@ -207,7 +207,7 @@ function row(p){
   when.append(day.format(date),element('span','',clock.format(date)+(git?'*':'')))
  }
  const actions=element('div','actions')
- for(const [name,label,url] of [['box-3','В 3D',view(p)],['arrow-right-up','По улице',panorama(p)],['arrow-left-up','Обратно',panorama(p,180)]]){
+ for(const [name,label,url] of [['box-3','В 3D',view(p)],['arrow-right-up','По улице',panorama(p)],['arrow-left-up','Обратно',panorama(p,180)],['arrow-right-up','Google',googlePanorama(p)]]){
   const link=element('a')
   link.href=url
   link.target='_blank'

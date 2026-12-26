@@ -2,7 +2,7 @@ import {houseLocality,localityAt,withLocality,center} from './locality.js?v=4'
 import {houseNames} from './locality-houses.js?v=1'
 import {atlasBuildings} from './atlasBuildings.js?v=4'
 import {churches} from './churches.js?v=4'
-import {districtNames} from './district-fronts.js?v=5'
+import {districtNames} from './district-fronts.js?v=6'
 
 // The two maps share only the base building IDs. Additional models are
 // appended in a different order, so their labels travel with their contours.
@@ -22,6 +22,7 @@ export function houseIndex(buildings,places,addresses,flat=false){
  const names=addresses.base.slice()
  if(flat){
   for(const [id,name] of Object.entries(districtNames))names[id]=name
+  for(let i=16360;i<=16386;i++)if(names[i])names[i]=names[i].replace('_','/')
   if(addresses.base.length){
    for(const [id,row] of atlasBuildings.entries())names[addresses.base.length+id]=row[3]
   }

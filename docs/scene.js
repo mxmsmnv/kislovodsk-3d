@@ -14,8 +14,8 @@ import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins} from './district-fronts.js?v=5'
-import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=10'
+import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=6'
+import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=11'
 import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=4'
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
 import {pedestrianSpeech} from './pedestrianSpeech.js?v=3'
@@ -220,7 +220,7 @@ import {dobEast} from './dobEast.js?v=1'
 import {dobCourt} from './dobCourt.js?v=1'
 import {dobCorner} from './dobCorner.js?v=1'
 import {dekNorth} from './dekNorth.js?v=1'
-import {dekEast} from './dekEast.js?v=1'
+import {dekEast} from './dekEast.js?v=2'
 import {dekClub} from './dekClub.js?v=1'
 import {dekBays,dekWalks,paintDek,dekTrees} from './dekStreet.js?v=1'
 import {linWest} from './linWest.js?v=1'
@@ -283,7 +283,7 @@ import {podEdge} from './podEdge.js?v=1'
 import {katStreet,katBays,katWalks,paintKat} from './katStreet.js?v=1'
 import {katEast,paintKatOldLane} from './katEast.js?v=2'
 import {katMid,katApproach} from './katMid.js?v=2'
-import {katWest,katWestVerge} from './katWest.js?v=2'
+import {katWest,katWestVerge} from './katWest.js?v=3'
 import {depotWalk,paintDepot} from './depotWalk.js?v=1'
 import {depotLot} from './depotLot.js?v=1'
 import {depotEdge} from './depotEdge.js?v=1'
@@ -424,13 +424,13 @@ import {kurortBeds,paintKurortBeds} from './kurortBeds.js?v=7'
 import {lowerWalk,paintLowerWalk,walkClear,centreWalks} from './lowerWalk.js?v=6'
 import {mainBaths} from './mainBaths.js?v=2'
 import {vysota,vysotaFootprints} from './vysota.js?v=2'
-import {resortFronts} from './resortFronts.js?v=1'
+import {resortFronts} from './resortFronts.js?v=2'
 import {beshtau} from './beshtau.js?v=352'
 import {northExit,paintExit} from './northExit.js?v=1'
 import {fuel1b,paintFuel1b} from './fuel1b.js?v=1'
 import {paintMemorial} from './medicMemorial.js?v=2'
 import {kurortNorth,paintKurortNorth,paintShopSquare} from './kurortNorth.js?v=5'
-import {venice} from './venice.js?v=5'
+import {venice} from './venice.js?v=6'
 import {entry,paintEntry} from './podkumok.js?v=2'
 import {gate161,paintGate161} from './gate161.js?v=1'
 import {chapel163,paintChapel163} from './chapel163.js?v=3'
@@ -627,7 +627,7 @@ import {pioneersBuilding,pioneersHouse} from './pioneers.js?v=1'
 import {octoberSix} from './october-six.js?v=116'
 import {pumpRoomGrade,paintZhelyabovsky} from './pumpRooms.js?v=3'
 import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
-import {kurortEast,paintKurortEast} from './kurortEast.js?v=2'
+import {kurortEast,paintKurortEast} from './kurortEast.js?v=3'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
 import {studio} from './studio.js?v=484'
@@ -1982,7 +1982,7 @@ function registerDistricts(){
  [3659,'ВаЛенсия',-301,-795,50,-1.26,2,'e3d8c0','67737a',0,'#81533e','ВаЛенсия','Валенсия'],
  [2744,'Красивая улица 30/1',-603,-3265,72,-.7,2,'c6a481','837870',3,'#73523e','30/1','Дино парк'],
  [2700,'Красивая улица 7А',-412,-3341,65,-.74,2,'d6cbbc','736c63',1,'#69564e','7А','Красивая 7а'],
- [5515,'Московская улица 8А',84,-1849,44,.35,2,'d6caba','857567',1,'#6c5e51','8А','Московская 8а'],
+ [5515,'проспект Победы 8А',84,-1849,44,.35,2,'d6caba','857567',1,'#6c5e51','8А','Московская улица 8А Московская 8а Победы 8а'],
  [2753,'улица Кирова 33',137,-1146,79,1.33,3,'ded5c5','746657',1,'#70675d','33','Кирова 33'],
  [3208,'улица Тюленева 18',-192,-913,116,-.85,3,'e0d5c6','8e8175',7,'#6e5a4d','18','Тюленева 18'],
  [280,'Озёрная улица 28 · госпиталь',-2051,-1983,120,.68,3,'dacdb9','737d81',3,'#626f72','28','Озерная 28 госпиталь'],
@@ -2116,7 +2116,7 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=2'
+import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=3'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
 import {roofPalette,roofscape} from './roofscape.js?v=2'
 function buildings(){
@@ -2190,6 +2190,10 @@ function buildings(){
   if(id===3528){city.b[id][2]=f=3;city.b[id][1]=h=9.8} // Krasnoarmeyskaya 9
   let entry=atlas.facades.get(id)
   if(entry?.civic)continue
+  if(id===2860){
+   belayaVezha(art,city.b[id],height(1613,-495))
+   continue
+  }
   if(id===1694||id===1797){solShalyapin(art,id,city.b[id],height);continue}
   if(entry){
    k=entry.district||entry.clinic||entry.rec.k==='sight'?'public':entry.rec.k
@@ -4056,7 +4060,7 @@ function menu(){
   $('#mapHelp').showModal()
   const link=$('#surveyLink')
   try{
-   const {samples,totals,progressRecords,format}=await import('./survey.js?v=2')
+   const {samples,totals,progressRecords,format}=await import('./survey.js?v=7')
    const stats=totals(samples(d.r),await progressRecords())
    link.textContent=t('Сверка улиц · осталось {0} из {1}',format(stats.remaining),format(stats.total))
   }catch{link.textContent=t('Открыть журнал сверки улиц')}
@@ -5427,7 +5431,6 @@ async function start(){
  prepareKol(city)
  prepareKolEast(city)
  prepareChapel(d)
- city.b[1714].splice(1,2,15.8,5)
  city.b[7918].splice(1,2,6.8,2)
  prepareLake(city)
  prepareOst(city)

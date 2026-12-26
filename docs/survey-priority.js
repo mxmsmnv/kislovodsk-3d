@@ -1,4 +1,4 @@
-import {panorama, queue} from './survey.js?v=5'
+import {panorama,googlePanorama,queue} from './survey.js?v=7'
 
 export const surveyCategories = [
  {id: 'essential', label: 'Первоочередное'},
@@ -91,6 +91,7 @@ export function surveyObjectSources(object, air=[]) {
  mapPhotos.search = new URLSearchParams({ll, z: '18', l: 'stv,sta'})
  const links = [
   {label: 'Панорамы', url: street},
+  {label: 'Google', url: googlePanorama({...object,az:0})},
   {label: 'Фото', url: photos.href},
   {label: 'Снимки на карте', url: mapPhotos.href},
   {label: 'Спутник', url: satellite.href},
