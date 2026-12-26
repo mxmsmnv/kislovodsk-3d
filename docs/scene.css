@@ -550,6 +550,13 @@ nav #tools :is([data-pref],#sights,#drone)[aria-expanded=true]{background:var(--
  border:1px solid var(--edge);border-radius:18px;background:var(--glass);color:var(--ink);
  box-shadow:var(--shadow);backdrop-filter:blur(22px);max-height:calc(100dvh - 16px);overflow:auto
 }
+@media (any-pointer:coarse){
+ /* Keep the WebGL canvas out of Safari's touch hit-testing while a menu is open. */
+ body:has(#travel:not([hidden]),#preferences:not([hidden]))>canvas{pointer-events:none}
+ #travel,#preferences{
+  z-index:10;transform:translateZ(0);touch-action:pan-y;
+ }
+}
 #travel strong{display:block;margin:4px 8px 10px;font-size:18px}
 #travel button{width:100%;padding:11px 8px;border-radius:10px;justify-content:space-between;font-size:15px}
 nav #tools #gyro[hidden]{display:none}
@@ -574,7 +581,7 @@ nav #tools #gyro[hidden]{display:none}
 }
 @media(max-width:620px){
  nav:has(#tools.wide){z-index:4}
- #preferences,#travel,body aside:not(.hide){z-index:5}
+ body aside:not(.hide){z-index:5}
 }
 
 #photoStatus{pointer-events:auto}

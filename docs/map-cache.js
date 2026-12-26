@@ -2,7 +2,7 @@
 // resources from this map's own directory are eligible for offline use.
 const scope=new URL(self.registration.scope)
 const prefix='kislovodsk-map:'+scope.pathname+':'
-const version=prefix+'504'
+const version=prefix+'505'
 const extensions=/\.(?:js|css|woff2|webp|png|jpg|svg|ico|json|bin|glb|mp3)$/
 const feeds=/^(?:survey-|district-review)/
 function eligible(url){
@@ -23,14 +23,21 @@ async function store(cache,request,response){
  await cache.put(request,response)
 }
 self.addEventListener('fetch',event=>{
- const req=event.request
- if(req.method!=='GET'||req.cache==='no-store'||req.headers.has('Range')||!eligible(new URL(req.url)))return
+ const req=event.request,url=new URL(req.url)
+ if(req.method!=='GET'||req.cache==='no-store'||req.headers.has('Range')||!eligible(url))return
+ let writing
  const response=(async()=>{
   const cache=await caches.open(version).catch(()=>null)
+  // Versioned modules have immutable URLs. Avoid hundreds of simultaneous
+  // revalidations and cache writes on a mobile reload.
+  if(cache&&url.search&&/\.(?:js|css)$/.test(url.pathname)){
+   const cached=await cache.match(req).catch(()=>null)
+   if(cached)return cached
+  }
   try{
    const result=await fetch(req)
    if(cache&&result.ok){
-    event.waitUntil(store(cache,req,result.clone()).catch(()=>{}))
+    writing=store(cache,req,result.clone()).catch(()=>{})
    }
    return result
   }catch(error){
@@ -44,6 +51,7 @@ self.addEventListener('fetch',event=>{
   }
  })()
  event.respondWith(response)
+ event.waitUntil(response.then(()=>writing,()=>{}))
 })
 // On a first visit the module graph may have loaded before registration.
 // Use the HTTP cache and a single outstanding request to fill those gaps.
