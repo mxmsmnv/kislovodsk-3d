@@ -1,4 +1,6 @@
 import * as T from './three.module.min.js'
+import {resortActivity} from './resort-activity.js?v=1'
+import {elbrusActivity} from './elbrus-activity.js?v=1'
 import {character,loadCharacter} from './characters.js?v=2'
 import {carGeometry} from './vehicles.js?v=384'
 import {readAsset} from './asset-store.js?v=20'
@@ -185,7 +187,7 @@ function people(group,ground,refresh){
 
 // Approximate lines from the resort's piste diagram. The ribbons indicate
 // the runs in the scene, not surveyed boundaries or navigable tracks.
-const runs=[
+export const runs=[
  ['1А','#449758',[[-19527,70367],[-19482,70399],[-19415,70412]]],
  ['1В','#3579bb',[[-20792,69563],[-20722,69613],[-20536,69684],[-20392,69732],[-20208,69831],[-20161,69929],[-20226,70019],[-20281,70131],[-20231,70204],[-20187,70255],[-20001,70289],[-19754,70342],[-19527,70367]]],
  ['1С','#cc3c31',[[-20792,69563],[-20662,69563],[-20482,69623],[-20320,69645],[-20130,69762],[-19958,69843],[-19882,69904],[-19953,69996],[-20027,70078],[-19976,70163],[-19766,70245],[-19527,70367]]],
@@ -229,6 +231,7 @@ function pistes(group,art,ground){
   g.computeVertexNormals()
   const mesh=new T.Mesh(g,new T.MeshLambertMaterial({color:'#d6e3ee',side:T.DoubleSide}))
   mesh.name='Эльбрус · Трасса '+name
+  mesh.userData.spring=name.startsWith('3')
   snow.add(mesh)
  }
  art.identify(null)
@@ -239,6 +242,7 @@ export function elbrusLife(group,art,ground,refresh){
  const cars=vehicles(group,art,ground,refresh)
  const tourists=people(group,ground,refresh)
  const skiing=pistes(group,art,ground)
+ const activity=resortActivity(group,ground,elbrusActivity(ground,runs))
  art.level('lamps',2300)
  for(const road of [access,approach]){
   for(let i=1;i<road.length;i++){
@@ -253,8 +257,11 @@ export function elbrusLife(group,art,ground,refresh){
    }
   }
  }
- return (t,eye,on,enabled,season,night)=>{
-  skiing.visible=season==='winter'
+ return (t,eye,on,enabled,season,night,day,near)=>{
+  activity(t,eye,near&&enabled,day,season)
+  if(!near)return
+  skiing.visible=season==='winter'||season==='spring'
+  for(const run of skiing.children)run.visible=season==='winter'||run.userData.spring
   cars(t,eye,on,night)
   tourists(t,eye,enabled)
  }

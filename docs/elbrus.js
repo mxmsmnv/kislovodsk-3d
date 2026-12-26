@@ -3,7 +3,7 @@ import {elbrusBounds as bounds,summit} from './elbrus-places.js?v=4'
 import {lodges,valleyPaths,forest} from './elbrus-sites.js?v=2'
 import {roundRibbon} from './road-bends.js?v=1'
 import {cableways} from './elbrus-lifts.js?v=1'
-import {elbrusLife} from './elbrus-life.js?v=1'
+import {elbrusLife} from './elbrus-life.js?v=2'
 
 const {west,east,north,south}=bounds
 const step=20,cols=(east-west)/step+1,rows=(south-north)/step+1
@@ -235,12 +235,11 @@ export function buildElbrus(scene,art,terrain,refresh){
  const lifts=cableways(group,art,terrain.surface)
  const life=elbrusLife(group,art,terrain.surface,refresh)
  group.userData.active=false
- group.userData.update=(time,cam,on,people,season,night)=>{
+ group.userData.update=(time,cam,on,people,season,night,day)=>{
   const {x,z}=cam.position
   group.userData.active=x> -25500&&x< -10500&&z>61000&&z<77000&&cam.position.y<9500
-  if(!group.userData.active)return
-  lifts(time)
-  life(time,cam.position,on,people,season,night)
+  if(group.userData.active)lifts(time)
+  life(time,cam.position,on,people,season,night,day,group.userData.active)
  }
  return group
 }

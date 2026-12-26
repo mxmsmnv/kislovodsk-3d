@@ -716,7 +716,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=5'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=6'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -726,7 +726,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=17'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=18'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -2833,11 +2833,15 @@ function frame(t){
  }
  const elapsed=walkFrame==null?0:Math.max(0,(t-walkFrame)/1000)
  const delta=Math.min(.085,elapsed)
- elbrusScene?.userData.update(t*.001,cam,on,walkers.enabled,season,night)
+ elbrusScene?.userData.update(t*.001,cam,on,walkers.enabled,season,night,exposure.day)
+ let resortActive=false
  if(resortScene){
   lifts.update(delta,X,Z,flying||flight||demo||(!groundMode&&dist>1400)?null:groundMode||'map')
   updateResortLinks()
-  if(resortScene.road.visible&&X< -74000&&dist<4000){
+  if(resortScene.road.visible){
+   resortActive=resortScene.activity(t*.001,cam.position,walkers.enabled,exposure.day,season)
+  }
+  if(resortScene.road.visible&&(X< -74000||cam.position.x< -74000)&&dist<4000){
    resortScene.update(t*.001,cam,walkers.enabled,exposure.day,season)
    resortScene.lifts.update(t*.001,lifts.ride,lifts.external,X)
   }
@@ -2927,7 +2931,7 @@ function frame(t){
   const pos=eagleActive?cruise:tripView.position??cam.position
   sound.update(t,groundMode||(eagleActive&&birdKey==='woodpecker'?birdKey:flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
  }
- if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
+ if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!resortActive&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
  updateClocks()
  if(on.cars){
   trafficControl.advance(fleet,t*.001,walkingPosition())

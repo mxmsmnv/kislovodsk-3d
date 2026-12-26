@@ -426,3 +426,7 @@
 - Для Первомайского проспекта, 2 использованы уличная панорама из [журнала сверки](docs/survey.html) и [галерея «Парк-Отеля»](https://www.parc-hotel.ru/gallery/).
 - Для Долины роз использованы фотографии «Ставропольской географии» ([аллея](https://stav-geo.ru/_nw/494/10184045.jpg), [клумбы](https://stav-geo.ru/_nw/494/93834205.jpg), [вид сверху](https://stav-geo.ru/_nw/494/76469435.jpg)) и контуры дорожек карты. Площадки в парке нанесены по OpenStreetMap [944310808](https://www.openstreetmap.org/way/944310808) и [724023829](https://www.openstreetmap.org/way/724023829).
 - У санатория «Источник» использованы [фотографии территории](https://istochnikspa.ru/kislovodsk/about/) и [описание парковок](https://ist-kislovodsk-kmvkis.ru/o-sanatorii/uslugi-i-servis). Число открытых мест и габариты островка оценочные.
+
+### Сезонные занятия на горных курортах
+
+Для выбора занятий использованы описания [байк-парка](https://resort-arkhyz.ru/services/summer/bike-park/) и [экотропы Архыза](https://resort-arkhyz.ru/news/na-ekologicheskoy-trope-kurorta-arkhyz-poyavilas-navigatsiya/), [маршрута на Мусса-Ачитара](https://dombai-kd.ru/marshruty/mussa-achitara/), [склонов Домбая](https://travel.yandex.ru/journal/gornolyzhnyj-kurort-dombai/) и [трасс Эльбруса](https://resort-elbrus.ru/tracks). Участки движения подобраны по рельефу карты. Их положение и сезоны работы в симуляции приблизительные.

@@ -9,6 +9,9 @@ import {arkhyzLines} from './arkhyz-lifts.js?v=1'
 import {resortPlaces} from './dombay-places.js?v=5'
 import {buildDombay} from './dombay-scene.js?v=5'
 import {sofiaFalls} from './sofia.js?v=1'
+import {resortActivity} from './resort-activity.js?v=1'
+import {dombayActivity} from './dombay-activity.js?v=1'
+import {arkhyzActivity} from './arkhyz-activity.js?v=1'
 import {resortLife} from './resort-life.js?v=7'
 import {village} from './gum.js?v=12'
 
@@ -154,8 +157,11 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  village(art,height,resortPlaces(art,height,lifts.ends))
  park(art,height)
  const life=resortLife(art,road,height,lifts.ends)
+ const activity=resortActivity(road,height,[
+  ...dombayActivity(height),...arkhyzActivity(height)
+ ])
  const falls=sofiaFalls(road,height)
- return {land,road,update(time,cam,enabled,day,season){
+ return {land,road,activity,update(time,cam,enabled,day,season){
   life(time,cam,enabled,day,season)
   falls(time,cam,season,day)
  },lifts,lakes:resortLakes.map(([, ,ring])=>ring.flat())}
