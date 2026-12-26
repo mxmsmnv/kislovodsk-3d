@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=490">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=491">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -391,19 +391,30 @@
   </div>
  </div>
 </section>
-<section id="carRadio" hidden>
+<section id="carRadio" aria-label="Радио" hidden>
  <div class="radioDeck">
+  <button type="button" data-power><span aria-hidden="true"></span></button>
   <button type="button" data-prev aria-label="Предыдущая станция">‹</button>
   <button type="button" data-radio aria-expanded="false" aria-controls="stationList">
    <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-   <span><small>Радио</small><strong data-now></strong></span>
+   <strong data-now></strong>
   </button>
-  <button type="button" data-power></button>
   <button type="button" data-next aria-label="Следующая станция">›</button>
+  <button type="button" data-close-radio aria-label="Закрыть" hidden>×</button>
  </div>
  <div id="stationList" data-stations hidden>
-  <header><strong>Радио</strong><button type="button" data-close-radio aria-label="Закрыть">×</button></header>
+  <div class="radioFace">
+   <div class="speaker" aria-hidden="true"></div>
+   <div class="dial" role="slider" tabindex="0" aria-label="Радио" aria-valuemin="1">
+    <span class="needle" aria-hidden="true"></span>
+   </div>
+  </div>
   <div data-channels></div>
+  <label class="radioVolume">
+   <span>Громкость</span>
+   <input type="range" min="0" max="100" step="1">
+   <output></output>
+  </label>
  </div>
 </section>
 <section id="driveNav" hidden>
@@ -565,7 +576,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=493"></script></body></html>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=494"></script></body></html>
 
 
 

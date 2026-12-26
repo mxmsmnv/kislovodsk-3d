@@ -30,6 +30,7 @@ export function citySound($){
  const storage='openkislovodsk.audio.v1',prefs={},buffers=new Map(),voices=new Map()
  const dispatch=airRadio($('#airRadio'))
  let station,radioStatus,radioPaused,pausedAt=0
+ let radioVolume,radioSlider
  let saved={},ctx,output,last=-Infinity,shown=true,cryAt=-Infinity,diving=false
  try{saved=JSON.parse(localStorage.getItem(storage))||{}}catch{}
  const level=id=>prefs[id].on?prefs[id].volume/100:0
@@ -65,6 +66,7 @@ export function citySound($){
   slider.value=saved[id]?.volume??value
   function sync(){
    prefs[id]={on:toggle.checked,volume:slider.valueAsNumber}
+   if(id==='radio'&&radioVolume)radioVolume(slider.value)
    row.lastChild.textContent=slider.value+'%'
    slider.setAttribute('aria-valuetext',slider.value+'%')
   }
@@ -73,6 +75,7 @@ export function citySound($){
    sync();unlock();master()
    try{localStorage.setItem(storage,JSON.stringify(prefs))}catch{}
   }
+  if(id==='radio')radioSlider=slider
   $(id==='master'?'#masterSound':'#soundChannels').append(row)
  }
  for(const event of ['pointerdown','keydown','touchend','click'])window.addEventListener(event,unlock,{capture:true,passive:true})
@@ -153,6 +156,17 @@ export function citySound($){
  return {
   visibility,
   get audible(){return level('master')>0},
+  bindRadioVolume(input,output){
+   radioVolume=value=>{
+    input.value=value
+    output.textContent=value+'%'
+   }
+   radioVolume(radioSlider.value)
+   input.oninput=()=>{
+    radioSlider.value=input.value
+    radioSlider.dispatchEvent(new Event('input',{bubbles:true}))
+   }
+  },
   radioLevels(){
    const v=voices.get('radio')
    if(!v?.analyser||!level('master')||!level('radio'))return

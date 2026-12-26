@@ -1148,33 +1148,136 @@ body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset
 #driveNav .compact [data-arrow]{width:32px;font-size:25px}
 #driveNav [data-fold-route]{font-size:19px;border-radius:8px}
 #carRadio{
- position:fixed;z-index:7;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));
- width:min(278px,calc(100vw - 138px));font:500 14px/1.25 'Segoe UI',sans-serif;color:#fff
+ --ivory:#faecc7;
+ --metal:conic-gradient(from 60deg,#b5a786,#fff4d5,#928465,#ffefcb,#ac9c79,#e9dcb4,#fff9e4,#b5a786);
+ position:fixed;z-index:7;left:50%;transform:translateX(-50%);
+ top:max(12px,env(safe-area-inset-top));width:min(280px,calc(100vw - 124px));
+ padding:6px;border:1px solid #003e49;border-radius:15px;color:var(--ivory);
+ background:linear-gradient(165deg,#197c85,#055761 55%,#023941);
+ box-shadow:inset 0 2px 0 #ffffff52,inset 0 -3px 0 #001e2666,0 4px 14px #00182040;
+ font:500 14px/1.2 'Segoe UI',Arial,sans-serif;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
-#carRadio:has(#stationList:not([hidden])){z-index:8}
+#carRadio:has(#stationList:not([hidden])){
+ z-index:8;width:min(332px,calc(100vw - 124px));
+ max-height:calc(100dvh - 26px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain
+}
 #carRadio [hidden],#carRadio[hidden],#diagnostic[hidden]{display:none}
-#carRadio :is(.radioDeck,#stationList),#diagnostic{
+#diagnostic{
  background:#22232cf5;border:1px solid #ffffff40;border-radius:13px;box-shadow:0 4px 16px #10233438
 }
 #carRadio button,#diagnostic button{
- width:auto;height:auto;padding:0 5px;
- border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:40px
+ width:auto;height:auto;padding:0 5px;border:0;border-radius:9px;background:transparent;
+ color:inherit;font:inherit;cursor:pointer;min-height:40px;touch-action:manipulation
 }
 #carRadio button:is(:hover,:focus-visible),#diagnostic button:hover{background:#ffffff20}
-#carRadio .radioDeck{display:grid;grid-template-columns:35px 1fr 36px 35px;padding:3px}
-#carRadio :is([data-prev],[data-next],[data-close-radio]){font-size:24px}
-#carRadio [data-radio]{display:flex;align-items:center;min-width:0;gap:10px;text-align:left}
-#carRadio [data-radio]>span:last-child{display:block;min-width:0}
-#carRadio [data-radio] small{display:block;font-size:10px;color:#ebc797}
-#carRadio [data-now]{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#carRadio .waves{height:24px;display:flex;align-items:center;gap:2px}
-#carRadio .waves i{width:3px;height:100%;background:#f8c578;border-radius:2px;transform:scaleY(.18)}
+#carRadio .radioDeck{display:flex;gap:2px;align-items:center}
+#carRadio :is([data-prev],[data-next],[data-close-radio]){width:32px;flex:none;font-size:25px;line-height:1}
+#carRadio [data-power]{
+ display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;
+ background:var(--metal);box-shadow:0 2px 3px #001d24b3,inset 0 0 0 1px #534a3655
+}
+#carRadio [data-power] span{
+ display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+ background:linear-gradient(#19454c,#042c31);box-shadow:inset 0 2px 3px #0006
+}
+#carRadio [data-power] span:before{content:"";width:4px;height:13px;border-inline:3px solid var(--ivory)}
+#carRadio [data-power].paused span:before{
+ width:0;height:0;border:7px solid transparent;border-left:11px solid var(--ivory);margin-left:10px
+}
+#carRadio [data-radio]{
+ flex:1;display:flex;align-items:center;justify-content:center;min-width:0;gap:8px;
+ color:#16383b;background:linear-gradient(#dfd4b3,#fff6d6);
+ border-radius:7px;box-shadow:inset 0 2px 4px #43331555,0 1px 0 #ffffff45
+}
+#carRadio [data-radio]:is(:hover,:focus-visible){background:#fff7dc}
+#carRadio [data-now]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+#carRadio .waves{height:19px;display:flex;align-items:center;gap:2px}
+#carRadio .waves i{width:2px;height:100%;background:#076d73;border-radius:2px;transform:scaleY(.18)}
 #carRadio:not(.playing) .waves{opacity:.5}
-#stationList{padding:8px;margin-top:6px;max-height:calc(100dvh - 90px);overflow:auto}
-#stationList header{display:flex;align-items:center;justify-content:space-between;padding-left:8px}
+#stationList{padding:4px 6px 2px}
+#carRadio .radioFace{
+ display:flex;align-items:center;justify-content:space-between;position:relative;
+ margin:9px 3px 12px
+}
+#carRadio .radioFace:before{
+ content:"";position:absolute;inset:31% 0 31%;
+ background:repeating-linear-gradient(#04424a 0 2px,#2c8790 2px 4px,transparent 4px 9px)
+}
+#carRadio .speaker{
+ width:43%;aspect-ratio:1;border-radius:50%;position:relative;
+ background:
+  repeating-radial-gradient(circle,transparent 0 13%,#033a42 14%,#21838a 16%,#054d55 18%,transparent 19%),
+  repeating-linear-gradient(#053b41 0 2px,#217c83 2px 4px,transparent 4px 10px),
+  repeating-linear-gradient(90deg,#064a50 0 2px,transparent 2px 18px),
+  repeating-linear-gradient(45deg,#78694f 0 1px,#c5b893 1px 2px);
+ box-shadow:inset 0 0 0 4px #05545c,inset 0 0 14px #172827,0 1px 0 #83bbc0
+}
+#carRadio .dial{
+ position:relative;width:43%;aspect-ratio:1;border-radius:50%;cursor:grab;touch-action:none;
+ background:repeating-conic-gradient(#5d4e3d55 0 2deg,transparent 2deg 6deg),var(--metal);
+ box-shadow:0 3px 6px #001a20a8,0 0 0 2px #003840,inset 0 0 0 1px #f7eed5
+}
+#carRadio .dial:active{cursor:grabbing}
+#carRadio .dial:focus-visible{outline:2px solid #fff4d5;outline-offset:4px}
+#carRadio .dial:before,#carRadio .dial:after,#carRadio .needle{
+ content:"";position:absolute;inset:8%;border-radius:50%
+}
+#carRadio .dial:before{
+ background:
+  conic-gradient(from 120deg,#eadbb8 0 120deg,transparent 120deg),
+  repeating-conic-gradient(#635943 0 1deg,transparent 1deg 6deg),
+  repeating-conic-gradient(#372f22 0 2deg,transparent 2deg 30deg),#eadbb8;
+ box-shadow:inset 0 2px 5px #2f2416a6,0 0 0 1px #715c43
+}
+#carRadio .needle{
+ inset:17%;background:radial-gradient(circle at 40% 25%,#fff6dd,#e0cfaa);
+ transform:rotate(var(--angle));transition:transform .18s ease-out
+}
+#carRadio .needle:before{
+ content:"";position:absolute;inset:-9% 45% 43%;background:#b82e23;
+ clip-path:polygon(50% 0,100% 100%,0 100%)
+}
+#carRadio .dial:after{
+ inset:36%;background:linear-gradient(140deg,#f6edcc,#b2a282 65%,#fff3cb);
+ box-shadow:0 2px 4px #36291999,0 0 0 2px #635741
+}
 #stationList [data-channels]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#stationList [data-channel]{background:#ffffff12;overflow-wrap:anywhere;font-size:13px}
-#stationList [data-channel][aria-pressed=true]{color:#241b10;background:#f8c578;font-weight:700}
+#stationList [data-channel]{
+ background:#00394164;box-shadow:inset 0 1px 0 #ffffff2e,0 1px 1px #002d34;
+ overflow-wrap:anywhere;font-size:13px;border-radius:6px
+}
+#stationList [data-channel][aria-pressed=true]{
+ color:#103a3e;background:var(--ivory);font-weight:700;box-shadow:inset 0 2px 4px #59483285
+}
+#carRadio .radioVolume{
+ display:flex;align-items:center;gap:8px;padding:8px 0 2px;font-size:12px;
+ background:transparent;color:inherit;margin:0
+}
+#carRadio input{flex:1;min-width:0;height:30px;accent-color:var(--ivory);margin:0}
+#carRadio output{color:inherit;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:420px){
+ #carRadio :is([data-prev],[data-next],[data-close-radio]){width:28px;padding:0}
+ #carRadio [data-radio]{gap:5px;padding:0 3px}
+ #carRadio [data-now]{font-size:13px}
+ #carRadio .radioDeck{gap:0}
+ #carRadio:has(#stationList:not([hidden])){width:min(320px,calc(100vw - 80px))}
+}
+@media(max-width:360px){
+ #carRadio{width:calc(100vw - 110px)}
+ #carRadio .waves{display:none}
+ #carRadio :is([data-prev],[data-next],[data-close-radio]){width:26px}
+ #stationList [data-channel]{font-size:12px;padding:0 2px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ #carRadio:has(#stationList:not([hidden])){width:min(425px,calc(100vw - 130px))}
+ #stationList{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}
+ #carRadio .radioFace{margin:0;justify-content:center}
+ #carRadio .radioFace:before,#carRadio .speaker{display:none}
+ #carRadio .dial{width:90%}
+ #carRadio .radioVolume{grid-column:1/-1;padding:0}
+}
+@media(prefers-reduced-motion:reduce){#carRadio .needle{transition:none}}
 #diagnostic{
  position:fixed;z-index:5;left:max(78px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));
  color:#fff;font:12px/1.5 monospace;padding:10px 12px;max-width:calc(100vw - 120px);width:302px;pointer-events:none
@@ -1197,9 +1300,6 @@ body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset
 @media(max-width:640px){
  #driveNav{width:min(330px,calc(100vw - 90px))}
  body:has(#stationList:not([hidden])) #driveNav{visibility:hidden}
- #carRadio{width:min(270px,calc(100vw - 130px))}
- #carRadio .radioDeck{grid-template-columns:30px 1fr 30px 30px}
- #carRadio [data-radio]{gap:5px;padding:0 3px}
  #driveNav [data-times] strong{font-size:13px}
 }
 body.touchDriving nav #cameraPad.guided.onGround:not(.tripFolded)>:is(#altitude,#airspeed){
@@ -1219,7 +1319,6 @@ body.touchDriving #cameraPad .instrument .secondary{padding:0;border:0}
  body.touchDriving nav #cameraPad.guided.onGround:not(.tripFolded)>:is(#altitude,#airspeed){left:calc(100% + 6px);width:98px}
  body.touchDriving nav #cameraPad.guided.onGround:not(.tripFolded)>#altitude{left:calc(100% + 110px);bottom:0}
  #diagnostic{top:12px;font-size:10px;width:194px}
- #carRadio{width:230px}
 }
 
 /* The exterior view uses one shared dashboard, the cabin has its own instruments. */
