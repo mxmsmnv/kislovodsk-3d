@@ -1250,10 +1250,14 @@ body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset
  inset:36%;background:linear-gradient(140deg,#f6edcc,#b2a282 65%,#fff3cb);
  box-shadow:0 2px 4px #36291999,0 0 0 2px #635741
 }
-#stationList [data-channels]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#stationList [data-channels]{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+ max-height:clamp(135px,calc(100dvh - 308px),310px);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
 #stationList [data-channel]{
  background:#00394164;box-shadow:inset 0 1px 0 #ffffff2e,0 1px 1px #002d34;
- overflow-wrap:anywhere;font-size:13px;border-radius:6px
+ overflow-wrap:anywhere;font-size:13px;line-height:1.15;border-radius:6px;padding:4px 3px
 }
 #stationList [data-channel][aria-pressed=true]{
  color:#103a3e;background:var(--ivory);font-weight:700;box-shadow:inset 0 2px 4px #59483285
@@ -1284,6 +1288,7 @@ body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset
  #carRadio .radioFace:before,#carRadio .speaker{display:none}
  #carRadio .dial{width:90%}
  #carRadio .radioVolume{grid-column:1/-1;padding:0}
+ #stationList [data-channels]{max-height:calc(100dvh - 136px)}
 }
 @media(prefers-reduced-motion:reduce){#carRadio .needle{transition:none}}
 #diagnostic{

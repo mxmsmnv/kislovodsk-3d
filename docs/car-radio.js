@@ -9,7 +9,16 @@ const channels={
  jazz:['Джаз','Jazz','爵士','Caz'],
  rock:['Рок','Rock','摇滚','Rock'],
  house:['Дип-хаус','Deep house','深度浩室','Deep house'],
- chill:['Чиллаут','Chillout','放松音乐','Chillout']
+ chill:['Чиллаут','Chillout','放松音乐','Chillout'],
+ blues:['Блюз','Blues','布鲁斯','Blues'],
+ funk:['Фанк','Funk','放克','Funk'],
+ synthwave:['Синтвейв','Synthwave','合成器浪潮','Synthwave'],
+ reggae:['Регги','Reggae','雷鬼','Reggae'],
+ bossa:['Босанова','Bossa nova','波萨诺瓦','Bossa nova'],
+ hiphop:['Хип-хоп','Hip-hop','嘻哈','Hip-hop'],
+ dnb:['Драм-н-бейс','Drum & bass','鼓打贝斯','Drum & bass'],
+ folk:['Фолк','Folk','民谣','Folk'],
+ metal:['Метал','Metal','金属乐','Metal']
 }
 const presets={niva:'caucasus','GAZ-66':'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','Volga-3110':'chanson',
  'Ikarus-280':'chanson',minibus:'pop',BMW:'classic',Dodge:'pop',Lamborghini:'trance'}
@@ -27,7 +36,12 @@ export function carRadio(panel,sound,focus){
   list.hidden=!open
   dismiss.hidden=!open
   toggle.setAttribute('aria-expanded',String(open))
-  if(open)dial.focus({preventScroll:true})
+  if(open){
+   dial.focus({preventScroll:true})
+   const grid=find('[data-channels]')
+   const selected=buttons[current]
+   grid.scrollTop=Math.max(0,selected.offsetTop-grid.offsetTop-(grid.clientHeight-selected.offsetHeight)/2)
+  }
   else focus()
  }
  function close(){expand(false)}
@@ -72,7 +86,7 @@ export function carRadio(panel,sound,focus){
   if(Math.hypot(x,y)<r.width*.13)return
   const angle=Math.atan2(x,-y)*180/Math.PI
   if(Math.abs(angle)>=135)return
-  const step=Math.round((angle+120)*(keys.length-1)/240)
+  const step=Math.max(0,Math.min(keys.length-1,Math.round((angle+120)*(keys.length-1)/240)))
   if(step===preview)return
   preview=step
   showStation(preview)
@@ -101,7 +115,7 @@ export function carRadio(panel,sound,focus){
   e.preventDefault()
   scroll+=e.deltaMode?Math.sign(e.deltaY)*40:e.deltaY
   if(Math.abs(scroll)<40)return
-  select(current+Math.sign(scroll))
+  select((current+Math.sign(scroll)+keys.length)%keys.length)
   scroll=0
  },{passive:false})
  for(const [selector,step] of [['[data-prev]',-1],['[data-next]',1]]){
