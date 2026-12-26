@@ -544,13 +544,15 @@ let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
 import {trafficRoutes,demand} from './traffic.js?v=15'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
+function prepareWalls(){
+ if(streetWalls&&(!carTrip||carWalls))return
+ const shells=buildingParts(scene,complex.house,obstacles.ground)
+ streetWalls??=groundWalls(city.b,shells,museumGatePassage)
+ if(carTrip)carWalls??=groundWalls(city.b,shells,museumGatePassage,1.35)
+}
 function streetBlocked(x,z,heading=yaw){
- if(!streetWalls){
-  const shells=buildingParts(scene,complex.house,obstacles.ground)
-  streetWalls=groundWalls(city.b,shells,museumGatePassage)
- }
+ prepareWalls()
  if(!carTrip)return streetWalls(x,z)||mirrorWaterAt(x,z)||(obstacles.blocked(x,z,!!rider)&&!museumGatePassage(x,z))
- carWalls??=groundWalls(city.b,buildingParts(scene,complex.house,obstacles.ground),museumGatePassage,1.35)
  return streetBlocked.turnBlocked(x,z,heading)
 }
 // Sample the full vehicle along its heading, especially the ends of the articulated bus.
@@ -5164,6 +5166,8 @@ async function travel(id,landing,resume=false){
   flight=cruise=settling=null
   cancelInput();keyboard.stop()
   carTrip=id==='niva'
+  // Restoring the exact position skips the normal spawn collision search.
+  prepareWalls()
   const vehicle=carTrip?carPicker.car:twoWheelers[id]
   rider=vehicle?{...vehicle,steer:0}:null
   if(modes.select('ground'))groundPanel(id)
