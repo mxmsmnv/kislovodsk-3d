@@ -767,6 +767,25 @@ function roads(){
   add(a,'#53afc9')
  }
  add(mirrorPondOutline.flat(),'#596b61')
+ // Укреплённый берег Подкумка у Железнодорожной улицы.
+ // Ширина отсыпки меняется у подходов к мосту и у поворота русла.
+ const westBank=roundRoad(d.r[1341][2].slice(12,46),3.5)
+ const eastBank=roundRoad(d.r[1360][2].slice(12,48),3.5)
+ for(const line of [westBank,eastBank]){
+  add(line,'#a49c83',12.8)
+  add(line,'#c4c0ab',8.6)
+ }
+ // Тёмный нижний край насыпи со стороны реки.
+ for(const line of [westBank,eastBank]){
+  const edge=[]
+  for(let i=0;i<line.length;i+=2){
+   const before=Math.max(0,i-2),after=Math.min(line.length-2,i+2)
+   const dx=line[after]-line[before],dz=line[after+1]-line[before+1]
+   const offset=5.3/Math.hypot(dx,dz)
+   edge.push(line[i]+dz*offset,line[i+1]-dx*offset)
+  }
+  add(edge,'#948e7a',1.3)
+ }
  for(let [n,a,scale=1] of d.w){
   const water=new Path2D()
   water.moveTo(a[0],a[1])
@@ -789,8 +808,15 @@ function roads(){
  add([152,-88,179,-80,183,-86,160,-97],'#cdb49a')
  const schoolRoad=d.r[schoolRoadId]
  const pruDefault=pruSouthDefaultLine(d.r[1093][2])
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
- for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==1341&&id!==1360&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,'#fcf3dc',w+3.4)
+ for(let [id,[w,n,a]] of d.r.entries())if(id!==144&&id!==195&&id!==349&&id!==2906&&id!==2905&&id!==1341&&id!==1360&&id!==147&&id!==146&&id!==831&&id!==730&&id!==987&&id!==1063&&id!==3133&&id!==396&&id!==508&&id!==530&&id!==615&&id!==1674&&!donskayaSurfaceIds.has(id)&&!olSouthSurfaceIds.has(id)&&!pruSouthSurfaceIds.has(id)&&!upperDonSurfaceIds.has(id)&&!kislovodskayaSurfaceIds.has(id)&&!adjarskayaSurfaceIds.has(id)&&id!==schoolRoadId&&id!==schoolLaneId&&id!==81&&id!==1685&&!lunaLane(id)&&!parkLane(id)&&!fitnessLane(id)&&!sanLane(id)&&!valleyLane(id)&&!parkClimbLane(id)&&id!==462&&id!==463)add(id===1093?pruDefault:a,w<4?'#bcb8ae':'#919599',w+.45)
+ // Береговой проезд и открытая площадка к востоку от моста.
+ add([4394,-6727,4437,-6787,4505,-6847,4602,-6939,4673,-6986,4778,-7032,4801,-7043,
+  4781,-7020,4664,-6932,4604,-6887,4480,-6787,4417,-6737],'#a59e85')
+ for(const id of [1341,1360]){
+  add(network[id].curve,'#968a72',4.4)
+  add(network[id].curve,'#d3c6a9',3.1)
+ }
  // Грунтовые проезды между теплицами у Тепличной улицы.
  for(const id of [642,647,659,662,2416]){
   add(network[id].curve,'#928776',5.5)

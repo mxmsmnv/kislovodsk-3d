@@ -59,7 +59,7 @@ export function trafficRoutes(d,city,streetsByPath,lampSites=[]){
   joined.push({...street,points,one:1,road:{...street.road,w:5.5,lanes:1,split:0}})
  }
  for(const {points:a,road,one,name} of joined){
-  const fieldTrack=[144,195,349,2905,2906,3133].some(id=>road?.a===d.r[id][2])
+  const fieldTrack=[144,195,349,1341,1360,2905,2906,3133].some(id=>road?.a===d.r[id][2])
   const unlit=fieldTrack||road?.a===d.r[147][2]||road?.a===d.r[146][2]||road?.a===d.r[831][2]||road?.a===d.r[730][2]||road?.a===d.r[1063][2]||road?.a===d.r[987][2]
   let segments=[],len=0,next=12
   for(let i=2;i<a.length;i+=2){
