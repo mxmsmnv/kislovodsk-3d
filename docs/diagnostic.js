@@ -8,6 +8,39 @@ export function diagnostic(toggle,panel,read){
  const browser=navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/\d+/)?.[0].replace('Version','Safari')||'Web'
  const version=new URL(document.querySelector('script[src*="scene.js"]').src).searchParams.get('v')
  let next=0,copyTimer
+ // Reserve the first free slot in the right column. Use actual bounds:
+ // the route editor, flight messages and movable menus can all resize.
+ const controls=document.querySelectorAll(
+  'nav > div,aside,#travel,#preferences,#airNav,#airRadio,#driveNav,#carRadio,'+
+  '#airportDrive,#airArrivals,#resortLinks,#scenicBar,#horseStatus,#rideNotice,'+
+  '#walkWarning,#fps,#bar,#card,#tip,#carCluster,#touchDrive button,#cameraPad .instrument,#miniNavigation'
+ )
+ function place(){
+  if(panel.hidden)return
+  const {left,right,height}=panel.getBoundingClientRect()
+  const gap=8
+  const occupied=[]
+  for(const control of controls){
+   const box=control.getBoundingClientRect()
+   if(!box.width||!box.height||box.right<=left-gap||box.left>=right+gap)continue
+   occupied.push(box)
+  }
+  occupied.sort((a,b)=>a.top-b.top)
+  let top=document.querySelector('#full').getBoundingClientRect().bottom+gap
+  for(const box of occupied){
+   if(box.top>=top+height+gap)break
+   top=Math.max(top,box.bottom+gap)
+  }
+  // On a small screen an open menu can occupy the entire column.
+  // Restore the readout as soon as the menu closes.
+  panel.style.visibility=top+height<=innerHeight-gap?'visible':'hidden'
+  panel.style.top=Math.ceil(top)+'px'
+ }
+ const layout=new ResizeObserver(place)
+ layout.observe(panel)
+ for(const control of controls)layout.observe(control)
+ window.addEventListener('resize',place)
+ window.addEventListener('panelmove',place)
  function update(time,copying=false){
   if(panel.hidden||!copying&&time<next)return
   next=time+200

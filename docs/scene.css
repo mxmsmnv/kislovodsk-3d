@@ -1279,15 +1279,15 @@ body:has(#airNav:not([hidden])) #airRadio{top:max(128px,calc(env(safe-area-inset
 }
 @media(prefers-reduced-motion:reduce){#carRadio .needle{transition:none}}
 #diagnostic{
- position:fixed;z-index:5;left:max(78px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));
- color:#fff;font:12px/1.5 monospace;padding:10px 12px;max-width:calc(100vw - 120px);width:302px;pointer-events:none
+ position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+ box-sizing:border-box;width:min(316px,calc(100vw - 88px));visibility:hidden;
+ color:#fff;font:12px/1.5 monospace;padding:10px 12px;pointer-events:none
 }
 #diagnostic button{float:right;pointer-events:auto;min-height:28px;font-size:17px}
 #diagnostic strong{color:#f8c578}
 #diagnostic output{color:#f2f8fa;display:block;white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:960px){
- #diagnostic{top:calc(max(16px,env(safe-area-inset-top)) + 60px);font-size:10px}
- body:has(#driveNav:not([hidden])) #diagnostic{top:calc(max(16px,env(safe-area-inset-top)) + 210px)}
+ #diagnostic{font-size:10px;width:min(266px,calc(100vw - 88px));padding:8px 10px}
 }
 @media(max-width:640px),(max-height:500px),(max-width:1000px) and (orientation:landscape){
  #airspeed .gauge{width:auto;aspect-ratio:auto;flex-direction:row}
@@ -1318,7 +1318,7 @@ body.touchDriving #cameraPad .instrument .secondary{padding:0;border:0}
  #driveNav [data-times]{padding:4px}
  body.touchDriving nav #cameraPad.guided.onGround:not(.tripFolded)>:is(#altitude,#airspeed){left:calc(100% + 6px);width:98px}
  body.touchDriving nav #cameraPad.guided.onGround:not(.tripFolded)>#altitude{left:calc(100% + 110px);bottom:0}
- #diagnostic{top:12px;font-size:10px;width:194px}
+ #diagnostic{font-size:10px;width:min(236px,calc(100vw - 88px))}
 }
 
 /* The exterior view uses one shared dashboard, the cabin has its own instruments. */
