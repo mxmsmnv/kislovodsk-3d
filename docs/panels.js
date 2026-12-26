@@ -91,6 +91,16 @@ export function panels($,hide,travel,section,garage){
  }
  $('#chooseCar').onclick=()=>{cars(true);$('#garageBack').focus({preventScroll:true})}
  $('#garageBack').onclick=()=>{cars(false);$('#chooseCar').focus()}
+ // WebKit can hit-test the map under a fixed, scrollable panel. Put
+ // touch menus in the native top layer and keep positioning in align().
+ function showPanel(panel,show){
+  panel.hidden=!show
+  if(!navigator.maxTouchPoints||!panel.showPopover)return
+  if(!show){panel.removeAttribute('popover');return}
+  if(panel.matches(':popover-open'))return
+  panel.setAttribute('popover','manual')
+  try{panel.showPopover()}catch{panel.removeAttribute('popover')}
+ }
  function open(button){
   if(!$('#garage').hidden)cars(false)
   if(button&&innerWidth<620&&tools.classList.contains("wide"))wide.click()
@@ -99,9 +109,9 @@ export function panels($,hide,travel,section,garage){
    const show=b===button
    b.setAttribute('aria-expanded',String(show))
    if(menu===aside)hide(!show)
-   else if(menu!==prefs)menu.hidden=!show
+   else if(menu!==prefs)showPanel(menu,show)
   }
-  prefs.hidden=menus.get(button)!==prefs
+  showPanel(prefs,menus.get(button)===prefs)
   if(!prefs.hidden){
    $('#prefTitle').textContent=button.getAttribute('aria-label')
    section(button.dataset.pref)
