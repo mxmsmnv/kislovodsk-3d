@@ -1,7 +1,7 @@
 import {pedestrianSpacing} from './pedestrianSpacing.js?v=356'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
 import {crossingLights} from './walk-signals.js?v=2'
-import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=8'
+import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=9'
 import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'

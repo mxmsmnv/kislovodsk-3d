@@ -2,8 +2,8 @@ import {t,speedLimit} from './language.js?v=11'
 import {driverPlates} from './vehicle-details.js?v=378'
 import * as T from './three.module.min.js'
 import {readAsset} from './asset-store.js?v=20'
-import {carGeometry} from './vehicles.js?v=379'
-import {traveller} from './travellers.js?v=375'
+import {carGeometry} from './vehicles.js?v=380'
+import {traveller} from './travellers.js?v=377'
 import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 import {articulateIkarus,bindIkarusWheels,ikarusModel,paintIkarus} from './ikarus.js?v=2'
 import {services} from './serviceVehicles.js?v=5'
@@ -12,7 +12,7 @@ import {services} from './serviceVehicles.js?v=5'
 export const cars=[
  ['Нива ВАЗ-2121',120,1.31,['niva',3.74,1.58,1.57],'horn-niva'],
  ['ВАЗ-2101',120,1.12,['VAZ-2101',4.07,1.36,1.65],'horn-lada'],
- ['Волга ГАЗ-3110',140,1.16,['Volga-3110',4.87,1.42,1.8],'horn-volga'],
+ ['Волга ГАЗ-24',140,1.19,['GAZ-24',4.735,1.49,1.8],'horn-volga'],
  ['BMW X5',180,1.32,['BMW_X5_2020_e0cb9b7d5f',4.32,1.55,2.02],'horn-bmw'],
  ['Dodge Challenger',200,1.07,['Dodge_CHALLENGER_2018_25a0a63d9c',4.66,1.39,2.02],'horn-dodge'],
  ['Lamborghini Huracán',240,.91,['Lamborghini_HURACAN_2021_196187b593',4.14,1.09,2.02],'horn-lambo'],

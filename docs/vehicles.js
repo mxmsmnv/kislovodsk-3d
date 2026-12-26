@@ -63,6 +63,7 @@ export function chooseModel(list,rank){
 // Intersect the four lamp centres with the actual body, including recessed
 // boot lids and tapered noses. Done once per mesh on load, not per frame.
 const lampAnchors={
+ 'GAZ-24':[[.696,.644],[.711,.625]],
  minibus:[[.877,1.19],[.75,1.08]],
  GMC_SIERRA_2020_c276c8a322:[[.86,1.06],[.90,1.03]],
  Ford_BRONCO_2021_858c4407ac:[[.81,1.06],[.69,1.04]]

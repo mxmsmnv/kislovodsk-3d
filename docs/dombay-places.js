@@ -107,7 +107,7 @@ function lodge(art,height,[x,z,w,d,angle,h]){
     for(let k=0;k<bays;k++){
      const u=step*(k+.5)-length/2
      const width=Math.min(2,step*.62)
-     face.box(u,y,side*(depth/2+.08),width,1.74,.18,glass,0,0,j>0&&k%3===0?1:0)
+     face.box(u,y,side*(depth/2+.08),width,1.74,.18,glass,0,0,(j+k+id)%4!==0?-2:0)
      face.box(u,y,side*(depth/2+.2),.08,1.75,.08,'#ddd9c4')
      if(!j||rot||k%3===2)continue
      face.box(u,y-1.36,side*(depth/2+.55),step-.3,.16,1.07,stone)
@@ -125,6 +125,16 @@ function lodge(art,height,[x,z,w,d,angle,h]){
  f.box(0,h+Math.min(2.8,d*.23),0,w+.94,.16,.28,roof)
  f.box(0,1.18,d/2+.13,1.7,2.36,.24,timber)
  f.box(0,2.55,d/2+.6,2.6,.17,1.38,roof)
+ if(floors>=2){
+  for(const side of [-1,1]){
+   const slope=Math.min(2.8,d*.23)
+   f.box(0,h-.08,side*(d*.5+.24),w+.64,.08,.1,'#ffda88',0,0,2)
+   for(const u of [-w*.5,w*.5]){
+    f.rod(u,h+.08,side*(d*.5+.08),u,h+slope+.08,0,.09,'#ffebbc',2)
+   }
+  }
+  for(const u of [-1.08,1.08])f.box(u,2.4,d/2+.83,.16,.15,.18,'#ffe7a7',0,0,2)
+ }
 }
 
 function futuro(art,height){
@@ -147,23 +157,35 @@ function futuro(art,height){
  for(let i=0;i<16;i++){
   const a=i*PI/8,window=f.frame(3.74*cos(a),3.46,3.74*sin(a),a)
   window.box(0,0,0,.2,.82,1.05,'#e5eef1')
-  window.box(.13,0,0,.1,.69,.91,glass)
+  window.box(.13,0,0,.1,.69,.91,glass,0,0,2)
  }
- f.box(0,2.28,3.2,1.2,1.86,.22,glass)
+ f.box(0,2.28,3.2,1.2,1.86,.22,glass,0,0,2)
+ f.cyl(0,3.19,0,8.04,.08,'#e3e6de')
+ f.cyl(0,5.14,0,.45,.24,'#e1eee9')
+ f.cyl(0,5.44,0,.07,.45,metal)
+ f.part('orb',0,5.71,0,.16,.16,.16,'#f86d53',0,0,2)
+ f.sign(0,1.32,3.71,2.6,.46,'FUTURO','#e6e8e7','#21455a')
+ for(let j=0;j<8;j++){
+  const a=j*PI/4
+  f.cyl(3.96*cos(a),3.2,3.96*sin(a),.16,.16,'#fff8dc',2)
+ }
  for(let i=0;i<10;i++)f.box(0,.12+i*.16,6.2-i*.31,1.18,.16,.36,metal)
  for(const side of [-1,1])f.rod(side*.56,.92,6.2,side*.56,2.56,3.3,.07,metal)
  art.identify(null)
 }
 
-export function resortPlaces(art,height){
+export function resortPlaces(art,height,stations){
  futuro(art,height)
  lakefront(art)
  art.level('private',1850)
  const other=[]
  for(const house of resortHouses){
   const [x,z,w,d]=house
-  if(hypot(x+87894.12,z-67646.08)<.1)continue
-  if((hypot(x+87867,z-67643)<570||hypot(x+78455,z-51432)<600||hypot(x+78845,z-50654)<350)&&w>5&&d>5&&w<72){
+  // The OSM footprint of a terminal is already represented by its platform.
+  if(stations.some(a=>hypot(x-a.x,z-a.z)<Math.max(w,d)*.5+8))continue
+  const centre=hypot(x+87867,z-67643)<570||hypot(x+78455,z-51432)<600||hypot(x+78845,z-50654)<350
+  const arkhyz=hypot(x+123580,z-39536)<420||hypot(x+124484,z-38737)<390
+  if((centre||arkhyz)&&w>5&&d>5&&w<72){
    lodge(art,height,house)
   }else other.push(house)
  }

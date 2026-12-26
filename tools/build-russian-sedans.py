@@ -187,7 +187,7 @@ def cabin(mesh, lower, upper, paint, glass):
         glazing(mesh,points,paint,glass,mirrored=True,reverse=True)
 
 
-def wheel(mesh, side, x, z, r, width, hub, spokes):
+def wheel(mesh, side, x, z, r, width, hub, spokes, cap=False):
     """Make a connected, bevelled tire with separate caps captured by the axle binder."""
     profile = [(-.47,.78,RUBBER),(-.50,.91,RUBBER),(-.35,1,RUBBER),
                (.33,1,RUBBER),(.50,.91,WHEEL_EDGE),(.47,.77,WHEEL_EDGE)]
@@ -205,6 +205,11 @@ def wheel(mesh, side, x, z, r, width, hub, spokes):
         points = [(side*(x+width*dx),r+r*radius*math.sin(t),z+r*radius*math.cos(t))
                   for t in (i*math.tau/count for i in range(count))]
         mesh.polygon(points,color,reverse=side>0)
+    if cap:
+        for radius, dx, color in ((.58,.54,CHROME),(.53,.61,LIGHT),(.42,.64,ALLOY),(.36,.66,CHROME),(.12,.67,TAIL)):
+            points = [(side*(x+width*dx),r+r*radius*math.sin(t),z+r*radius*math.cos(t))
+                      for t in (i*math.tau/count for i in range(count))]
+            mesh.polygon(points,color,reverse=side>0)
     for i in range(spokes):
         angle = i*math.tau/spokes
         points = [(side*(x+width*.526),r+r*distance*math.sin(angle+offset),z+r*distance*math.cos(angle+offset))
@@ -379,6 +384,68 @@ def volga():
     mesh.write('Volga-3110',4.87)
 
 
+def volga24():
+    """Early GAZ-24. Body, grille and trim based on first-series photographs."""
+    mesh = Mesh()
+    black = 0x141619
+    rows = [(-2.33,.84,.786,.848),(-2.27,.898,.807,.873),(-1.83,.90,.826,.884),
+            (-1.12,.90,.834,.891),(-.48,.90,.834,.891),(.5,.90,.83,.891),
+            (.85,.90,.824,.89),(1.46,.90,.819,.872),(2.18,.894,.799,.843),
+            (2.31,.854,.765,.806)]
+    axles = (-1.4,1.4)
+    body(mesh,rows,axles,.329,.237,black)
+    cabin(mesh,[(-1.35,.879,.785),(-.963,.872,.799),(-.18,.875,.808),
+                (.42,.88,.806),(.84,.879,.79)],
+          [(-.862,1.351,.665),(-.54,1.456,.712),(.22,1.456,.708),(.462,1.379,.661)],
+          black,0x314553)
+    sill_details(mesh,rows,(-.9,.05),bright=True)
+    top_panel_gap(mesh,rows,[(.87,.735),(1.53,.691),(2.295,.614)],0x303437)
+    top_panel_gap(mesh,rows,[(-2.27,.693),(-1.93,.719),(-1.38,.75)],0x303437)
+    for a,b in zip(rows,rows[1:]):
+        z,w,h,_ = a
+        u,v,j,_ = b
+        for y,t,c in [(h-.021,j-.021,CHROME),(.268,.268,ALLOY)]:
+            mesh.mirrored([(w+.003,y,z),(v+.003,t,u),(v+.003,t+.012,u),(w+.003,y+.012,z)],c)
+    for z in (-1.02,-.19,.84):
+        w,h,_ = curve(rows,z)
+        mesh.mirrored([(w+.005,.27,z),(w+.005,h,z),(w+.005,h,z+.008),(w+.005,.27,z+.008)],0x363c3e)
+    for side in (-1,1):
+        for z in axles:
+            wheel(mesh,side,.765,z,.329,.182,CHROME,0,cap=True)
+        for z in (-1.12,-.21,.82):
+            mesh.polygon([(side*.805,.882,z),(side*.74,1.35,z*.66),
+                          (side*.74,1.35,z*.66+.016),(side*.805,.882,z+.016)],CHROME,side<0)
+    # The early car has a single wing mirror, slim wraparound bumpers and a
+    # grille of vertical blades with a red shield on the central rib.
+    mesh.polygon([(.82,.835,1.1),(.935,.965,1.09),(.935,.965,1.115),(.82,.835,1.13)],CHROME)
+    for z,color in [(1.089,0x667781),(1.122,CHROME)]:
+        mesh.polygon([(.85,.96,z),(1.02,.96,z),(1.02,1.065,z),(.85,1.065,z)],color)
+    for end in (-1,1):
+        z = end*2.375
+        face_rectangle(mesh,-.856,.856,.344,.451,z,CHROME)
+        face_rectangle(mesh,-.849,.849,.419,.435,z+end*.002,LIGHT)
+        mesh.mirrored([(.856,.344,z),(.894,.344,end*2.23),(.894,.45,end*2.23),(.856,.45,z)],ALLOY)
+    face_rectangle(mesh,-.55,.55,.493,.757,2.318,CHROME)
+    face_rectangle(mesh,-.54,.54,.508,.744,2.32,BLACK)
+    for i in range(-17,18):
+        x = i*.03
+        face_rectangle(mesh,x-.005,x+.005,.509,.743,2.323,CHROME)
+    face_rectangle(mesh,-.035,.035,.591,.692,2.33,0x9d151b)
+    face_rectangle(mesh,-.022,.022,.622,.631,2.334,LIGHT)
+    for radius,z,color in [(.139,2.323,CHROME),(.117,2.333,BLACK),(.104,2.338,LIGHT),(.092,2.343,0xd4e0de)]:
+        mesh.mirrored([(.696+radius*math.cos(t),.644+radius*math.sin(t),z)
+                       for t in (i*math.tau/32 for i in range(32))],color)
+    for a,b,y,h,z,color in [(.58,.812,.478,.528,2.322,CHROME),(.591,.801,.485,.519,2.327,AMBER),
+                            (.605,.816,.495,.799,-2.335,CHROME),(.62,.803,.51,.785,-2.34,TAIL),
+                            (.622,.801,.69,.784,-2.345,AMBER),(.622,.801,.514,.561,-2.345,LIGHT),
+                            (.62,.803,.595,.655,-2.347,TAIL_BRIGHT),(.35,.54,.527,.556,-2.338,TAIL)]:
+        mesh.mirrored([(a,y,z),(b,y,z),(b,h,z),(a,h,z)],color,z<0)
+    face_rectangle(mesh,-.26,.26,.498,.674,-2.336,0x222527)
+    face_rectangle(mesh,-.094,.094,.674,.696,-2.34,CHROME)
+    mesh.write('GAZ-24',4.735)
+
+
 if __name__ == '__main__':
     priora()
     volga()
+    volga24()

@@ -18,7 +18,7 @@ test('Garage models have working wheels, correct dimensions and usable speed lim
   model.animate(.1,.8,0,0,1.2)
   const attrs=model.body.children[0].geometry.attributes
   assert.equal(attrs.wheelTravel?.getX(0),Math.fround(1.2),car.key)
-  if(car.key==='GAZ-66'||car.key==='niva'){
+  if(car.key==='GAZ-66'||car.key==='niva'||car.key==='GAZ-24'){
    const {position,wheelPivot}=attrs,axles=new Set()
    for(let i=0;i<position.count;i++)if(wheelPivot.getZ(i)){
     axles.add(Math.sign(position.getX(i))+':'+Math.sign(position.getZ(i)))

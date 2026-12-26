@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {liftNetwork,cablePoint,offset} from './dombay-lifts.js?v=2'
+import {liftNetwork,cablePoint,offset} from './dombay-lifts.js?v=5'
 
 const steel='#4b5860',snow='#e9e8db',wood='#89573c',red='#bc3428',glass='#315569'
 const coats=['#e9ac32','#c53928','#428692','#395680','#ee7851','#334650']
@@ -20,8 +20,8 @@ function passenger(box,x,y,z,i,seated){
 function terminal(art,station,height){
  const {x,z,y,angle,line,end}=station
  const f=art.place(x,y,z,angle)
- const color=[red,'#265a81','#c08731'][line.i]
- const title='ДОМБАЙ '+(line.i+1)+'   ·   '+station.level+' М'
+ const color=line.color??[red,'#265a81','#c08731'][line.i]
+ const title=(line.title??'ДОМБАЙ '+(line.i+1))+'   ·   '+station.level+' М'
  art.level('public',2400)
  art.identify(title)
  const base=Math.min(...[-10,8].flatMap(u=>[-8,8].map(v=>{
@@ -33,6 +33,11 @@ function terminal(art,station,height){
  f.box(-1,6.4,0,18.6,.4,16.7,steel)
  f.box(-1,6.75,0,18.7,.35,16.8,color)
  f.box(-1,6.98,0,18.9,.12,17,snow)
+ for(const side of [-1,1]){
+  f.box(-1,6.17,side*7.95,18.4,.1,.1,'#ffe69f',0,0,2)
+  for(const u of [-8,-4,0,4,7])f.box(u,6.11,side*5.4,2.6,.09,.19,'#fff6d8',0,0,1)
+ }
+ for(let i=0;i<5;i++)f.box(-9.08,3.94,i*2.9-5.8,.11,2.15,2.72,glass,0,0,2)
  for(const side of [-1,1]){
   for(const u of [-9,-4,2,7.5])f.box(u,3.2,side*7.6,.34,6.4,.37,steel)
   f.frame(-1,6.68,side*8.42,side===1?0:Math.PI).sign(0,0,0,12,1.08,title,'#fff',color,true)
@@ -46,7 +51,7 @@ function terminal(art,station,height){
  }
  f.box(-9.38,3.2,0,.5,6.4,15.6,snow)
  f.box(-7.66,1.9,0,3.2,3.8,3.6,wood)
- f.box(-6,2.3,0,.1,1.6,3.4,glass)
+ f.box(-6,2.3,0,.1,1.6,3.4,glass,0,0,2)
  f.box(-1,5.64,0,.68,.54,6.2,steel)
  f.box(-1,5.2,0,1.1,.32,5.4,'#364046')
  f.box(-5,5.62,0,7.4,.24,.5,steel)
@@ -54,10 +59,7 @@ function terminal(art,station,height){
  f.box(-4.9,.8,0,.12,1.6,7.6,steel)
  f.box(-1,.68,0,2,1.36,1.5,steel)
  f.box(0,3.8,6.4,.19,1.1,2.8,color)
- f.frame(0,0,6.4,-Math.PI/2).sign(0,3.8,.102,2.7,1,end?'↓  D'+(line.i+1):'↑  D'+(line.i+1),'#fff',color)
- for(const side of [-1,1])for(let i=0;i<4;i++){
-  passenger(f.box,-3.7+i*2.15,.74,side*6.8,i+line.i+end,false)
- }
+ f.frame(0,0,6.4,-Math.PI/2).sign(0,3.8,.102,2.7,1,(end?'↓  ':'↑  ')+(line.region==='arkhyz'?line.i+1:line.id),'#fff',color)
  art.identify(null)
 }
 
@@ -105,14 +107,22 @@ function transfer(art,path){
 function carriages(group,line){
  const parts=[]
  const box=(...shape)=>parts.push(shape)
- const cabin=line.kind==='gondola',width=cabin?2.2:line.capacity*.49
+ const cabin=line.kind!=='chair_lift',width=cabin?2.2:line.capacity*.49
  box(0,-.55,0,.11,1.1,.11,steel)
  box(0,-.04,0,.48,.19,.18,'#27292b')
  if(cabin){
-  box(0,-1.36,0,2.1,.26,2.22,red)
-  box(0,-3.46,0,2.06,.43,2.2,red)
+  box(0,-1.36,0,2.1,.26,2.22,line.color??red)
+  box(0,-3.46,0,2.06,.43,2.2,line.color??red)
   box(0,-3.07,0,2.1,.42,2.24,snow)
   box(0,-3.27,0,2.14,.085,2.25,steel)
+  box(0,-1.52,0,2.04,.06,2.18,steel)
+  for(const side of [-1,1]){
+   box(0,-3.43,side*1.14,1.91,.06,.024,steel)
+   box(0,-2.38,side*1.11,.042,1.57,.075,steel)
+   box(0,-2.81,side*1.11,2.03,.07,.085,steel)
+   box(side*1.02,-2.38,0,.075,1.57,.042,steel)
+   box(side*1.02,-2.81,0,.085,.07,2.03,steel)
+  }
   for(const side of [-1,1]){
    box(side*1.01,-2.23,0,.05,1.32,2.14,glass)
    box(0,-2.23,side*1.08,2.04,1.32,.05,glass)
@@ -138,8 +148,8 @@ function carriages(group,line){
  const interior=[]
  const inside=(...shape)=>interior.push(shape)
  if(cabin){
-  inside(0,-1.36,0,2.1,.26,2.22,red)
-  inside(0,-3.46,0,2.06,.43,2.2,red)
+  inside(0,-1.36,0,2.1,.26,2.22,line.color??red)
+  inside(0,-3.46,0,2.06,.43,2.2,line.color??red)
   for(const side of [-1,1]){
    inside(side*1.01,-3.07,0,.09,.42,2.24,snow)
    inside(0,-3.07,side*1.08,2.06,.42,.09,snow)
@@ -152,7 +162,7 @@ function carriages(group,line){
   for(const side of [-1,1])inside(.48,-3.4,side*width/2,.08,1.05,.08,steel)
  }
 
- const n=Math.ceil(line.length/(cabin?95:64))
+ const n=line.kind==='cable_car'?1:Math.ceil(line.length/(cabin?95:64))
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),(2*n+1)*parts.length)
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.frustumCulled=false
@@ -173,7 +183,8 @@ function carriages(group,line){
    }
   }
   for(const dir of [-1,1])for(let i=0;i<n;i++){
-   const t=(i/n+time*[5,4.8,1.6][line.i]/line.length)%1
+   const phase=(i/n+time*(line.speed??[5,4.8,1.6][line.i])/line.length)%1
+   const t=line.kind==='cable_car'?1-Math.abs(1-phase*2):phase
    const s=line.length*(dir===1?t:1-t)
    if(ride?.station.line===line&&dir===ride.station.direction&&Math.abs(ride.distance-t*line.length)<28)continue
    place(cablePoint(line,s,dir),dir,i%3!==0)
@@ -188,8 +199,8 @@ function carriages(group,line){
  }
 }
 
-export function buildDombay(art,road,height){
- const network=liftNetwork(height)
+export function buildDombay(art,road,height,lines){
+ const network=liftNetwork(height,lines)
  for(const a of network.ends)terminal(art,a,height)
  for(const path of network.walks)transfer(art,path)
  const group=new T.Group()

@@ -1222,10 +1222,10 @@ export const messages=new Map([
   "VAZ-2101",
   "VAZ-2101",
   "VAZ-2101"]],
- ["Волга ГАЗ-3110",[
-  "Volga GAZ-3110",
-  "伏尔加 GAZ-3110",
-  "Volga GAZ-3110"]],
+ ["Волга ГАЗ-24",[
+  "Volga GAZ-24",
+  "伏尔加 GAZ-24",
+  "Volga GAZ-24"]],
  ["УАЗ-452",[
   "UAZ-452",
   "UAZ-452",

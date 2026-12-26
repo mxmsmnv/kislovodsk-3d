@@ -21,8 +21,8 @@ export function validSession(data,now=Date.now()){
 }
 
 function fallback(data){
- const {v,at,view,mode,speed,car,hash,air,cabin,radio,trip,horse,lift,nav,airport,source,guide,reverse,road}=data
- const copy={v,at,view,mode,speed,car,hash,air,cabin,radio,trip,horse,lift,nav,airport,source,guide,reverse,road}
+ const {v,at,view,mode,speed,car,hash,air,cabin,radio,trip,horse,lift,nav,airport,source,guide,reverse,road,headlights}=data
+ const copy={v,at,view,mode,speed,car,hash,air,cabin,radio,trip,horse,lift,nav,airport,source,guide,reverse,road,headlights}
  let encoded=encodeURIComponent(JSON.stringify(copy))
  for(const prop of ['source','nav','guide','radio','airport','trip','horse','lift','air']){
   if(encoded.length<=limit)break

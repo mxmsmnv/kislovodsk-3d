@@ -81,6 +81,7 @@ function roses(studio,at){
  }
 }
 import {lakeMig} from './lakeMig.js?v=2'
+import {saintNicholas} from './saint-nicholas.js?v=1'
 import {colonnadeLenin} from './colonnadeLenin.js?v=4'
 import {parkColonnade,chessHouse} from './parkDetails.js?v=2'
 function main(studio,at,height,atlas){
@@ -1099,7 +1100,7 @@ function surbVardan(studio,height){
 import {narzan,smallCascade,cranes} from './heritage.js?v=4'
 import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=352'
 import {middlePark} from './middle-park.js?v=4'
-import {boulevard} from './boulevard.js?v=3'
+import {boulevard} from './boulevard.js?v=351'
 import {staircase} from './staircase.js?v=1'
 import {restoreModel} from './model-library.js?v=13'
 import {krugozor} from './krugozor.js?v=6'
@@ -1141,12 +1142,13 @@ export function landmarks(studio,atlas,height,scene,models=new Map()){
  lermontovEagle(studio,height,atlas.keys.get('s22').n)
  middlePark(studio,height,atlas)
  boulevard(studio,scene,height)
+ saintNicholas(studio,height,atlas.keys.get('s35'))
  for(let [key,h] of Object.entries({p1:14,p2:12,p7:4.6,p10:10,p12:8,p13:10.4,s22:6.1,s60:2.75,p17:26,p18:10,s83:10}))atlas.keys.get(key).top=h
  let covered=new Set([...atlas.facades.values()].map(e=>e.rec.code))
  for(const [key] of churches)covered.add(key)
  for(let rec of atlas.records){
   const {code,x,z}=rec
-  if(['upper','upperTrack','s14','s81','pineSteps','pineView','teaHouse','p8','p9','s16','s22','s46','miraMuseumSquare','smallCascade'].includes(code))continue
+  if(['upper','upperTrack','s14','s35','s81','pineSteps','pineView','teaHouse','p8','p9','s16','s22','s46','miraMuseumSquare','smallCascade'].includes(code))continue
   if(x===-1124&&z===-1541)continue // Tsandera memorial is built by zanPark
   if(code==='s113')Object.assign(rec,{top:2.6,r:22,a:-.14,p:.28})
   if(code==='s25')Object.assign(rec,{top:3,r:42,a:-1.31,p:.21,alias:'Грот любви Уголок поцелуев'})

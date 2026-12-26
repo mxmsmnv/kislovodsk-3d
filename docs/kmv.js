@@ -103,8 +103,12 @@ export function regionalTraffic(group,routes,airCars){
  group.add(mesh)
  const matrix=new T.Matrix4(),color=new T.Color(),size=new T.Vector3(1.78,1.48,4.28)
  const palette=[0xe1e4e4,0x355578,0xb24531,0x484449,0xa9a79c]
- function update(time,eye,flow){
-  mesh.count=0
+ const lights=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),routes.length*16)
+ lights.name='Огни транспорта КМВ';lights.frustumCulled=false;lights.count=0
+ group.add(lights)
+ const lens=new T.Vector3(.26,.12,.09)
+ function update(time,eye,flow,night=0){
+  mesh.count=lights.count=0
   if(!flow)return
   for(const [i,route] of routes.entries()){
    const count=Math.min(4,Math.ceil(route.length*flow/550))
@@ -126,9 +130,16 @@ export function regionalTraffic(group,routes,airCars){
     matrix.setPosition(a,altitude+.85,b)
     mesh.setColorAt(mesh.count,color.set(tint))
     mesh.setMatrixAt(mesh.count++,matrix)
+    if(night>.15)for(const end of [-1,1])for(const side of [-1,1]){
+     matrix.makeRotationY(Math.atan2(dx,dz)).scale(lens)
+     matrix.setPosition(a+(dx*end*2.16+dz*side*.62)/length,altitude+.75,b+(dz*end*2.16-dx*side*.62)/length)
+     lights.setColorAt(lights.count,color.set(end===1?0xfff4bc:0xf92412))
+     lights.setMatrixAt(lights.count++,matrix)
+    }
    }
   }
   if(mesh.count)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  if(lights.count)lights.instanceMatrix.needsUpdate=lights.instanceColor.needsUpdate=true
  }
  return {update}
 }

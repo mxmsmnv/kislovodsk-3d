@@ -115,7 +115,7 @@ export function seasonMaterials(scene,ground,near,hills,complex,carGroup,west,de
   const mat=m.material,terrain=m===ground||m===near||m===west||m===detail||m===westPass||m===access||m===airport||m===elbrus,far=m===hills||m===gum||m===alpine||m===resorts,plaza=m.parent===complex.house
   visited.add(mat)
   const before=mat.onBeforeCompile,prior=mat.customProgramCacheKey()
-  mat.customProgramCacheKey=()=>prior+'season'+[terrain,far,plaza].join(',')
+  mat.customProgramCacheKey=()=>prior+'season'+[terrain,far,plaza,m===near].join(',')
   mat.onBeforeCompile=(s,r)=>{
    before.call(mat,s,r)
    s.uniforms.natural=natural
@@ -166,6 +166,13 @@ export function seasonMaterials(scene,ground,near,hills,complex,carGroup,west,de
      ${terrain||far?`
      float water=smoothstep(.025,.12,tone.b-tone.r)*smoothstep(.012,.075,tone.g-tone.r);
      float mask=mix(.77,.95,smoothstep(.22,.86,up))*(1.-water*.96);
+     ${m===near?`
+     // Cleared asphalt and painted pedestrian crossings retain their markings.
+     float chroma=max(tone.r,max(tone.g,tone.b))-min(tone.r,min(tone.g,tone.b));
+     float asphalt=(1.-smoothstep(.035,.085,chroma))*(1.-smoothstep(.27,.48,tone.r));
+     float stripe=smoothstep(.47,.81,tone.r)*smoothstep(.16,.5,tone.g);
+     mask*=1.-.89*max(asphalt,stripe);
+     `:''}
      vec3 frost=vec3(.82,.89,.96)*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)/max(tone,vec3(.00001));
      `:`
      float mask=max(smoothstep(.32,.85,up),foliage*clamp(.42+up,.0,1.));

@@ -84,3 +84,28 @@ test('Dombay lifts share a continuous route with the boarding platforms',async()
   }
  }
 })
+
+test('Every lift in Dombay and Arkhyz can board and arrive in both directions',async()=>{
+ const {liftNetwork,liftTrip,allDombayLines,cablePoint}=await import('../docs/dombay-lifts.js')
+ const {arkhyzLines}=await import('../docs/arkhyz-lifts.js')
+ for(const lines of [allDombayLines(resort.surface),arkhyzLines(resort.surface)]){
+  assert.equal(lines.length,6)
+  const network=liftNetwork(resort.surface,lines)
+  for(const station of network.ends){
+   const {x,z}=station.entry
+   assert.equal(network.platform(x,z),station.y)
+   assert.equal(network.near(x,z,16),station)
+   if(station.next)assert.equal(station.next.next,station)
+   const trip=liftTrip(station)
+   const {line,direction}=station
+   for(let s=0;s<line.length;s+=2){
+    const p=cablePoint(line,s,direction)
+    const floor=network.platform(p.x,p.z)??resort.surface(p.x,p.z,true)
+    assert.ok(p.y-floor>4.5,line.id+' · '+s)
+   }
+   for(let i=0;i<10000&&!trip.done;i++)trip.advance(.085,10)
+   assert.ok(trip.done,line.id)
+   assert.equal(trip.position.y,trip.arrival.y+5.6)
+  }
+ }
+})

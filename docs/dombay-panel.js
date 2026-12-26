@@ -1,9 +1,11 @@
 import {language} from './language.js?v=11'
-import {liftTrip} from './dombay-lifts.js?v=2'
+import {liftTrip} from './dombay-lifts.js?v=5'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 const text=(...labels)=>labels[column]
 const name=text('Домбай','Dombay','栋拜','Dombay')
+const arkhyz=text('Архыз','Arkhyz','阿尔希兹','Arhız')
+const titleFor=line=>line.region==='arkhyz'?arkhyz+' · '+line.title:name+' · '+(line.title??stage(line.i+1))
 const unit=text('м','m','米','m')
 const stage=n=>text('Очередь '+n,'Stage '+n,'第 '+n+' 段',n+'. etap')
 const altitude=n=>Math.round(n).toLocaleString(language)+' '+unit
@@ -36,17 +38,19 @@ export function liftPanel(network,controls){
   actions.replaceChildren()
   progress.hidden=true
   const {line,end,next}=station
-  const title=stage(line.i+1)
-  heading.textContent=name+' · '+title+' · '+altitude(station.level)
+  heading.textContent=titleFor(line)+' · '+altitude(station.level)
   const destination=line.ends[1-end]
-  status.textContent=(end?'↓ ':'↑ ')+altitude(destination.level)+' · '+(line.i?
+  status.textContent=(end?'↓ ':'↑ ')+altitude(destination.level)+' · '+(line.kind==='chair_lift'?
    text('Кресло','Chairlift','吊椅','Telesiyej'):text('Кабина','Gondola','缆车','Kabin'))
   if(!ready){
    button(text('Подойти к станции','Go to station','前往车站','İstasyona git'),()=>controls.walk(station.entry))
    return
   }
   button(end?text('Спуститься','Ride down','下山','İniş'):text('Сесть и подняться','Ride up','上山','Yukarı çık'),()=>board(station))
-  if(next)button(text('На '+(next.line.i+1)+'-ю очередь','Transfer to '+stage(next.line.i+1),'换乘 '+stage(next.line.i+1),stage(next.line.i+1)+' aktarma'),()=>controls.walk(next.entry))
+  if(next){
+   const label=next.line.title??text('На '+(next.line.i+1)+'-ю очередь','Transfer to '+stage(next.line.i+1),'换乘 '+stage(next.line.i+1),stage(next.line.i+1)+' aktarma')
+   button(label,()=>controls.walk(next.entry))
+  }
  }
  function board(station,saved){
   ride=liftTrip(station,saved?.distance)
@@ -57,7 +61,7 @@ export function liftPanel(network,controls){
   paused=!!saved
   progress.hidden=false
   actions.replaceChildren()
-  heading.textContent=name+' · '+stage(station.line.i+1)+' · '+(station.end?'↓ ':'↑ ')+altitude(ride.arrival.level)
+  heading.textContent=titleFor(station.line)+' · '+(station.end?'↓ ':'↑ ')+altitude(ride.arrival.level)
   button(rate+'×',()=>{
    rate=rate===1?4:rate===4?10:1
    actions.firstChild.textContent=rate+'×'

@@ -49,7 +49,7 @@ export function kit(){
  return {root,paint,joint,box,oval,rod,add,finish}
 }
 
-function street(k,id,geometry){
+function street(k,id,geometry,visitor){
  const {root:o,box,oval,rod,joint,add}=k
  const car=id==='niva',walk=id==='walk',motor=id==='moto',wheels=[],legs=[],arms=[]
  const radius=motor?.31:.35
@@ -145,7 +145,9 @@ function street(k,id,geometry){
  }
  if(!car){
   const h=walk?.91:seat[0],z=walk?0:seat[1]
-  oval(o,walk?0x28726d:coat,0,h+.31,z-(walk?0:.14),.226,.39,.155)
+  const jackets=[0x28726d,0xbf4233,0x345587,0xefab37,0x84426b,0x547d49]
+  const jacket=walk?jackets[(visitor??0)%jackets.length]:coat
+  oval(o,jacket,0,h+.31,z-(walk?0:.14),.226,.39,.155)
   oval(o,skin,0,h+.741,z-(walk?0:.27),.122,.158,.134)
   if(!rig)oval(o,walk?0x48322a:ivory,0,h+.81,z-(walk?-.02:.255),.15,.122,.16)
   if(rig){
@@ -182,7 +184,7 @@ function street(k,id,geometry){
    arms.push(arm)
    const elbow=[s*.088,-.31,walk?0:-.08]
    const hand=walk?[s*.108,-.58,-.095]:[s*(grip[0]-.205),grip[1]-h-.52,grip[2]-z+.23]
-   rod(arm,coat,[0,0,0],elbow,.083,.061);rod(arm,coat,elbow,hand,.062,.047)
+   rod(arm,walk?jacket:coat,[0,0,0],elbow,.083,.061);rod(arm,walk?jacket:coat,elbow,hand,.062,.047)
    oval(arm,rig?rubber:skin,...hand,.061,.079,.055)
    if(rig)box(knee,rubber,0,-.345,-.03,.149,.145,.143)
   }
@@ -240,7 +242,7 @@ function quadcopter({root:o,joint,box,oval,rod}){
  }
 }
 
-export function traveller(id,geometry){
- const k=kit(),animate=id==='quad'?quadcopter(k):id==='drone'?ka62(k):id==='plane'?su27(k):street(k,id,geometry)
+export function traveller(id,geometry,visitor){
+ const k=kit(),animate=id==='quad'?quadcopter(k):id==='drone'?ka62(k):id==='plane'?su27(k):street(k,id,geometry,visitor)
  return {body:k.finish(),animate,paint:k.paint}
 }

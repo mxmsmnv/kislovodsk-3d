@@ -1,3 +1,4 @@
+import {arkhyzStops} from './arkhyz-lifts.js?v=1'
 import {resortWater,resortLifts} from './resort-data.js?v=4'
 import {lifts} from './elbrus-sites.js?v=2'
 import {language} from './language.js?v=11'
@@ -30,6 +31,7 @@ export function registerResortFeatures(places,atlas,resorts,elbrus){
   atlas.records.push(rec)
  }
  if(resorts){
+  arkhyzStops(places,atlas,add)
   describe('dombay-4275','estate')
   describe('dombay-4372','lake')
   describe('dombay-5264','valley')
@@ -53,6 +55,10 @@ export function registerResortFeatures(places,atlas,resorts,elbrus){
    if(rec){rec.r=160;rec.p=.46;rec.a=-1.57}
    if(id==='D1')add('dombay-lift-transfer','Домбай · Пересадка D1 — D2',line.at(-1),150,
     'Домбай 2277 Мусса Ачитара канатная дорога D2',notices.dombay[column])
+  }
+  for(const [id,title] of [['B1','Маятниковая'],['A1','Кресельная · 1-я очередь'],['A3','Кресельная · 3-я очередь']]){
+   const points=resortLifts.find(([name])=>name.startsWith(id))[2]
+   add('dombay-lift-'+id,'Домбай · '+title,points[0],120,'Канатная дорога '+id,notices.dombay[column])
   }
   add('dombay-futuro','Домбай · Тарелка',[-85716.35,67223.16],48,
    'Мусса Ачитара гостиница Футуро Futuro',notices.dombay[column])

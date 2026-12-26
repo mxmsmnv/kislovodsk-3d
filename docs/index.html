@@ -119,7 +119,7 @@
 }
 </script>
 <script>performance.setResourceTimingBufferSize?.(1600)</script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=507">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=511">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -315,6 +315,7 @@
    <div id="miniStreet" hidden></div>
   </div>
   <div id="flightGuide">
+   <button type="button" id="headlights" data-headlights aria-pressed="false" hidden><kbd>L</kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h3a7 7 0 0 1 0 14h-3zM2 9l6-2M2 13l6-2M2 17l6-2"/></svg></button>
    <button type="button" id="driverView" aria-pressed="false" aria-label="Сменить вид · V" hidden><kbd>V</kbd><span>Кабина</span></button>
    <button id="walkRun" class="walk-action" aria-pressed="false" aria-label="Бег · R"><kbd>R</kbd> Бег</button>
    <button id="walkJump" class="walk-action" aria-label="Прыжок · Пробел"><kbd>␣</kbd> Прыжок</button>
@@ -359,6 +360,7 @@
  </div>
  <div class="touchTools">
   <button type="button" data-view>Кабина</button>
+  <button type="button" data-headlights aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h3a7 7 0 0 1 0 14h-3zM2 9l6-2M2 13l6-2M2 17l6-2"/></svg></button>
   <button type="button" data-horn aria-label="Сигнал"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h6l8-5v16l-8-5H3zM7 15l1 5h3l-1-5M20 8q4 4 0 8"/></svg></button>
  </div>
 </section>
@@ -595,7 +597,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=510"></script></body></html>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=513"></script></body></html>
 
 
 

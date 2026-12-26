@@ -111,10 +111,11 @@ export function panels($,hide,travel,section,garage){
  $('#info').addEventListener("click",()=>open(null))
  for(const [b,menu] of menus){
   b.onclick=()=>{
-   if(menu===$('#travel')&&b.getAttribute('aria-pressed')==='true'){
+   if(menu===$('#travel')&&b.getAttribute('aria-pressed')==='true'&&$('#chooseCar').getAttribute('aria-pressed')!=='true'){
     open(null);travel('map');return
    }
    open(current===b?null:b)
+   if(current===$('#drone')&&$('#chooseCar').getAttribute('aria-pressed')==='true')cars(true)
    if(current===$('#sights')){
     const search=aside.querySelector('input[type=search]')
     search.focus({preventScroll:true})
@@ -129,6 +130,7 @@ export function panels($,hide,travel,section,garage){
  $('#travel').onclick=async e=>{
   const car=e.target.closest('[data-car]')
   if(car){
+   if(car.getAttribute('aria-pressed')==='true'){open(null);return}
    const request=++selection
    if(await garage.choose(car.dataset.car)&&request===selection&&!$('#garage').hidden){
     open(null);travel('niva')

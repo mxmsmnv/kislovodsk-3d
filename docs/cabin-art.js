@@ -4,7 +4,7 @@ export const interiors={
  'GAZ-66':{style:'gaz66',rim:259,hub:926,spokes:3,accent:'#a7ab8b',badge:'ГАЗ',pillar:622,trim:'#69714a'},
  niva:{style:'niva',rim:229,hub:927,spokes:3,accent:'#d13537',badge:'ВАЗ',pillar:545,trim:'#232831'},
  'VAZ-2101':{style:'classic',rim:227,hub:921,spokes:2,accent:'#eee0b9',badge:'ВАЗ',pillar:562,trim:'#875131'},
- 'Volga-3110':{style:'volga',rim:213,hub:907,spokes:4,accent:'#b1baca',badge:'ГАЗ',pillar:502,trim:'#50535c'},
+ 'GAZ-24':{style:'volga',rim:231,hub:925,spokes:2,accent:'#ced1d3',badge:'ГАЗ',pillar:526,trim:'#363735'},
  BMW_X5_2020_e0cb9b7d5f:{style:'bmw',rim:218,hub:917,spokes:3,accent:'#c9d4db',badge:'BMW',pillar:492,trim:'#624332'},
  Dodge_CHALLENGER_2018_25a0a63d9c:{style:'dodge',rim:224,hub:918,spokes:3,accent:'#d83d36',badge:'DODGE',pillar:475,trim:'#373737'},
  Lamborghini_HURACAN_2021_196187b593:{style:'lambo',rim:217,hub:913,spokes:3,accent:'#ff8a26',badge:'',pillar:428,trim:'#2e3238'},
@@ -175,7 +175,7 @@ export function paintCabin(c,spec){
    }
   }
   if(!heli){
-   const paint={classic:'#cbb990',niva:'#465e55',volga:'#70353c',bmw:'#334f74',dodge:'#627964',lambo:'#214a84'}
+   const paint={classic:'#cbb990',niva:'#465e55',volga:'#171a1e',bmw:'#334f74',dodge:'#627964',lambo:'#214a84'}
    if(paint[s]){
     const v=s==='lambo'?637:670
     poly(grad(v-43,v+13,'#b1bcc5',paint[s],'#1b2431'),202,v+14,409,v-31,1103,v-31,1470,v+14)
@@ -371,6 +371,26 @@ export function paintCabin(c,spec){
   return
  }
  const sport=s==='lambo',lux=s==='bmw',muscle=s==='dodge',van=s==='gazelle'
+ if(s==='volga'){
+  // First-series GAZ-24: straight metal fascia, padded hood and chrome trim.
+  rect(-450,734,2550,244,grad(734,977,'#343535','#252728','#111213'))
+  rect(518,669,565,217,grad(669,886,'#353638','#161819','#0e0f11'),25)
+  rect(541,697,518,174,grad(700,870,steel,'#434747',steel),13)
+  rect(547,703,506,162,'#151719',10)
+  for(const y of [733,875])line(-400,y,2080,y,4,steel)
+  for(const x of [384,454,1091,1392])knob(x,819,20)
+  rect(1134,753,216,95,steel,6)
+  rect(1139,758,206,85,'#151719',3)
+  for(const x of [1158,1326])knob(x,787,16)
+  rect(1180,770,125,29,'#495044',2)
+  for(let i=0;i<27;i++)line(1184+4.5*i,778,1184+4.5*i,i%5?784:791,1,cream)
+  line(1222,773,1222,797,2,orange)
+  for(let i=0;i<5;i++)rect(1164+32*i,810,27,23,'#dbd6c9',3)
+  rect(1470,758,434,110,'#232525',6)
+  rect(1654,775,87,16,steel,6)
+  for(let i=0;i<21;i++)line(1497+13*i,702,1497+13*i,719,6,'#101010')
+  return
+ }
  if(s==='classic'){
   rect(-300,745,2500,163,grad(745,908,'#6e391c','#a36334','#63351f'))
   for(let i=0;i<77;i++)line(-230,750+i*2,1920,750+i*2+sin(i)*8,.9,'#30140644')
@@ -425,13 +445,8 @@ export function paintCabin(c,spec){
    }
    rect(x-12,750,24,10,steel,3)
   }
-  if(s==='volga'){vent(1094,712,244,76);for(let i=0;i<6;i++)rocker(1112+39*i,808)}
  }
  if(!van){vent(301,739,150,78);vent(1511,735,160,79)}
- if(s==='volga'){
-  knob(377,870,29)
-  for(const [i,key] of ['0','I','II'].entries())text(key,347+30*i,833,13,cream)
- }
  if(lux||sport||muscle){
   const x=lux?1072:1115,v=lux?629:sport?798:696,w=lux?373:sport?221:272,h=lux?153:193
   bezel(x,v,w,h,13)
@@ -652,16 +667,36 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
   text(gear,800,796,16,'#e5e7ed')
   return
  }
- const van=s==='gazelle',muscle=s==='dodge',volga=s==='volga'
+ if(s==='volga'){
+  rect(552,709,496,149,grad(709,858,'#84959b','#5d737d','#384c54'),6)
+  rect(570,725,460,63,'#171b1b',5)
+  const length=422*min(160,speed)/160
+  rect(589,759,422,16,'#3a4140')
+  rect(589,759,length,16,'#df3524')
+  for(let i=0;i<=32;i++){
+   const x=589+i*422/32
+   line(x,755,x,i%4?749:743,1.6,cream)
+   if(i%4===0)text(i*5,x,735,14,cream)
+  }
+  text('км/ч',800,799,12,cream)
+  rect(759,811,82,30,'#15171a',4)
+  text(k,800,827,23,cream,'monospace')
+  for(const [x,label] of [[594,'А'],[673,'Масло'],[927,'°С'],[1006,'Бензин']]){
+   text(label,x,839,12,cream)
+   for(let i=-3;i<=3;i++)line(x+i*8,810,x+i*8,815,1,cream)
+  }
+  return
+ }
+ const van=s==='gazelle',muscle=s==='dodge'
  const ink=van?'#9eeeab':muscle?'#fff5ed':cream
- const y=muscle?766:van?763:volga?774:785
- const gap=muscle?117:van?105:volga?72:70
- const r=muscle?79:van?73:volga?62:65
+ const y=muscle?766:van?763:785
+ const gap=muscle?117:van?105:70
+ const r=muscle?79:van?73:65
  if(!muscle)bezel(580,y-86,440,174,22)
  if(muscle)for(const d of [-1,1])disc(800+d*gap,y,86,grad(678,850,steel,black,steel))
 
  dial(800-gap,y,r,rpm,8,'×1000',1,ink)
- dial(800+gap,y,r,speed,muscle?280:van?200:volga?200:180,'км/ч',20,ink)
+ dial(800+gap,y,r,speed,muscle?280:van?200:180,'км/ч',20,ink)
  if(muscle||van){
   const display=van?'#b0e3fb':ink
   rect(758,y-39,84,78,van?'#12344a':black,4)
@@ -669,7 +704,6 @@ export function paintInstruments(c,spec,{speed,alt,yaw,bank,slope,limit,reverse}
   text(gear,800,y+49,13,ink)
  }else{
   for(const d of [-1,1])for(let i=0;i<2;i++)dial(800+176*d,y+64*i-33,29,i?64:78,100,i?'%':'°C',20,ink)
-  if(volga)for(let i=0;i<6;i++)rect(694+i*38,857,26,9,i===2?'#52764e':'#3c292a',2)
  }
 }
 export function paintHub(c,spec){
@@ -707,7 +741,7 @@ export function paintHub(c,spec){
   for(let i=0;i<2;i++)line(58+i*12,12,70+i*12,-12,8,'#e13531')
  }else{
   rect(-71,-52,142,104,grad(-52,52,'#d3d5d6','#6d7277'),17)
-  rect(-64,-45,128,90,s==='classic'?'#942b24':'#1c2b38',12)
+  rect(-64,-45,128,90,s==='classic'||s==='volga'?'#942b24':'#1c2b38',12)
   text(badge,0,0,43,cream,'Georgia')
  }
 }

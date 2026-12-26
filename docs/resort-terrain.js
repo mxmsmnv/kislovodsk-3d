@@ -2,10 +2,12 @@ import * as T from './three.module.min.js'
 import {relief} from './ranges.js?v=486'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
 import {river,bridge} from './mara-terrain.js?v=9'
-import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
-import {refineDombay,gradeDombay} from './dombay-lifts.js?v=2'
-import {resortPlaces} from './dombay-places.js?v=1'
-import {buildDombay} from './dombay-scene.js?v=2'
+import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets} from './resort-data.js?v=4'
+import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=5'
+import {arkhyzLines} from './arkhyz-lifts.js?v=1'
+import {resortPlaces} from './dombay-places.js?v=4'
+import {buildDombay} from './dombay-scene.js?v=5'
+import {resortLife} from './resort-life.js?v=4'
 import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math
@@ -114,84 +116,6 @@ function park(art,height){
  art.identify(null)
 }
 
-function station(art,height,x,z,yaw,title,color){
- const f=art.place(x,height(x,z),z,yaw)
- art.identify(title)
- art.level('public',1900)
- f.box(0,3.5,0,19,8.2,21,'#e3e1da')
- f.box(0,4.3,0,19.4,4.1,21.4,'#34424a')
- f.box(0,7.5,0,20.4,1.5,22.2,color)
- f.box(0,8.32,0,21,.22,22.8,'#e4e6e4')
- for(const side of [-1,1]){
-  for(let i=-4;i<=4;i++)f.box(side*9.8,4.3,i*2.3,.18,4.25,.18,'#9ba2a1')
-  f.box(side*7,2.2,10.61,3.2,4.4,.18,'#3e4e54')
- }
- f.sign(0,7.5,11.15,18.3,1,title,'#fff',color)
- f.sign(0,7.5,-11.15,18.3,1,title,'#fff',color)
- art.identify(null)
-}
-
-function cableways(art,road,height){
- const cabins=[]
- for(const [name,kind,line] of resortLifts){
-  if(/^D[123]/.test(name))continue
-  const [x,z]=line[0],[u,v]=line.at(-1)
-  const length=hypot(u-x,v-z),angle=atan2(v-z,u-x)
-  const f=art.place(x,0,z,angle)
-  const count=Math.max(2,Math.ceil(length/150))
-  const seats=kind==='chair_lift',color=seats?'#c79733':x< -100000?'#336da7':'#c23b32'
-  const heights=[]
-  art.level('land',4500)
-  for(let i=0;i<=count;i++){
-   const along=length*i/count
-   const y=height(x+(u-x)*i/count,z+(v-z)*i/count)
-   const top=y+(i===0||i===count?6:12)
-   heights.push(top)
-   f.cyl(along,(top+y)/2,0,.63,top-y,'#777e82')
-   f.box(along,top,0,1.3,.36,6.8,'#667078')
-   for(const side of [-1,1])f.box(along,top+.26,side*2.65,2.1,.35,.62,'#3b4750')
-   if(!i)continue
-   const prev=heights[i-1],start=length*(i-1)/count
-   for(const side of [-1,1])f.rod(start,prev+.33,side*2.65,along,top+.33,side*2.65,.11,'#35383e')
-  }
-  const n=kind==='cable_car'?1:Math.max(2,Math.ceil(length/(seats?68:110)))
-  for(const side of [-1,1])for(let i=0;i<n;i++)cabins.push({x,z,u,v,angle,length,count,heights,side,i,n,color,seats})
- }
- const geometry=new T.BoxGeometry(1,1,1)
- const pieces=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),cabins.length*3)
- const part=new T.Object3D()
- pieces.frustumCulled=false
- road.add(pieces)
- function update(sec){
-  let i=0
-  for(const c of cabins){
-   const {x,z,u,v,length,count,side,heights,seats}=c
-   const phase=(c.i/c.n+sec*4.4/length)%1
-   const t=side===1?phase:1-phase
-   const step=Math.min(count-1,Math.floor(t*count)),fraction=t*count-step
-   const h=heights[step]+(heights[step+1]-heights[step])*fraction
-   const px=x+(u-x)*t-(v-z)*side*2.65/length,pz=z+(v-z)*t+(u-x)*side*2.65/length
-   part.rotation.y=-c.angle
-   for(const [dy,w,b,d,tint] of [[-.49,.12,1.54,.12,'#383f42'],[-1.56,1.8,.61,2.1,c.color],[-2.5,1.72,1.32,2.04,seats?'#6c717b':'#364452']]){
-    part.position.set(px,h+dy,pz)
-    part.scale.set(w,b,d)
-    part.updateMatrix()
-    pieces.setMatrixAt(i,part.matrix)
-    if(!sec)pieces.setColorAt(i,new T.Color(tint))
-    i++
-   }
-  }
-  pieces.instanceMatrix.needsUpdate=true
- }
- update(0)
- for(const [x,z,yaw,title,color] of [
-  [-88024,67717,1.57,'ДОМБАЙ','#454c55'],
-  [-123580,39536,.27,'МЛЕЧНЫЙ ПУТЬ','#326aa3'],[-123709,39558,-.42,'СЕВЕРНОЕ СИЯНИЕ','#485d9a'],
-  [-124484,38737,.77,'ЛУННЫЙ ЭКСПРЕСС','#1b7894'],[-124565,38688,.3,'ЗЕЛЁНАЯ ПЛАНЕТА','#3e7950']
- ])station(art,height,x,z,yaw,title,color)
- return update
-}
-
 export function buildResorts(scene,art,terrain,height,hasMara=true){
  // The higher-resolution Mara survey owns this shared rectangle.
  const material=relief(scene,hasMara?[[-70000,7000,-56000,18000]]:[])
@@ -216,8 +140,16 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  highway(road,art,arkhyzLine,arkhyzBridges,'Дорога на Архыз',[
   [1541,'ЗЕЛЕНЧУКСКАЯ →'],[2902,'КАРДОНИКСКАЯ'],[3978,'ЗЕЛЕНЧУКСКАЯ'],[6284,'НИЖНИЙ АРХЫЗ'],
   [8715,'АРХЫЗ'],[9760,'РОМАНТИК'],[9910,'ЛУННАЯ ПОЛЯНА']])
- village(art,height,resortPlaces(art,height))
+ const dombay=buildDombay(art,road,height,allDombayLines(height))
+ const arkhyz=buildDombay(art,road,height,arkhyzLines(height))
+ const network=(x)=>x< -100000?arkhyz:dombay
+ const lifts={
+  ends:[...dombay.ends,...arkhyz.ends],
+  near:(x,z,limit)=>network(x).near(x,z,limit),
+  platform:(x,z)=>network(x).platform(x,z),
+  update:(t,ride,external,x)=>network(x).update(t,ride,external)
+ }
+ village(art,height,resortPlaces(art,height,lifts.ends))
  park(art,height)
- const update=cableways(art,road,height)
- return {land,road,update,lifts:buildDombay(art,road,height)}
+ return {land,road,update:resortLife(art,road,height,lifts.ends),lifts,lakes:resortLakes.map(([, ,ring])=>ring.flat())}
 }

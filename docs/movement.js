@@ -189,6 +189,7 @@ export function keyboardNavigation({$,cv,modes,attitude,refresh,flying,plane=()=
   // At 20 km/h this covers about 10 metres including coasting.
   roll(){last=performance.now();velocity[1]=1;roll=1.35},
   get moving(){return last!==null&&(!plane()||keys.size>0||velocity.some(v=>abs(v)>.001))},
+  get braking(){return keys.has('KeyS')||keys.has('ArrowDown')},
   get diveHeld(){return keys.has('KeyF')&&!keys.has('KeyR')&&!keys.has('PageUp')}
  }
 }

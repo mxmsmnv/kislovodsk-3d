@@ -20,7 +20,7 @@ const channels={
  folk:['Фолк','Folk','民谣','Folk'],
  metal:['Метал','Metal','金属乐','Metal']
 }
-const presets={niva:'caucasus','GAZ-66':'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','Volga-3110':'chanson',
+const presets={niva:'caucasus','GAZ-66':'caucasus','UAZ-452':'caucasus','VAZ-2101':'chanson','GAZ-24':'chanson',
  'Ikarus-280':'chanson',minibus:'pop',BMW:'classic',Dodge:'pop',Lamborghini:'trance'}
 const column=['ru','en','zh','tr'].indexOf(language)
 const keys=Object.keys(channels)

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=372'
+import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=373'
 
 // A dedicated near pass keeps the steering column, glass and controls independent
 // of the very long clipping range used by the terrain and the globe.
@@ -95,7 +95,7 @@ function assembly(spec){
    for(const x of [-326,-276])box(column,x,-19,-132,32,25,32,ink)
   }
  }else{
-  const veteran=['classic','uaz','bus'].includes(s),sport=s==='lambo',classic=s==='classic'
+  const veteran=['classic','uaz','bus','volga'].includes(s),sport=s==='lambo',classic=s==='classic'
   const k=535/focal
   column.position.set(0,(500-spec.hub)*k,-535);column.scale.setScalar(k)
   column.rotation.x=truck?-.67:bus?-.83:s==='uaz'?-.53:classic?-.27:-.28
@@ -145,7 +145,7 @@ function assembly(spec){
    sphere(control,0,0,6,48,48,25,ink)
   }else if(veteran){
    for(const d of [-1,1]){
-    const height=classic?6:s==='uaz'?60:33
+    const height=s==='volga'?0:classic?6:s==='uaz'?60:33
     const width=classic?10:17
     plate(control,[[0,-width],[d*(r-7),height-width*.42],[d*(r-7),height+width*.42],[0,width]],13,-10,rubber)
     if(classic)rod(control,[d*55,4,9],[d*(r-20),height+1,8],3,chrome)
@@ -153,6 +153,10 @@ function assembly(spec){
    if(s==='uaz')rod(control,[0,0,0],[0,-r,0],15,rubber)
    sphere(control,0,0,6,52,52,23,ink)
    if(classic)mesh(control,new T.TorusGeometry(50,4,8,56),chrome,0,0,16)
+   if(s==='volga'){
+    mesh(control,new T.TorusGeometry(r*.76,3,8,80),chrome,0,0,15)
+    for(const d of [-1,1])rod(control,[d*49,0,15],[d*r*.76,0,15],4,chrome)
+   }
   }else if(s==='niva'){
    mesh(control,new T.TorusGeometry(r,20,14,8,.063),accent,0,0,0).rotation.z=Math.PI/2-.031
    for(const d of [-1,1]){
@@ -207,7 +211,7 @@ function assembly(spec){
   }else if(classic||s==='uaz'||s==='niva'||s==='volga'){
    const shift=s==='uaz'?393:324
    rod(root,[shift+19,-464,-621],[shift,-340,-637],8,chrome)
-   sphere(root,shift,-338,-637,25,23,26,s==='volga'?'#902421':ink)
+   sphere(root,shift,-338,-637,25,23,26,ink)
    sphere(root,shift,-326,-624,15,7,10,'#3f4245')
   }
  }
@@ -217,7 +221,7 @@ function assembly(spec){
  const passenger=bus||s==='gazelle',air=jet||heli
  const width=air?890:bus?1480:truck?1320:1140,back=truck?825:bus?3450:passenger?2660:air?815:1630
  const ceiling=bus?640:jet?836:535
- const fabric=truck?'#664432':bus?'#5c6872':s==='classic'?'#79442b':s==='uaz'?'#53583e':s==='bmw'?'#714a39':s==='volga'?'#57595e':'#26292f'
+ const fabric=truck?'#664432':bus?'#5c6872':s==='classic'?'#79442b':s==='uaz'?'#53583e':s==='bmw'?'#714a39':s==='volga'?'#5b3025':'#26292f'
  const post=bus?'#e6e1d4':air?'#3b484c':spec.trim
  const front=-896
  box(root,0,-1030,-859,3500,590,18,ink)

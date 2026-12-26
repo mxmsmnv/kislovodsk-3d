@@ -567,6 +567,8 @@ nav #tools #gyro[hidden]{display:none}
 #cameraPad.onGround #flightGuide :is([data-key=KeyR],[data-key=KeyF],[data-key=KeyC]){display:none}
 #cameraPad.onGround #flightGuide button{left:0}
 #cameraPad.onGround #flightGuide :is([data-signal=horn],[data-signal=bike]){display:flex;grid-area:4/2}
+#cameraPad.onGround #flightGuide #headlights:not([hidden]){display:flex;grid-area:4/3}
+#cameraPad #flightGuide #headlights[aria-pressed=true],body.touchDriving #touchDrive [data-headlights][aria-pressed=true]{background:var(--gold);color:#241f16}
 #cameraPad.onGround #flightGuide [data-key=KeyZ]{grid-area:3/1}
 #cameraPad.onGround #flightGuide [data-key=KeyX]{grid-area:3/3}
 @media(max-height:582px){
@@ -987,6 +989,11 @@ body:has(#carRadio:not([hidden])):has(#airportDrive:not([hidden])) #driveNav{top
 #touchDrive .touchTools{left:var(--left);right:auto;bottom:calc(var(--bottom) + var(--wheelSize) + 34px)}
 #touchDrive .touchTools button{height:42px;padding-inline:10px;border-radius:11px;font-size:13px}
 #touchDrive .touchTools svg{width:22px;height:22px}
+#touchDrive .touchTools [data-headlights]{min-width:42px}
+@media(max-width:365px){
+ #touchDrive .touchTools button{padding-inline:6px}
+ #touchDrive .touchTools [data-headlights]{min-width:36px}
+}
 body.touchDriving nav #tools:not(.wide)>button:not(#wide):not(#drone){display:none}
 body.touchDriving nav:has(#tools.wide){z-index:8}
 body.touchDriving nav #tools.wide{z-index:1;max-height:calc(100dvh - 24px);overflow:auto}
