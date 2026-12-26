@@ -4,7 +4,8 @@ import * as T from './three.module.min.js'
 import {serviceBody,services,sedan} from './serviceVehicles.js?v=5'
 import {detailKamazCab} from './kamaz-cab.js?v=1'
 import {chineseCars,exoticFamily,isChineseCar,yardAssets,yardModels} from './yard-assets.js?v=3'
-import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=8'
+import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=351'
+import {cars,garageByKey} from './garage-cars.js?v=1'
 import {tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=378'
 import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
 
@@ -106,6 +107,7 @@ export function lampPositions(geometry,[name,length,height,width]){
 }
 
 const authoredRims=new Set([
+ 'GAZ-24','GAZ-66','niva',
  'Lada-Priora','Lamborghini_HURACAN_2021_196187b593','GMC_SIERRA_2020_c276c8a322',
  'Ford_BRONCO_2021_858c4407ac','Chevrolet_MALIBU_2022_55aa80115e','Buick_REGAL_2018_f1543a3060',
  'Porsche_TAYCAN_2020_875072396e','Hyundai_KONA_2022_7d1d7fda8e','Volkswagen_PASSAT_2020_b6c08f2339',
@@ -120,6 +122,7 @@ const labels={
 export function carLabel(id){
  if(yardAssets[id])return yardAssets[id][0]
  if(labels[id])return labels[id]
+ if(garageByKey.has(id))return garageByKey.get(id).label
  const clean=id.replace(/_[a-f\d]{10}$/,'').replaceAll('_',' ').replace(' check','')
  return clean.replace(/\b[A-Z]{4,}\b/g,m=>m[0]+m.slice(1).toLowerCase())
 }
@@ -183,10 +186,11 @@ export function vehicles(parent,mobile,prepareFade){
   pending.set(name,showcase)
   try{
    const asset=yardAssets[name],spec=asset?null:Object.values(services).find(a=>a[0]===name)
-   const file=asset?'yard/'+asset[1]:name==='minibus'?'GAZelle-Next':spec?sedan:name
+   const garageCar=garageByKey.get(name)
+   const file=garageCar?.file??(asset?'yard/'+asset[1]:spec?sedan:name)
    let base=null
    if(!spec||name==='taxi'||name==='minibus'){
-    try{base=carGeometry(await readAsset(new URL('./cars/'+file+'.glb?v=12',import.meta.url)))}
+    try{base=carGeometry(await readAsset(new URL('./cars/'+file+'.glb?v='+(garageCar?.version??12),import.meta.url)))}
     catch(error){if(name!=='minibus')throw error}
    }
    const geometry=spec?serviceBody(spec,base):name==='KamAZ-54901'?detailKamazCab(base,model[1]):base
@@ -342,7 +346,13 @@ export function vehicles(parent,mobile,prepareFade){
    load(request.model,request.showcase)
   }
  }
- return {begin,draw,visible,finish,ready,pick,parkedFootprint,inspectionModels:()=>list?[...list.local,...list.city,...fleetPools(list).infrequent,...fleetPools(list).exotic,services.bus,...yardModels.filter(([id])=>id!=='KamAZ-5320'&&id!=='Ikarus-280')]:[],bodyHeight:car=>modelOf(car)?.[2]??(car.bus?2.72:car.truck?3.04:1.66)}
+ function inspectionModels(){
+  if(!list)return []
+  const models=[...list.local,...list.city,...list.rare,...Object.values(services),...yardModels,...cars.map(car=>car.spec)]
+  return [...new Map(models.map(spec=>[spec[0],spec])).values()]
+ }
+ return {begin,draw,visible,finish,ready,pick,parkedFootprint,inspectionModels,
+  bodyHeight:car=>modelOf(car)?.[2]??(car.bus?2.72:car.truck?3.04:1.66)}
 }
 
 // Fit the heading to a wheelbase either side of the centre. Averaging

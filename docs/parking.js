@@ -2,7 +2,7 @@ import {excludedBays} from './conflicts.js?v=9'
 import * as T from './three.module.min.js'
 import {meetsVehicle,carTop,vehicleContact} from './walkTraffic.js?v=369'
 import {yardAssets} from './yard-assets.js?v=3'
-import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=9'
+import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=351'
 
 // A small, always-available car for distant spaces and during GLB streaming.
 function silhouette(){
@@ -51,7 +51,8 @@ const showcaseContacts={
  'street-sweeper':[-1.25,.66,.015,.022],
  'tow-truck':[-1.475,3.375,0,0],
  'tracked-excavator':[-3.25,-.10,0,0],
- 'Volga-3110':[-1.4,1.4,0,0]
+ 'Volga-3110':[-1.4,1.4,0,0],
+ 'GAZ-24':[-1.4,1.4,0,0]
 }
 
 function showcaseSurface(b,ground,dx,dz){

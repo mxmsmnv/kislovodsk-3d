@@ -3,6 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import * as T from '../docs/three.module.min.js'
 import {vehicles,carGeometry,chooseModel} from '../docs/vehicles.js'
 import {detailKamazCab} from '../docs/kamaz-cab.js'
+import {cars} from '../docs/garage.js'
 import {yardAssets,exoticFamily,chineseCars,isChineseCar,yardModels} from '../docs/yard-assets.js'
 import {insideFleetYard,inspectionBays} from '../docs/bus-yard.js'
 import {vehicleDetails,vehicleTrim,plateMounts} from '../docs/vehicle-details.js'
@@ -94,11 +95,12 @@ for(const mobile of [true,false]){
  const bays=inspectionBays(fleet.inspectionModels())
  const used=new Set(bays.map(b=>b.model[0]))
  assert.equal(used.size,bays.length)
- assert.ok(Object.keys(yardAssets).filter(id=>id!=='KamAZ-5320'&&id!=='Ikarus-280').every(id=>used.has(id)))
+ assert.ok(Object.keys(yardAssets).every(id=>used.has(id)))
  assert.ok(passengerNames.every(id=>used.has(id)))
- assert.equal([...used].filter(id=>id.startsWith('KamAZ')).length,1)
+ assert.equal([...used].filter(id=>id.startsWith('KamAZ')).length,2)
  assert.equal([...used].filter(id=>id.startsWith('Honda')).length,1)
- assert.ok(!used.has('taxi'))
+ assert.ok(cars.every(car=>used.has(car.key)))
+ assert.ok(['taxi','delivery','minibus'].every(id=>used.has(id)))
  for(const bay of bays){
   assert.ok(insideFleetYard(bay.x,bay.z),bay.model[0])
   const yaw=.325,dx=Math.cos(yaw),dz=Math.sin(yaw)
