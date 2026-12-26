@@ -131,6 +131,13 @@ export function carRadio(panel,sound,focus){
    if(show)tune(keys.indexOf(presets[car.key.split('_')[0]]??'pop'))
    else sound.radio(null)
   },
+  snapshot(){return {channel:keys[current],paused}},
+  resume(data){
+   const index=keys.indexOf(data?.channel)
+   if(index<0)return
+   paused=data.paused===true
+   tune(index)
+  },
   update(){
    const levels=sound.radioLevels()
    for(let i=0;i<waves.length;i++)waves[i].style.transform='scaleY('+(levels?.[i]??.18)+')'

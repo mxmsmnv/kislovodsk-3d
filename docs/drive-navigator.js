@@ -149,11 +149,14 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   fields[1].focus({preventScroll:true})
  }
  open.onclick=find('[data-change]').onclick=show
- fold.onclick=()=>{
-  const compact=active.classList.toggle('compact')
+ function setCompact(compact){
+  active.classList.toggle('compact',compact)
   fold.textContent=compact?'⌄':'⌃'
   fold.setAttribute('aria-expanded',String(!compact))
   fold.setAttribute('aria-label',word(compact?'expand':'hide'))
+ }
+ fold.onclick=()=>{
+  setCompact(!active.classList.contains('compact'))
   focus()
  }
  find('[data-close]').onclick=close
@@ -182,12 +185,15 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
    origin=undefined
    fields[0].value=word('current')
   }
+  activate(path,destination,view().limit,false)
+ }
+ function activate(path,place,speed,compact){
   route=path
-  average=view().limit
+  average=speed
   startTime=performance.now()
   startMinutes=clock()
-  if(active.classList.contains('compact'))fold.click()
-  target=destination
+  setCompact(compact)
+  target=place
   offSince=undefined
   last=0
   close()
@@ -239,6 +245,20 @@ export function driveNavigator({panel,view,stop,focus,relocate,roads,places,disp
   escape(){
    if(edit.hidden)return false
    close()
+   return true
+  },
+  snapshot(){
+   return route?{x:target.x,z:target.z,average,compact:active.classList.contains('compact')}:null
+  },
+  resume(data){
+   if(!visible||!Number.isFinite(data?.x)||!Number.isFinite(data.z))return false
+   prepare()
+   const place=catalog.find(p=>p.x===data.x&&p.z===data.z)
+   if(!place)return false
+   const from=view(),path=network.plan(from,place)
+   if(!path)return false
+   const speed=Number.isFinite(data.average)&&data.average>0&&data.average<=500?data.average:from.limit
+   activate(path,place,speed,data.compact===true)
    return true
   },
   update,

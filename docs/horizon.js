@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 
 // NASA Earth Observatory, Blue Marble shaded relief and bathymetry, GIBS EPSG:4326.
 // Ray coordinates are east, up, south. Work in Earth radii to avoid far-plane clipping.
-export function horizon(scene,camera,refresh,imagery){
+export function horizon(scene,camera,refresh,imagery,defer=false){
  const spin=new T.Quaternion(),view=new T.Quaternion(),matrix=new T.Matrix4()
  const uniforms={solar:{value:new T.Vector3()},wind:{value:0},globe:{value:new T.Matrix3()},...imagery,inv:{value:camera.projectionMatrixInverse},basis:{value:camera.matrixWorld},sunlight:{value:1}}
  // Seed once, so the sky and both cloud layers remain stable between frames.
@@ -20,13 +20,18 @@ export function horizon(scene,camera,refresh,imagery){
  noise.needsUpdate=true
  uniforms.noiseMap={value:noise}
  const loader=new T.TextureLoader()
- let ready=0
- for(const key of ['world','caucasus']){
+ let ready=0,requested=false
+ function loadTextures(){
+  if(requested)return
+  requested=true
+  for(const key of ['world','caucasus']){
   const tx=loader.load(key+'.jpg',()=>{ready++;refresh()})
   tx.colorSpace=T.SRGBColorSpace
   if(key==='world')tx.wrapS=T.RepeatWrapping
-  uniforms[key]={value:tx}
+   uniforms[key]={value:tx}
+  }
  }
+ if(!defer)loadTextures()
  const mat=new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,uniforms,
   vertexShader:`
@@ -204,6 +209,7 @@ export function horizon(scene,camera,refresh,imagery){
   view.identity().slerp(spin,fraction)
   uniforms.globe.value.setFromMatrix4(matrix.makeRotationFromQuaternion(view))
   uniforms.sunlight.value=1-.86*night
+  if(active&&!flying&&y>3100)loadTextures()
   layer.visible=ready===2&&active&&!flying&&y>3100
 
  }

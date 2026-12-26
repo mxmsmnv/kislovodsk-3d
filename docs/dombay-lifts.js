@@ -197,9 +197,9 @@ export function cablePoint(line,s,side){
  return {...offset(line,s,side*2.65),y}
 }
 
-export function liftTrip(station){
+export function liftTrip(station,distance=0){
  const {line,direction}=station
- let travelled=0
+ let travelled=distance
  return {
   station,arrival:line.ends[1-station.end],
   get distance(){return travelled},

@@ -1,4 +1,4 @@
-import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=1'
+import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2'
 import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
 import {diagnostic} from './diagnostic.js?v=3'
@@ -25,7 +25,7 @@ import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
 import {guideLayer} from './guide-layer.js?v=1'
-import {jeepTours} from './jeep-tours.js?v=1'
+import {jeepTours} from './jeep-tours.js?v=2'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=1'
 import {pyatRoad,paintPyatBump} from './pyatRoad.js?v=2'
@@ -473,15 +473,16 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
-import {garage} from './garage.js?v=387'
-import {excursion} from './excursion.js?v=402'
+import {garage,cars} from './garage.js?v=387'
+import {mapSession} from './map-session.js?v=1'
+import {excursion} from './excursion.js?v=403'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
-import {goldenEagle} from './eagle.js?v=351'
-import {walk,roadStart} from './walk.js?v=387'
+import {goldenEagle} from './eagle.js?v=352'
+import {walk,roadStart} from './walk.js?v=388'
 import {groundWalls,buildingParts} from './ground-walls.js?v=215'
 import {handlebars} from './handlebars.js?v=202'
-import {touchDrive} from './touch-drive.js?v=4'
-import {movement,keyboardNavigation} from './movement.js?v=354'
+import {touchDrive} from './touch-drive.js?v=5'
+import {movement,keyboardNavigation} from './movement.js?v=355'
 import {enterFlight,top} from './flight-control.js?v=4'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=376'
 import {panels,sightList} from './panels.js?v=370'
@@ -616,7 +617,7 @@ import {isZmkBuilding,paintZmk,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=486'
-import {horizon} from './horizon.js?v=374'
+import {horizon} from './horizon.js?v=375'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
@@ -666,27 +667,27 @@ import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,ad
 import {buildKhasaut} from './khasaut.js?v=7'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
-import {airportDrive} from './airport-drive.js?v=18'
+import {airportDrive} from './airport-drive.js?v=20'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
 import {peakLimit} from './peak-orbit.js?v=1'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=5'
 import {regionalRoads} from './kmv-roads.js?v=2'
-import {beginApproach,canLand,depart,stepApproach} from './approach.js?v=1'
+import {beginApproach,canLand,depart,stepApproach,snapshotApproach,resumeApproach} from './approach.js?v=2'
 import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=2'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=7'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=8'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=1'
-import {liftPanel} from './dombay-panel.js?v=1'
+import {liftPanel} from './dombay-panel.js?v=2'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
 import {resortTrees} from './resort-data.js?v=4'
 import {maraTerrain,buildMara} from './mara-terrain.js?v=9'
 import {maraRoads,maraWater} from './mara.js?v=7'
 import {maraTrees} from './mara-data.js?v=3'
-import {horseRide,horseTrails,drawTrail,horsePanel} from './horse.js?v=5'
+import {horseRide,horseTrails,drawTrail,horsePanel} from './horse.js?v=6'
 import {mountainHerds} from './herds.js?v=3'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
@@ -705,15 +706,15 @@ import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
 import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=32'
 let elbrus,elbrusScene
-let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let reference,tours,lifts,horseRoutes,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=14'
 import {citySound} from './sound.js?v=360'
-import {carRadio} from './car-radio.js?v=4'
-import {driveNavigator} from './drive-navigator.js?v=9'
+import {carRadio} from './car-radio.js?v=5'
+import {driveNavigator} from './drive-navigator.js?v=10'
 import {miniMap} from './minimap.js?v=85'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
@@ -743,6 +744,8 @@ let city,d,roofs,dem,places,scene,cam,gl,sun,ambient,ground,cover,near,facade,bl
 const touchDevice=navigator.maxTouchPoints>0&&(/iPad|iPhone|MacIntel|Macintosh|Android/.test(navigator.userAgent+' '+navigator.platform)||matchMedia('(pointer:coarse)').matches)
 const startup=mobileStartup(touchDevice)
 const recovering=startup.attempt>0
+const session=mapSession()
+let checkpointReady=false,restoredFlight=false,resumeLanding
 const miniStreet=$('#miniStreet')
 const vector=new V(),tmp=new T.Object3D(),ray=new T.Raycaster(),clock=$('#hour'),aside=$('aside')
 const path=a=>{let p=new Path2D();for(let i=0;i<a.length;i+=2)p.lineTo(a[i],a[i+1]);return p}
@@ -1555,7 +1558,7 @@ function markings(c,roads,junctions,x,z,b,real,fine){
 // Two camera-centred texture levels share the relief, lighting and snow shader.
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
-  span,size:touchDevice?(span===3200?2048:1024):mobile.matches?1024:i?2048:1536,
+  span,size:touchDevice?(span===3200&&!recovering?2048:1024):mobile.matches?1024:i?2048:1536,
   center:{value:new T.Vector2(50000,50000)},map:{value:null}
  }))
  mat.onBeforeCompile=s=>{
@@ -3386,7 +3389,7 @@ async function setup(){
  updateBoulevardPair=boulevardPair(scene,height)
  const imagery=landscape(ground,near,mountains,refresh,touchDevice,northGround,westernGround,honeyDetailGround,maraScene?.land,resortScene?.land,pass?.land,alpine?.land,airportScene?.land)
  routes=parkRoutes(T,d,[ground,near],refresh,touchDevice,view=>fly(...view))
- updateEarth=horizon(scene,cam,refresh,imagery)
+ updateEarth=horizon(scene,cam,refresh,imagery,touchDevice)
  const regions=[airportScene,pass,alpine,maraScene,resortScene].filter(Boolean)
  cullLand=terrainTiles(scene,[ground,mountains,...regions.map(r=>r.land)],near,regions.map(r=>r.road))
 }
@@ -3432,11 +3435,11 @@ function frame(t){
  }
  tours?.frame(delta)
  if(airportTrip)airportTrip.update(delta)
- if(approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
+ if(!restoredFlight&&approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
  if(carTrip&&!demo)carControls.step(delta)
  walkFrame=t
- if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t)}
+ if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t);savePosition()}
  if((flying||groundMode)&&!drag&&(gaze.yaw||gaze.pitch)){
   const decay=Math.exp(-clamp(t-gaze.last,0,100)/100)
   gaze.last=t
@@ -3444,7 +3447,7 @@ function frame(t){
   if(hypot(gaze.yaw,gaze.pitch)<.0005)resetGaze()
   refresh()
  }
- if(eagleActive){
+ if(eagleActive&&!restoredFlight){
   yaw=eagle.update(t,cruise,pilot,obstacles,on.trees,keyboard.diveHeld,demo?.eagleCommand)
   X=cruise.x-dist*cos(pitch)*sin(yaw)
   Z=cruise.z-dist*cos(pitch)*cos(yaw)
@@ -4176,9 +4179,9 @@ function menu(){
   if(reference.current){url.hash='guide='+encodeURIComponent(reference.current);return url}
   if(tours.active){url.hash='tour='+tours.link();return url}
   const [x,z,r,a,p]=flight?.intro?flight.to:[X,Z,dist,yaw,pitch]
-  url.hash=['v3',round(x),round(z),round(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,Object.keys(on).map(key=>(key==='tagsight'?'1':'')+Number(on[key])).join(''),round(flow*100),seasons.indexOf(season)].join(',')
+  url.hash=mapHash(x,z,r,a,p)
   const shareFlight=flying&&cruise&&(scenic(airMode)||airMode==='plane'||airMode==='drone'&&inElbrus(cruise.x,cruise.z))
-  if(routes.selection()||shareFlight)url.hash+=','+routes.selection()
+  if(!routes.selection()&&shareFlight)url.hash+=','
   if(shareFlight){
    url.hash+=['',airMode,round(cruise.x),round(cruise.z),round(cruise.y),pilot.kph].join(',')
   }
@@ -4189,7 +4192,127 @@ function menu(){
   await copyView($('#share'),viewUrl())
  }
 }
-function restore(initial=false){
+function mapHash(x,z,r,a,p){
+ const flags=Object.keys(on).map(key=>(key==='tagsight'?'1':'')+Number(on[key])).join('')
+ const view=['v3',round(x),round(z),round(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,flags,round(flow*100),seasons.indexOf(season)]
+ if(routes.selection())view.push(routes.selection())
+ return view.join(',')
+}
+function snapshot(){
+ const state={
+  view:[X,Z,dist,yaw,pitch,time,chosen],hash:mapHash(X,Z,dist,yaw,pitch),
+  mode:groundMode||(flying?airMode:'map'),speed:pilot.kph,
+  cabin:tripView.snapshot(),guide:reference.current,trip:tours.snapshot()
+ }
+ if(carTrip){
+  state.car=carPicker.car.key
+  state.radio=radio.snapshot()
+  state.reverse=carControls.reverse
+  state.nav=directions.snapshot()
+  state.road=modes?.road
+  if(airportTrip?.trip){
+   const {car,guide}=airportTrip.trip
+   state.airport={slot:car.slot,bay:guide.bay,along:guide.along,manual:!!guide.manual,finished:!!guide.finished}
+  }
+ }
+ if(groundMode==='horse')state.horse=horse.snapshot()
+ if(groundMode==='walk')state.lift=lifts?.snapshot()
+ if(flying&&cruise){
+  const {x,z,y,lens,turnFov,vertical,avoid,returning,gear,landingPitch}=cruise
+  state.air={x,z,y,lens,turnFov,vertical,avoid,returning,gear,landingPitch,
+   model:eagleActive?eagle.snapshot():scenic(airMode)?scenicPilots[airMode].snapshot():null,
+   approach:approach?snapshotApproach(approach):null}
+ }
+ return state
+}
+let savedAt=0
+function savePosition(force=false){
+ if(!checkpointReady||embedded||flight?.intro||demo||webgl?.isContextLost()&&!force)return
+ const now=performance.now()
+ if(!force&&now-savedAt<2000)return
+ savedAt=now
+ session.save(snapshot(),force)
+}
+function restoreView(state){
+ const [x,z,r,a,p]=state.view
+ if(inMap(x,z)){X=x;Z=z;dist=r;yaw=a;pitch=p}
+ refresh()
+}
+async function resumeSession(state){
+ const {mode,air}=state
+ restoreView(state)
+ if(mode==='map'){
+  if(state.trip)tours.resume(state.trip)
+  if(state.guide)reference.details(state.guide)
+  flight=null
+  restoreView(state)
+  return
+ }
+ if(!inMap(X,Z))return
+ const landing={X,Z,yaw,road:state.road}
+ if(mode==='horse'){
+  if(!startHorse(null,null,state.horse))return
+ }else if(trips[mode]){
+  if(mode==='niva'){
+   const car=cars.find(c=>c.key===state.car)
+   if(!car||!await carPicker.select(car))return
+  }
+  // Restore the exact position instead of running the normal spawn search,
+  // which can move a vehicle to a different lane or the start of the road.
+  resumeLanding=landing
+  try{
+   await travel(mode,landing,true)
+   if(carTrip&&state.airport){
+    const guide=airportTrip?.resume(state.airport)
+    if(guide&&!guide.manual){
+     resumeLanding={...landing,guide}
+     modes.select('ground')
+    }
+   }
+  }finally{resumeLanding=null}
+  if(carTrip){
+   radio.resume(state.radio)
+   carControls.setReverse(state.reverse)
+  }
+  if(mode==='walk'&&state.lift)lifts?.resume(state.lift)
+ }else if(air&&inMap(air.x,air.z)){
+  await travel(mode,null,true)
+  if(!flying)return
+  cruise={x:air.x,y:Math.min(air.y,top),z:air.z,lens:air.lens,turnFov:clamp(air.turnFov||45,30,90)}
+  if(eagleActive)eagle.resume(air.model,cruise)
+  else if(scenic(mode)){
+   if(!scenicPilots[mode].resume(air.model))scenicPilots[mode].restore(yaw)
+  }
+  else{
+   if(mode==='plane'&&airport&&canLand(cruise))approach=resumeApproach(air.approach)
+   if(approach){
+    $('#flightGuide').classList.add('landing')
+    $('#flightSpeed').disabled=true
+    if(Number.isFinite(air.gear))cruise.gear=clamp(air.gear,0,1)
+    if(Number.isFinite(air.landingPitch))cruise.landingPitch=clamp(air.landingPitch,-1,1)
+   }else{
+    enterFlight(cruise,flightFloor,mode==='plane')
+    if(Number.isFinite(air.vertical))cruise.vertical=clamp(air.vertical,-120,120)
+    if(Number.isFinite(air.avoid))cruise.avoid=clamp(air.avoid,-1,1)
+    cruise.returning=air.returning===true
+   }
+  }
+  restoredFlight=true
+ }else return
+ restoreView(state)
+ const speed=$('#flightSpeed')
+ speed.value=clamp(state.speed,Number(speed.min),Number(speed.max))
+ speed.dispatchEvent(new Event('input',{bubbles:true}))
+ if(!lifts?.ride&&!eagleActive){
+  tripView.resume(state.cabin)
+  $('#driverView').setAttribute('aria-pressed',String(!!state.cabin?.driver))
+  if(state.cabin?.driver)$('#driverView span').textContent=t('Снаружи')
+ }
+ resetSpeed()
+ frame(0)
+ if(carTrip&&state.nav)directions.resume(state.nav)
+}
+function restore(initial=false,saved){
  if(flying)guide(false)
  leaveGround()
  resetSpeed()
@@ -4199,14 +4322,14 @@ function restore(initial=false){
  flight=null
  reference.dismiss()
  tours.reset()
- const hash=location.hash.slice(1)
+ const hash=saved?.hash??location.hash.slice(1)
  const link=new URLSearchParams(hash)
  let a=hash.split(',')
  routes.restore(a[0]==='v3'?a[11]:'')
  season=a[0]==='v3'?seasons[Number(a[10])]??'summer':'summer'
  winter=season==='winter'
  lightPresets()
- if(!location.hash){
+ if(!hash){
   flow=1;$('#flow').value=100;$('#amount').textContent='100%'
   ;[X,Z,dist,yaw,pitch]=plazaView();time=13;chosen=6
   for(let key of Object.keys(on))$('#'+key).checked=on[key]=defaults[key]
@@ -4235,7 +4358,7 @@ function restore(initial=false){
  }
  if(link.has('guide')&&reference.open(link.get('guide')))return
  const atPlaza=chosen===6&&plazaView().every((n,i)=>n===[X,Z,dist,yaw,pitch][i])
- if(initial&&!recovering&&(!location.hash||atPlaza&&time===13&&season==='summer'))approachPlaza()
+ if(initial&&!saved&&!recovering&&(!location.hash||atPlaza&&time===13&&season==='summer'))approachPlaza()
  if(a[0]==='v3'&&(['plane','drone'].includes(a[12])||scenic(a[12]))&&a.length>=17&&!embedded){
   const [x,z,y,kph]=a.slice(13,17).map(Number)
   if([x,z,y,kph].every(Number.isFinite)&&inMap(x,z)&&y>=-880&&y<=maxZoom){
@@ -4818,6 +4941,7 @@ function updateScenic(){
 }
 function guide(active){
  if(!active){
+  restoredFlight=false
   finishApproach();tripView.stop(cam)
   if(scenic(airMode))modes.select('drone')
  }
@@ -4881,14 +5005,17 @@ function changeDriverView(){
  button.querySelector('span').textContent=t(tripView.driver?'Снаружи':airMode==='balloon'?'Из корзины':groundMode==='horse'||airMode==='paraglider'?'От первого лица':'Кабина')
  resetGaze();cv.focus({preventScroll:true});refresh()
 }
-function startHorse(route,coat){
+function startHorse(route,coat,saved){
  wake();stopMotion();stopGyro()
  if(flying)guide(false)
  leaveGround()
  flight=cruise=settling=null
  cancelInput();keyboard.stop()
  chosen=-1;$('#card').hidden=true
- horse.prepare(route,coat)
+ if(saved){
+  if(!horse.resume(saved,horseRoutes))return false
+  route=horse.route
+ }else horse.prepare(route,coat)
  modes.select('horse')
  groundPanel('horse')
  removeTrail=drawTrail(scene,route)
@@ -4980,7 +5107,7 @@ function leaveGround(){
 }
 let previousTip
 let tripRequest=0
-async function travel(id,landing){
+async function travel(id,landing,resume=false){
  tours?.reset()
  reference?.dismiss()
  const request=++tripRequest
@@ -5032,7 +5159,7 @@ async function travel(id,landing){
    $('#tip').textContent='Вверх — W / ↑ / R · Вниз — S / ↓ · Поворот — Q / E · Пике — F'
    $('#tip').hidden=false
   }
-  if(!expandedMap())await toggleScreen()
+  if(!resume&&!expandedMap())await toggleScreen()
  }else if(trips[id]){
   flight=cruise=settling=null
   cancelInput();keyboard.stop()
@@ -5044,7 +5171,7 @@ async function travel(id,landing){
  }else if(document.body.classList.contains('theater'))await toggleScreen()
  cv.focus({preventScroll:true})
  // Leaving the garage button fires blur, which clears keyboard motion.
- if(id==='niva'){
+ if(id==='niva'&&!resume){
   if(airportTrip?.trip){
    const speed=$('#flightSpeed')
    speed.value=80
@@ -5370,6 +5497,14 @@ function interact(){
   pilot,attitude,quad:()=>airMode==='quad',surface:height,floor:flightFloor,
   startCar(view){
    airportDeck=undefined
+   if(resumeLanding){
+    if(rider&&resumeLanding.road&&!resumeLanding.guide){
+     const start=resumeLanding.road==='mara'?startMountainDrive(view,rider,streetBlocked):
+      roadStart(view,roadRoutes,rider,streetBlocked,bridgeGround)
+     if(start?.guide&&hypot(start.X-view.X,start.Z-view.Z)<5)resumeLanding.guide=start.guide
+    }
+    return resumeLanding
+   }
    if(horseLanding)return horseLanding
    if(inElbrus(view.X,view.Z)&&!inHighlands(view.X,view.Z)){
     if(!elbrus||rider||!onSummit(view.X,view.Z))return null
@@ -5397,7 +5532,8 @@ function interact(){
   }
  }
  horse=horseRide(world)
- openHorse=horsePanel(horseTrails({jily:highlands,bermamyt:highlands,gum}),startHorse)
+ horseRoutes=horseTrails({jily:highlands,bermamyt:highlands,gum})
+ openHorse=horsePanel(horseRoutes,startHorse)
  $('#horseStatus [data-auto]').onclick=()=>horseAction('toggleAuto')
  $('#horseStatus [data-turn]').onclick=()=>horseAction('reverse')
  $('#horseStatus [data-exit]').onclick=()=>horseAction('dismount')
@@ -5406,8 +5542,9 @@ function interact(){
  for(const button of $('#gorgeLaunch').children)button.onclick=()=>travel(button.dataset.launch)
  modes=movement(world,{paraglider:()=>scenicPilots.paraglider,balloon:()=>scenicPilots.balloon,horse:()=>horse,drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
  keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&(airMode==='plane'||scenic(airMode)),aircraft:()=>flying&&(airMode==='drone'||airMode==='plane'),returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
-  busy:()=>!!lifts?.ride||!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
+  busy:()=>restoredFlight||!!lifts?.ride||!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
+   restoredFlight=false
    carControls?.stop()
    if(airportTrip?.trip)airportTrip.stop()
    if(groundMode==="walk"){horn?.wake();passerbySpeech?.wake()}
@@ -5431,10 +5568,24 @@ function interact(){
  window.onhashchange=()=>{hideObjectHint();clearVehicleHint();restore()}
 }
 function openFlat(){
+ savePosition(true)
  startup.finish()
- const view=flight?.to??[X,Z,dist]
- const hash=scene?'#'+[round(view[0]),round(view[1]),clamp(530/view[2],.065,5),1,-1].join(','):location.hash
+ const saved=embedded?null:session.read()
+ const view=scene?flight?.to??[X,Z,dist]:saved?.view
+ const hash=view?'#'+[round(view[0]),round(view[1]),clamp(530/view[2],.065,5),1,-1].join(','):location.hash
  location.replace('flat.html'+hash)
+}
+async function prepareOffline(){
+ if(embedded||!navigator.serviceWorker||!window.isSecureContext)return
+ try{
+  await navigator.serviceWorker.register('./map-cache.js')
+  const registration=await navigator.serviceWorker.ready
+  const urls=performance.getEntriesByType('resource').map(entry=>entry.name)
+  for(const name of ['plaza-wordmark.svg','favicon-96.png','building-heights.json?v=1']){
+   urls.unshift(new URL(name,location.href).href)
+  }
+  registration.active?.postMessage({type:'warm',urls})
+ }catch{}
 }
 async function start(){
  if(startup.attempt>=2){openFlat();return}
@@ -5446,13 +5597,21 @@ async function start(){
  let loaded=0
  const weights=[9,15,9,3,7,3,2,5,2,1,1]
  function completed(value,i){loaded+=weights[i];progress(loaded);return value}
- const relief=readAsset(new URL('./jily-relief.bin?v=8',import.meta.url)).then(mountainTerrain).catch(()=>null)
- const elbrusRelief=readAsset(new URL('./elbrus-height.bin?v=1',import.meta.url)).then(elbrusTerrain).catch(()=>null)
+ // Avoid decoding all mountain meshes and copying their buffers at once on mobile.
+ let queue=Promise.resolve()
+ function terrainAsset(file,decode){
+  const read=()=>readAsset(new URL(file,import.meta.url)).then(decode).catch(()=>null)
+  if(!touchDevice)return read()
+  queue=queue.then(read)
+  return queue
+ }
+ const relief=terrainAsset('./jily-relief.bin?v=8',mountainTerrain)
+ const elbrusRelief=terrainAsset('./elbrus-height.bin?v=1',elbrusTerrain)
  const kmvAssets=readAsset(new URL('./kmv-objects.bin?v=1',import.meta.url)).catch(()=>null)
- const airportRelief=readAsset(new URL('./airport-relief.bin?v=5',import.meta.url)).then(airportTerrain).catch(()=>null)
- const resortRelief=readAsset(new URL('./resort-relief.bin?v=4',import.meta.url)).then(resortTerrain).catch(()=>null)
- const maraRelief=readAsset(new URL('./mara-relief.bin?v=7',import.meta.url)).then(maraTerrain).catch(()=>null)
- const passRelief=readAsset(new URL('./gum-relief.bin?v=5',import.meta.url)).then(gumTerrain).catch(()=>null)
+ const airportRelief=terrainAsset('./airport-relief.bin?v=5',airportTerrain)
+ const resortRelief=terrainAsset('./resort-relief.bin?v=4',resortTerrain)
+ const maraRelief=terrainAsset('./mara-relief.bin?v=7',maraTerrain)
+ const passRelief=terrainAsset('./gum-relief.bin?v=5',gumTerrain)
  const north=readAsset(new URL('./honey-access.bin?v=1',import.meta.url)).then(b=>new Int16Array(b)).catch(()=>null)
  const coverage=loadBuildingCoverage()
  const houseAddresses=loadHouseAddresses()
@@ -5617,16 +5776,30 @@ async function start(){
  await paintStep(62)
  await setup()
  await paintStep(91)
- menu();hide(true);resize();restore(true)
+ const saved=embedded?null:session.read()
+ menu();hide(true);resize()
+ if(!embedded)interact()
+ restore(true,saved)
  // Draw a stationary first frame before the cover leaves, even on a cached visit.
  running=false
  frame(0)
+ if(!embedded){
+  playbackControls()
+  if(saved)await resumeSession(saved)
+  checkpointReady=true
+  prepareOffline()
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition(true)})
+  window.addEventListener('pagehide',()=>savePosition(true))
+  cv.addEventListener('webglcontextlost',()=>savePosition(true))
+  window.addEventListener('pointerdown',()=>{restoredFlight=false},{capture:true})
+  window.addEventListener('keydown',()=>{restoredFlight=false},{capture:true})
+ }
  await paintStep(100)
  loader.classList.add('complete')
  setTimeout(()=>loader.remove(),500)
  if(touchDevice)setTimeout(startup.finish,25000)
  if(!embedded){running=true;frameId=requestAnimationFrame(frame)}
- if(!embedded){interact();playbackControls();return}
+ if(!embedded)return
  const host=window.frameElement
  // The parent and map share an origin. Observe persistent state, including
  // when the first move happened while the city geometry was being built.
@@ -5654,6 +5827,10 @@ start().catch(e=>{
  startup.finish()
  loader.classList.remove('complete')
  status.hidden=false
- status.textContent=t('Ошибка 3D.')+' '+e.message
+ status.textContent=t('Ошибка 3D.')+' '+e.message+' '
+ const retry=document.createElement('button')
+ retry.textContent=({ru:'Повторить',en:'Retry',zh:'重试',tr:'Tekrar dene'})[language]
+ retry.onclick=()=>location.reload()
+ status.append(retry)
  console.error(e)
 })

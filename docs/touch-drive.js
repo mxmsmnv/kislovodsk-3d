@@ -89,6 +89,7 @@ export function touchDrive({panel,view,move,start,refresh,horn,cabin}){
  },true)
  return {
   get reverse(){return reverse},
+  setReverse(back){toggle(back===true)},
   get moving(){return speed>0||held.size>0},
   show(visible){
    stop()

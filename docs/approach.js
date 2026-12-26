@@ -62,9 +62,46 @@ export function beginApproach(p,yaw,kph){
   f.captureEnd=d+500
   return f
  }
+ f.origin={x:p.x,z:p.z,y:p.y,yaw}
  f.path=vectorPath(f,p)
  f.length=f.path.getLength()
  f.initial=p.y
+ return f
+}
+
+// The vector leg is deterministic. Save its origin rather than its Three.js
+// curves or a sampled polyline to keep the checkpoint small.
+export function snapshotApproach(f){
+ const {stage,sign,yaw,speed,distance,offset,error,captureEnd,lift,origin}=f
+ return {stage,sign,yaw,speed,distance,offset,error,captureEnd,lift,origin:stage==='vector'?origin:undefined}
+}
+
+export function resumeApproach(data){
+ if(!data||!['vector','final','roll','parked','takeoff','around'].includes(data.stage)||
+  ![1,-1].includes(data.sign)||![data.yaw,data.speed,data.distance].every(Number.isFinite)||
+  data.speed<0||data.speed>185||data.distance< -gate)return null
+ const {stage,sign,yaw,speed,distance,offset,error,captureEnd,lift,origin}=data
+ const f={stage,sign,yaw,speed,distance,runway:sign===1?'12':'30'}
+ if(stage==='vector'){
+  if(!origin||![origin.x,origin.z,origin.y,origin.yaw].every(Number.isFinite)||
+   !canLand(origin)||origin.y< -880||origin.y>top||distance<0)return null
+  f.origin=origin
+  f.path=vectorPath({sign,yaw:origin.yaw},origin)
+  f.length=f.path.getLength()
+  f.initial=origin.y
+  if(!f.length||distance>f.length)return null
+ }else{
+  if(distance>runwayLength||stage==='parked'&&speed!==0)return null
+  if(captureEnd!=null){
+   if(![captureEnd,offset,error].every(Number.isFinite)||captureEnd< -gate||captureEnd>0||
+    abs(offset)>45||abs(error)>35)return null
+   Object.assign(f,{offset,error,captureEnd})
+  }
+  if(lift!=null){
+   if(!Number.isFinite(lift)||lift<0||lift>150)return null
+   f.lift=lift
+  }
+ }
  return f
 }
 

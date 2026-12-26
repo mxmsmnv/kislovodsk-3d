@@ -106,5 +106,20 @@ export function gorgeFlight({camera,pilot,floor},id){
   camera.write({...camera.read(),yaw})
   auto=false
  }
- return {start,move,toggle,restore,get auto(){return auto}}
+ return {
+  start,move,toggle,restore,
+  get auto(){return auto},
+  snapshot(){return {auto,direction,heading,clearance,velocity}},
+  resume(data){
+   if(typeof data?.auto!=='boolean'||![1,-1].includes(data.direction)||
+    ![data.heading,data.clearance,data.velocity].every(Number.isFinite)||
+    data.clearance<18||data.clearance>520||data.velocity<0||data.velocity>spec.max/3.6)return false
+   const view=camera.read(),c=view.cruise
+   if(!c)return false
+   ;({auto,direction,heading,clearance,velocity}=data)
+   c.y=clamp(c.y,safe(c.x,c.z),top)
+   camera.write({...view,yaw:heading})
+   return true
+  }
+ }
 }

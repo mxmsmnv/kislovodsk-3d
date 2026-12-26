@@ -1,6 +1,6 @@
 import {balloon} from './balloon.js?v=1'
 import {paraglider} from './paraglider.js?v=1'
-import {scenic} from './gorge-flight.js?v=1'
+import {scenic} from './gorge-flight.js?v=2'
 import {vehicleSurface} from './walkTraffic.js?v=369'
 import * as T from './three.module.min.js'
 import {driverCabin} from './cabins.js?v=372'
@@ -94,6 +94,7 @@ export function excursion(scene,garage){
  let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
  let parked,trip=0,reverse=false
  let viewHeight,viewYaw,viewSlope,boom,boomLift,settling=false
+ let savedView
  function stop(cam){
   if(!id)return
   flares?.clear()
@@ -138,6 +139,8 @@ export function excursion(scene,garage){
   get position(){return previous},
   get dashboard(){return {trip,reverse,slope,steering:turn}},
   get driver(){return driver},
+  snapshot(){return {driver,zoom:goal,fov:cabinFov,trip,reverse}},
+  resume(data){savedView=data},
   get inCabin(){return !!cabin},
   toggleDriver(){if(id==='niva'||id==='drone'||id==='plane'||id==='horse'||scenic(id))driver=!driver},
   wheel(delta){
@@ -165,6 +168,15 @@ export function excursion(scene,garage){
     }
     model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=trip=0;reverse=false
     dash?.reset()
+    if(savedView){
+     const state=savedView
+     savedView=null
+     driver=state.driver===true
+     if(Number.isFinite(state.zoom))zoom=goal=clamp(state.zoom,0,3.8)
+     if(Number.isFinite(state.fov))cabinFov=clamp(state.fov,54,82)
+     if(Number.isFinite(state.trip))trip=clamp(state.trip,0,1e8)
+     reverse=state.reverse===true
+    }
    }
    const dt=clamp((time-last)/1000,0,.2)
    last=time

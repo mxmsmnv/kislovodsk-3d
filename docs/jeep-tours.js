@@ -66,7 +66,7 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
  info.setAttribute('aria-label',local('Об остановке','About this stop','站点介绍','Durak bilgileri'))
  const status=document.createElement('span')
  summary.append(status,info)
- let tour=null,dispose=null,playing=false,progress=0,last=-1
+ let tour=null,dispose=null,playing=false,progress=0,link=''
  let route,checked=new Set(),customRoute=null
  const name=s=>s.name?displayName(s.name):km(s.distance)
  const available=presets.map(id=>itinerary(id)).filter(r=>r.stops.every(s=>atlas.keys.has(s.code)))
@@ -107,6 +107,7 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
   dispose?.()
   dispose=null
   tour=null
+  link=''
   player.hidden=panel.hidden=true
   button.setAttribute('aria-expanded','false')
   refresh()
@@ -141,10 +142,11 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
   const stop=dir>0?stops.find(s=>s.distance>progress+1):stops.slice().reverse().find(s=>s.distance<progress-1)
   if(stop)seek(stop.distance)
  }
- function start(value){
+ function start(value,at=value.start){
   reset()
   closeMenus()
   tour=value
+  link=tourLink(value)
   route=value.route
   checked=new Set(value.indices)
   if(route.id==='gpx')customRoute=route
@@ -153,7 +155,7 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
   slider.max=value.end
   player.hidden=false
   button.setAttribute('aria-expanded','true')
-  seek(value.start)
+  seek(at)
   focus()
  }
  function draft(){
@@ -241,9 +243,18 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
  }
  button.onclick=()=>panel.hidden?open():dismiss()
  close.onclick=dismiss
- return {reset,pause,dismiss,openLink(value){
-  const parsed=readTour(value)
-  if(parsed&&(parsed.route.id==='gpx'||routes.has(parsed.route.id))){start(parsed);return true}
+ function resume(data){
+  const parsed=readTour(data?.link)
+  if(!parsed||parsed.route.id!=='gpx'&&!routes.has(parsed.route.id))return false
+  const at=data.progress??parsed.start
+  if(!Number.isFinite(at)||at<parsed.start||at>parsed.end)return false
+  start(parsed,at)
+  return true
+ }
+ return {reset,pause,dismiss,resume,
+  snapshot:()=>tour?{link,progress}:null,
+  openLink(value){
+  if(resume({link:value}))return true
   if(!route)return false
   open()
   body.querySelector('output').textContent=invalid
@@ -252,5 +263,5 @@ export function jeepTours({scene,atlas,displayName,height,focus,refresh,move,clo
   if(!playing||document.hidden)return
   const speed=Math.max(65,Math.min(580,(tour.end-tour.start)/105))
   seek(progress+speed*dt)
- },get playing(){return playing},get visible(){return !panel.hidden},get active(){return !!tour},link:()=>tour?tourLink(tour):''}
+ },get playing(){return playing},get visible(){return !panel.hidden},get active(){return !!tour},link:()=>link}
 }

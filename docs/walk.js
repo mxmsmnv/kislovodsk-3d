@@ -147,6 +147,7 @@ export function walk({camera,blocked,ride=()=>null,startCar,blockedOnFoot=blocke
  return {
   ground:true,follow,leave:release,
   get riding(){return rider?.pose},
+  get road(){return guide?.mara?'mara':guide&&!guide.airport?'lane':null},
   enter(){
    const view=camera.read()
    release();exit=guide=null;feet=vertical=0;grounded=true

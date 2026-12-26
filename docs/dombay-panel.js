@@ -1,5 +1,5 @@
 import {language} from './language.js?v=11'
-import {liftTrip} from './dombay-lifts.js?v=1'
+import {liftTrip} from './dombay-lifts.js?v=2'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 const text=(...labels)=>labels[column]
@@ -15,7 +15,7 @@ export function liftPanel(network,controls){
  panel.innerHTML='<strong></strong><output></output><progress max="1"></progress><div></div>'
  document.body.append(panel)
  const [heading,status,progress,actions]=panel.children
- let ride=null,rate=1,external=false,lastStation,atGate
+ let ride=null,rate=1,external=false,lastStation,atGate,paused=false
  function button(label,fn){
   const b=document.createElement('button')
   b.type='button'
@@ -48,24 +48,39 @@ export function liftPanel(network,controls){
   button(end?text('Спуститься','Ride down','下山','İniş'):text('Сесть и подняться','Ride up','上山','Yukarı çık'),()=>board(station))
   if(next)button(text('На '+(next.line.i+1)+'-ю очередь','Transfer to '+stage(next.line.i+1),'换乘 '+stage(next.line.i+1),stage(next.line.i+1)+' aktarma'),()=>controls.walk(next.entry))
  }
- function board(station){
-  ride=liftTrip(station)
+ function board(station,saved){
+  ride=liftTrip(station,saved?.distance)
   controls.board(station)
   lastStation=null
-  rate=1
-  external=false
+  rate=saved?.rate??1
+  external=saved?.external??false
+  paused=!!saved
   progress.hidden=false
   actions.replaceChildren()
   heading.textContent=name+' · '+stage(station.line.i+1)+' · '+(station.end?'↓ ':'↑ ')+altitude(ride.arrival.level)
-  button('1×',()=>{
+  button(rate+'×',()=>{
    rate=rate===1?4:rate===4?10:1
    actions.firstChild.textContent=rate+'×'
   })
-  button(text('Снаружи','Outside','外景','Dışarıdan'),()=>{
+  const viewLabel=()=>external?text('Изнутри','On board','乘客视角','İçeriden'):text('Снаружи','Outside','外景','Dışarıdan')
+  button(viewLabel(),()=>{
    external=!external
-   actions.children[1].textContent=external?text('Изнутри','On board','乘客视角','İçeriden'):text('Снаружи','Outside','外景','Dışarıdan')
+   actions.children[1].textContent=viewLabel()
+  })
+  if(paused)button(text('Продолжить','Resume','继续','Devam et'),()=>{
+   paused=false
+   actions.children[2].remove()
   })
   button(text('Выйти','Exit','退出','Çık'),()=>finish(ride.station))
+  if(saved)update(0)
+ }
+ function resume(data){
+  const station=network.ends.find(a=>a.line.id===data?.line&&a.end===data.end)
+  if(!station||!Number.isFinite(data.distance)||data.distance<0||data.distance>=station.line.length||
+     ![1,4,10].includes(data.rate)||typeof data.external!=='boolean')return false
+  panel.hidden=false
+  board(station,data)
+  return true
  }
  function finish(station){
   cancel()
@@ -79,7 +94,7 @@ export function liftPanel(network,controls){
  }
  function update(dt,x,z,mode){
   if(ride){
-   ride.advance(dt,rate)
+   if(!paused)ride.advance(dt,rate)
    if(ride.done){finish(ride.arrival);return}
    const point=ride.position
    controls.move(point)
@@ -103,5 +118,7 @@ export function liftPanel(network,controls){
    cam.lookAt(pos.x,pos.y-2.25,pos.z)
   }else cam.rotation.set(-pitch,yaw,0,'YXZ')
  }
- return {update,view,cancel,exit:()=>finish(ride.station),get ride(){return ride},get external(){return external}}
+ return {update,view,cancel,resume,
+  snapshot:()=>ride?{line:ride.station.line.id,end:ride.station.end,distance:ride.distance,rate,external}:null,
+  exit:()=>finish(ride.station),get ride(){return ride},get external(){return external}}
 }

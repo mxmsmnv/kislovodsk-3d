@@ -1,6 +1,6 @@
 import {cars} from './garage.js?v=387'
 import {airportPoint,airportYaw,rentalPlaces,returnPlaces,returnWalk,returnYaw,airportGuide} from './airport.js?v=7'
-import {guidedBus} from './walk.js?v=387'
+import {guidedBus} from './walk.js?v=388'
 import {distance,t,language} from './language.js?v=2'
 
 const labels=new Map([
@@ -124,5 +124,17 @@ export function airportDrive(garage,parking,nearCars,view,travel,stop){
  }
  exit.textContent=caption('Выйти из машины')
  exit.onclick=park
- return {update,start,cancel,pick,stop(){if(trip)trip.guide.auto=false},get trip(){return trip}}
+ function resume(data){
+  const car=slots[data?.slot]
+  if(!car||car.car!==garage.car||!Number.isInteger(data.bay)||!returnPlaces[data.bay])return
+  const guide=airportGuide(car.slot,data.bay)
+  if(!Number.isFinite(data.along)||data.along<0||data.along>guide.route.len)return
+  guide.along=data.along
+  guide.manual=data.manual===true
+  guide.finished=data.finished===true
+  car.taken=true
+  trip={car,guide,starting:false}
+  return guide
+ }
+ return {update,start,cancel,pick,resume,stop(){if(trip)trip.guide.auto=false},get trip(){return trip}}
 }

@@ -14,6 +14,7 @@ export function movement(world,factories){
    return true
   },
   get riding(){return active.riding},
+  get road(){return active.road},
   follow:()=>active.follow?.(),
   get lift(){return active.lift??0},
   jump:()=>active.jump?.(),

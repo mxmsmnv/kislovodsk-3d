@@ -3,9 +3,9 @@ import {relief} from './ranges.js?v=486'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
 import {river,bridge} from './mara-terrain.js?v=9'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
-import {refineDombay,gradeDombay} from './dombay-lifts.js?v=1'
+import {refineDombay,gradeDombay} from './dombay-lifts.js?v=2'
 import {resortPlaces} from './dombay-places.js?v=1'
-import {buildDombay} from './dombay-scene.js?v=1'
+import {buildDombay} from './dombay-scene.js?v=2'
 import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math

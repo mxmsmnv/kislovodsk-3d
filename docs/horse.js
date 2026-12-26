@@ -134,6 +134,21 @@ export function horseRide({camera,pilot}){
    route=trail;coat=choice
    along=side=clock=0;sign=1;stage='mount';auto=false
   },
+  snapshot(){
+   if(!route||stage==='done')return null
+   // A reload during a turn settles facing the new direction.
+   return {trail:route.key,coat,along,side,sign:stage==='turn'?-sign:sign}
+  },
+  resume(data,routes){
+   const trail=routes.find(r=>r.key===data?.trail)
+   if(!trail||![0,1,2].includes(data.coat)||![-1,1].includes(data.sign))return false
+   if(!Number.isFinite(data.along)||data.along<0||data.along>trail.length||
+      !Number.isFinite(data.side)||Math.abs(data.side)>2)return false
+   route=trail;coat=data.coat
+   along=data.along;side=data.side;sign=data.sign
+   stage='ride';clock=0;auto=false
+   return true
+  },
   enter(){update()},
   get route(){return route},
   get coat(){return coat},
