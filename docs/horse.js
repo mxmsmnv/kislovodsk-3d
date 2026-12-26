@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {mountainRoutes} from './jily.js?v=34'
+import {mountainRoutes} from './jily.js?v=35'
 import {t,distance} from './language.js?v=9'
 
 // These are playable bridle paths in the simulation. Each follows a surveyed

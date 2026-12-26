@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {roadGrade} from '../docs/jily.js'
+import {roadGrade,roadAt,startMountainDrive} from '../docs/jily.js'
+import {guidedBus} from '../docs/walk.js'
+import {cars} from '../docs/garage.js'
 import {maraLine,maraStreets} from '../docs/mara-data.js'
+import {gumTerrain} from '../docs/gum.js'
 import {maraTerrain} from '../docs/mara-terrain.js'
 import {vehicleSurface} from '../docs/walkTraffic.js'
 
@@ -27,4 +30,23 @@ for(const line of roads){
    }
   }
  }
+}
+
+// The Niva used to pitch up and down at every 7 m joint on this climb.
+// Sample the actual lane at 120 km/h and the reported 74 frames per second.
+const gumBytes=readFileSync(new URL('../docs/gum-relief.bin',import.meta.url))
+const gum=gumTerrain(gumBytes.buffer.slice(gumBytes.byteOffset,gumBytes.byteOffset+gumBytes.byteLength))
+const gumGround=(x,z)=>roadGrade(x,z,gum.surface(x,z,true))
+const niva=cars.find(car=>car.key==='niva')
+const {guide}=startMountainDrive({X:-18393.78,Z:-4431.94,yaw:1.949},niva,()=>false)
+let previous
+for(let distance=0;distance<140;distance+=120/3.6/74){
+ const {X:x,Z:z,yaw}=guidedBus(guide,distance,niva.length)
+ const pose=vehicleSurface(gumGround,x,z,-Math.sin(yaw),-Math.cos(yaw),niva.length,niva.width)
+ assert.ok(Math.abs(pose.y-.015-roadAt(x,z).y)<.02,'Clearance at '+distance)
+ if(previous){
+  assert.ok(Math.abs(pose.slope-previous.slope)<.002,'Pitch jump at '+distance)
+  assert.ok(Math.abs(pose.y-previous.y)<.04,'Vertical jump at '+distance)
+ }
+ previous=pose
 }

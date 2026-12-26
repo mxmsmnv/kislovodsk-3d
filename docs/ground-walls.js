@@ -1,4 +1,4 @@
-import {inGum,inMap,roadAt} from './jily.js?v=34'
+import {inGum,inMap,roadAt} from './jily.js?v=35'
 import {Matrix4} from './three.module.min.js'
 
 // Additional ground-floor volumes from custom buildings, including Plaza.

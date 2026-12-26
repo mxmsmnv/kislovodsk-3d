@@ -248,12 +248,16 @@ export function roadGrade(x,z,ground){
   if(foot||!Number.isFinite(h)||!Number.isFinite(y))continue
   const dx=u-a,dz=v-b,len=dx*dx+dz*dz
   if(!len)continue
-  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/len))
+  // Use the finite segment for the weight, but extend its grade through
+  // the joint. Averaging clamped end heights creates a bump at every
+  // vertex even on a straight road with a constant incline.
+  const projection=((x-a)*dx+(z-b)*dz)/len
+  const t=Math.max(0,Math.min(1,projection))
   const d=(x-a-dx*t)**2+(z-b-dz*t)**2
   if(d>=49)continue
   nearest=Math.min(nearest,d)
   const w=(1-d/49)**2/(1+d*.16)
-  level+=w*(h+(y-h)*t-880)
+  level+=w*(h+(y-h)*projection-880)
   weight+=w
  }
  if(!weight)return ground
