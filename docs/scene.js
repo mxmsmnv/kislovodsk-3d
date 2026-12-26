@@ -474,7 +474,7 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=351'
 import {garage,cars} from './garage.js?v=393'
-import {mapSession} from './map-session.js?v=2'
+import {mapSession} from './map-session.js?v=3'
 import {driverLights} from './driver-lights.js?v=5'
 let roadLights
 import {excursion} from './excursion.js?v=409'
@@ -559,7 +559,7 @@ function streetBlocked(x,z,heading=yaw){
 }
 // Sample the full vehicle along its heading, especially the ends of the articulated bus.
 // Road shoulders limit the car, not its trailing camera.
-streetBlocked.camera=(x,z)=>!inGum(x,z)&&(streetWalls?.(x,z)??false)
+streetBlocked.camera=(x,z)=>!inGum(x,z)&&(labBlocked(x,z)||streetWalls?.(x,z)||false)
 function driverPose(x,z,heading,vehicle){
  const pose=vehicleFootprint(x,z,heading,vehicle)
  pose.y=bridgeGround(x,z)
@@ -703,7 +703,8 @@ import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
 import {labStreams} from './labyrinth-data.js?v=1'
 import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
-import {buildLabyrinth} from './labyrinth-terrain.js?v=1'
+import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
+import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
 import {roadMesh} from './jilyTerrain.js?v=32'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
@@ -3159,6 +3160,7 @@ async function setup(){
   alpine=buildHighlands(scene,art,highlands,d.r[841][2],height,!!gum)
   alpine.karakaya=buildKarakaya(alpine.road,highlands,roadMesh)
   alpine.labyrinth=buildLabyrinth(alpine.road,highlands,roadMesh,city)
+  trailSigns(art,bridgeGround)
   buildKhasaut(alpine.road,art,highlands,city)
   valleyForest(city,roadAt)
  }
@@ -3480,6 +3482,7 @@ function frame(t){
  }
  tours?.frame(delta)
  if(airportTrip)airportTrip.update(delta)
+ labVisit.update(delta)
  if(!restoredFlight&&approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
  if(carTrip&&!demo)carControls.step(delta)
@@ -4265,7 +4268,10 @@ function snapshot(){
   }
  }
  if(groundMode==='horse')state.horse=horse.snapshot()
- if(groundMode==='walk')state.lift=lifts?.snapshot()
+ if(groundMode==='walk'){
+  state.lift=lifts?.snapshot()
+  if(labCar)state.labCar=labCar
+ }
  if(flying&&cruise){
   const {x,z,y,lens,turnFov,vertical,avoid,returning,gear,landingPitch}=cruise
   state.air={x,z,y,lens,turnFov,vertical,avoid,returning,gear,landingPitch,
@@ -4325,6 +4331,13 @@ async function resumeSession(state){
    carControls.setReverse(state.reverse)
   }
   if(mode==='walk'&&state.lift)lifts?.resume(state.lift)
+  if(mode==='walk'&&state.labCar&&highlands){
+   const parked=state.labCar
+   if(parked.mode==='niva'&&atTrailhead(parked.view?.[0],parked.view?.[1])&&
+    cars.some(c=>c.key===parked.car)&&await carPicker.choose(parked.car)){
+    showLabCar(parked)
+   }
+  }
  }else if(air&&inMap(air.x,air.z)){
   await travel(mode,null,true)
   if(!flying)return
@@ -4483,6 +4496,47 @@ function drawStreetNames(layer,W,H,markers){
   streetNames.delete(key)
  }
 }
+let labCar
+function showLabCar(state){
+ labCar=state
+ const [x,z,,angle]=state.view
+ const {body,paint}=carPicker.model
+ if(!body.parent)scene.add(body)
+ body.position.set(x,bridgeGround(x,z),z)
+ body.rotation.set(0,angle,0,'YXZ')
+ paint.opacity=1
+ paint.transparent=false
+ body.visible=true
+}
+const labPanel=$('#labVisit')
+const labVisit=labyrinthVisit(labPanel,()=>({
+ overview:!!highlands&&!groundMode&&!flying&&!flight&&!demo&&dist<500&&
+  ['lab-2735','lab-2736'].includes(atlas?.index.get(chosen)?.code),
+ x:X,z:Z,driving:carTrip,walking:groundMode==='walk',parked:!!labCar,
+ speed:measuredKph,pace:pilot.kph/3.6,available:!!highlands&&!demo&&!flight&&!lifts?.ride
+}),point=>{
+ const parked=carTrip?snapshot():labCar
+ resumeLanding=point
+ try{travel('walk',point,true)}finally{resumeLanding=null}
+ if(parked)showLabCar(parked)
+ chosen=-1
+ $('#card').hidden=true
+ savePosition(true)
+},(dx,dz,dt)=>{
+ const turn=Math.atan2(-dx,-dz)-yaw
+ const angle=Math.atan2(sin(turn),cos(turn))
+ const change=clamp(angle,-dt*2.4,dt*2.4)
+ const a=yaw+change
+ modes.move({forward:-dx*sin(a)-dz*cos(a),right:dx*cos(a)-dz*sin(a),
+  turn:change/1.6,tilt:0,roadSpeed:1,dt})
+},async()=>{
+ if(!labCar)return
+ const state=labCar
+ labCar=null
+ carPicker.model.body.visible=false
+ await resumeSession(state)
+ savePosition(true)
+})
 const resortLinks=$('#resortLinks')
 function updateResortLinks(){
  const atJunction=groundMode==='niva'&&hypot(X+65047,Z-14327)<36&&measuredKph<2
@@ -4575,6 +4629,7 @@ function drawTags(t){
  for(const i of passing.keys())if(!ids.includes(i))ids.push(i)
  for(let i of ids){
   const [n,x,z,k]=places[i],rec=atlas.index.get(i)
+  if(!labPanel.hidden&&rec?.code?.startsWith('lab-'))continue
   if(k==='view'||n==='Достопримечательность'||i===chosen&&(rec?.panorama||rec?.eye&&dist===rec.r))continue
   if(rec?.code==='ikarus'&&(!on.cars||!fleet.get(ikarusKey)?.active))continue
   // A single world anchor, independent of neighbouring labels and camera angle.
@@ -5150,6 +5205,11 @@ function setDriverButton(show){
 }
 function leaveGround(){
  if(!modes?.ground)return
+ labVisit.clear()
+ if(labCar){
+  carPicker.model.body.visible=false
+  labCar=null
+ }
  lifts?.cancel()
  if(airportTrip?.trip&&!airportTrip.trip.starting)airportTrip.cancel()
  keyboard.stop();resetGaze();modes.select('drone')
@@ -5471,7 +5531,7 @@ function interact(){
    if(type==='pointerdown'){
     if(drag||globeDrag||(flying&&flight))return
     cv.setPointerCapture(e.pointerId);drag=e
-    if(groundMode==="walk"){walkPress=[e.clientX,e.clientY];clearVehicleHint()}
+    if(groundMode==="walk"){labVisit.stop();walkPress=[e.clientX,e.clientY];clearVehicleHint()}
    }else if(drag&&drag.pointerId===e.pointerId){
     if(type==='pointermove'){
      const dx=e.clientX-drag.clientX,dy=e.clientY-drag.clientY
@@ -5545,6 +5605,7 @@ function interact(){
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
    if(resortScene&&resortScene.lifts.platform(x,z)!=null)return false
+   if(highlands&&!rider&&labBlocked(x,z))return true
    if(removeTrail&&groundMode==='walk'&&horse.onFoot(x,z))return false
    if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
    if(regionalTerrain(x,z)&&!airportLot(x,z)&&!terminalSquare(x,z))return true
@@ -5605,6 +5666,7 @@ function interact(){
  keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&(airMode==='plane'||scenic(airMode)),aircraft:()=>flying&&(airMode==='drone'||airMode==='plane'),returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
   busy:()=>restoredFlight||!!lifts?.ride||!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
+   labVisit.stop()
    restoredFlight=false
    carControls?.stop()
    if(airportTrip?.trip)airportTrip.stop()

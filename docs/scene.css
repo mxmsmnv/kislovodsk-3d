@@ -1625,3 +1625,28 @@ body:not(.ready) :is(#tourPlayer,.mapDrawer,#infoPins){visibility:hidden}
  .mapDrawer{top:8px;max-height:calc(100dvh - 16px)}
  #tourPlayer{bottom:8px}
 }
+
+#labVisit:not([hidden]){
+ position:fixed;left:50%;transform:translateX(-50%);z-index:5;
+ top:calc(max(12px,env(safe-area-inset-top)) + 66px);
+ display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 146px);
+ background:var(--paper);color:var(--ink);border:1px solid var(--edge);
+ border-radius:14px;box-shadow:var(--shadow);padding:8px;font-size:14px
+}
+#labVisit div{padding:0 7px}
+#labVisit output{display:block;font-size:12px;margin-top:3px;font-variant-numeric:tabular-nums}
+#labVisit button{width:auto;height:auto;min-height:40px;border-radius:9px;
+ padding:7px 12px;white-space:normal;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--edge)}
+#labVisit button:first-of-type{background:var(--gold);color:#241f16}
+body:not(:has(#carRadio:not([hidden]))) #labVisit{top:max(12px,env(safe-area-inset-top))}
+body:has(#carRadio:not([hidden]) #stationList:not([hidden])) #labVisit{visibility:hidden}
+@media(max-width:1050px){
+ #labVisit:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:5px;max-width:calc(100vw - 128px)}
+ #labVisit div{grid-column:1/-1;text-align:center}
+ #labVisit button{font-size:12px;padding:6px}
+ #labVisit button:first-of-type:has(+ button[hidden] + button[hidden]){grid-column:1/-1}
+ body:has(#labVisit:not([hidden])) #driveNav{top:calc(max(12px,env(safe-area-inset-top)) + 178px)}
+}
+@media(max-width:460px){
+ body:has(#labVisit:not([hidden])) #cameraPad.guided #miniStreet{display:none}
+}

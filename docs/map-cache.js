@@ -2,7 +2,7 @@
 // resources from this map's own directory are eligible for offline use.
 const scope=new URL(self.registration.scope)
 const prefix='kislovodsk-map:'+scope.pathname+':'
-const version=prefix+'515'
+const version=prefix+'516'
 const extensions=/\.(?:js|css|woff2|webp|png|jpg|svg|ico|json|bin|glb|mp3)$/
 const feeds=/^(?:survey-|district-review)/
 function eligible(url){
