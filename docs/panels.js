@@ -91,16 +91,6 @@ export function panels($,hide,travel,section,garage){
  }
  $('#chooseCar').onclick=()=>{cars(true);$('#garageBack').focus({preventScroll:true})}
  $('#garageBack').onclick=()=>{cars(false);$('#chooseCar').focus()}
- // WebKit can hit-test the map under a fixed, scrollable panel. Put
- // touch menus in the native top layer and keep positioning in align().
- function showPanel(panel,show){
-  panel.hidden=!show
-  if(!navigator.maxTouchPoints||!panel.showPopover)return
-  if(!show){panel.removeAttribute('popover');return}
-  if(panel.matches(':popover-open'))return
-  panel.setAttribute('popover','manual')
-  try{panel.showPopover()}catch{panel.removeAttribute('popover')}
- }
  function open(button){
   if(!$('#garage').hidden)cars(false)
   if(button&&innerWidth<620&&tools.classList.contains("wide"))wide.click()
@@ -109,9 +99,9 @@ export function panels($,hide,travel,section,garage){
    const show=b===button
    b.setAttribute('aria-expanded',String(show))
    if(menu===aside)hide(!show)
-   else if(menu!==prefs)showPanel(menu,show)
+   else if(menu!==prefs)menu.hidden=!show
   }
-  showPanel(prefs,menus.get(button)===prefs)
+  prefs.hidden=menus.get(button)!==prefs
   if(!prefs.hidden){
    $('#prefTitle').textContent=button.getAttribute('aria-label')
    section(button.dataset.pref)
@@ -154,6 +144,33 @@ export function panels($,hide,travel,section,garage){
   wide.setAttribute('aria-label',t(expanded?'Свернуть меню':'Развернуть меню'))
   wide.setAttribute('aria-expanded',String(expanded))
  }
+ // Some Safari touches are delivered to the map behind a visible menu.
+ // Only handle the missed hit. Normal taps and native scrolling stay native.
+ const contains=(rect,x,y)=>x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom
+ let missed
+ document.addEventListener('pointerdown',e=>{
+  const panel=menus.get(current)
+  if(!panel||panel.contains(e.target)||!navigator.maxTouchPoints||e.button!==0)return
+  const {clientX:x,clientY:y,pointerId}=e
+  if(!contains(panel.getBoundingClientRect(),x,y))return
+  const item=Array.from(panel.querySelectorAll('button,label,select,input')).find(control=>
+   contains(control.getBoundingClientRect(),x,y))
+  missed={panel,item,x,y,pointerId,scroll:panel.scrollTop}
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  panel.setPointerCapture(pointerId)
+ },true)
+ for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{
+  if(missed?.pointerId!==e.pointerId)return
+  const {panel,item,x,y,scroll}=missed
+  const dy=y-e.clientY
+  if(type==='pointermove'){
+   if(Math.abs(dy)>8)panel.scrollTop=scroll+dy
+   return
+  }
+  missed=null
+  if(type==='pointerup'&&menus.get(current)===panel&&Math.hypot(x-e.clientX,dy)<10)item?.click()
+ },true)
  document.addEventListener('pointerdown',e=>{
   if(current&&!menus.get(current).contains(e.target)&&!tools.contains(e.target)&&!$('#mapActions').contains(e.target)&&
      (menus.get(current)!==aside||innerWidth<720))open(null)

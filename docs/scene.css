@@ -550,7 +550,7 @@ nav #tools :is([data-pref],#sights,#drone)[aria-expanded=true]{background:var(--
  border:1px solid var(--edge);border-radius:18px;background:var(--glass);color:var(--ink);
  box-shadow:var(--shadow);backdrop-filter:blur(22px);max-height:calc(100dvh - 16px);overflow:auto
 }
-#travel[popover],#preferences[popover]{inset:auto;margin:0;touch-action:pan-y}
+#travel,#preferences{touch-action:pan-y}
 #travel strong{display:block;margin:4px 8px 10px;font-size:18px}
 #travel button{width:100%;padding:11px 8px;border-radius:10px;justify-content:space-between;font-size:15px}
 nav #tools #gyro[hidden]{display:none}
