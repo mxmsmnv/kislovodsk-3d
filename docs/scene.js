@@ -675,8 +675,10 @@ import {beginApproach,canLand,depart,stepApproach} from './approach.js?v=1'
 import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
-import {registerResortFeatures} from './resort-features.js?v=1'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=6'
+import {registerResortFeatures} from './resort-features.js?v=2'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=7'
+import {resortWalk,shoreLevel} from './dombay-places.js?v=1'
+import {liftPanel} from './dombay-panel.js?v=1'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
 import {resortTrees} from './resort-data.js?v=4'
 import {maraTerrain,buildMara} from './mara-terrain.js?v=9'
@@ -694,14 +696,14 @@ import {labStreams} from './labyrinth-data.js?v=1'
 import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=1'
-import {roadMesh} from './jilyTerrain.js?v=31'
+import {roadMesh} from './jilyTerrain.js?v=32'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=31'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=32'
 let elbrus,elbrusScene
-let kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
@@ -2993,7 +2995,9 @@ function camera(){
   cam.rotation.set(-pitch,yaw,0,'YXZ')
  }
  const trip=modes?.riding?null:groundMode||(flying&&!eagleActive&&cruise&&!flight?airMode:null)
- if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph,trip==='horse'?horse:null)
+ if(lifts?.ride)lifts.view(cam,yaw,pitch)
+ else if(groundMode==='walk'&&resortScene?.lifts.near(X,Z,16))tripView.stop(cam)
+ else if(trip)tripView.view(cam,trip,groundMode?cam.position:cruise,yaw,gaze,rider?bridgeGround:groundMode==='walk'?walkingGround:obstacles.ground,streetBlocked.camera,attitude,measuredKph,rider?(demo||keyboard?.moving||carControls?.moving?rider.steer:0):null,performance.now(),pilot.kph,trip==='horse'?horse:null)
  else tripView.stop(cam)
  if(carTrip&&!tripView.driver&&innerWidth>680&&(!document.body.classList.contains('touchDriving')||innerHeight<=540)){
   // Keep the rear bumper above the instruments while looking down the road.
@@ -3113,6 +3117,20 @@ async function setup(){
    city.trees.push(...maraTrees.flat())
    if(resorts){
     resortScene=buildResorts(scene,art,resorts,height,!!mara)
+    lifts=liftPanel(resortScene.lifts,{
+     walk:({x,z,yaw})=>travel('walk',{X:x,Z:z,yaw}),
+     board(station){
+      keyboard.stop()
+      tripView.stop(cam)
+      resetGaze()
+      document.body.classList.add('onLift')
+      yaw=-PI/2-station.angle
+      pitch=.12
+      refresh()
+     },
+     move(point){X=point.x;Z=point.z;refresh()},
+     focus:()=>cv.focus({preventScroll:true})
+    })
     city.trees.push(...resortTrees.flat())
    }
   }
@@ -3330,7 +3348,7 @@ async function setup(){
  const valleyRiver=riverBarrier([[valleyWater[0],valleyWater[2],1.34]])
  const inValley=(x,z)=>x> -3900&&x< -1350&&z>22360&&z<23900
  const aulWater=riverBarrier(khasautStreams.filter(([name])=>name).map(([name,w,axis])=>[name,axis,w/6]))
- obstacles.ground=(x,z)=>(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
+ obstacles.ground=(x,z)=>(resortScene?resortScene.lifts.platform(x,z)??shoreLevel(x,z):undefined)??(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
  obstacles.blocked=(x,z,driving=false)=>{
   if(highlands&&!driving){
    if(hypot(x-fallPoint[0],z-fallPoint[1])<155)return !roadAt(x,z,2.8,true)
@@ -3393,7 +3411,7 @@ function frame(t){
   if(running)frameId=requestAnimationFrame(frame)
   return
  }
- if(modes?.ground&&walkFrame!=null&&modes.tick(min(.085,max(0,(t-walkFrame)/1000))))refresh()
+ if(!lifts?.ride&&modes?.ground&&walkFrame!=null&&modes.tick(min(.085,max(0,(t-walkFrame)/1000))))refresh()
  if(groundMode==='horse'&&horse.stage==='done'){
   horseLanding=horse.landing
   tripView.parkHorse()
@@ -3401,11 +3419,15 @@ function frame(t){
   groundPanel('walk')
   horseLanding=null
  }
- if(resortScene){
-  updateResortLinks()
-  if(resortScene.road.visible&&X< -85000&&dist<4000)resortScene.update(t*.001)
- }
  const delta=walkFrame==null?0:Math.min(.085,Math.max(0,(t-walkFrame)/1000))
+ if(resortScene){
+  lifts.update(delta,X,Z,flying||flight||demo||(!groundMode&&dist>1400)?null:groundMode||'map')
+  updateResortLinks()
+  if(resortScene.road.visible&&X< -82000&&dist<4000){
+   resortScene.update(t*.001)
+   if(X> -92000)resortScene.lifts.update(t*.001,lifts.ride,lifts.external)
+  }
+ }
  if(airportTrip)airportTrip.update(delta)
  if(approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
@@ -3451,7 +3473,7 @@ function frame(t){
   }
   const pos=cruise??tripView.position??cam.position
   if(flying&&scenic(airMode))updateScenic()
-  if(!carTrip)meters({mode:groundMode||airMode,speed:measuredKph,limit:pilot.kph,yaw,
+  if(!carTrip&&!lifts?.ride)meters({mode:groundMode||airMode,speed:measuredKph,limit:pilot.kph,yaw,
    position:groundMode?{x:X,z:Z,y:(rider?bridgeGround:obstacles.ground)(X,Z)}:pos,
    ground:height,vertical:approach?.vertical??cruise?.vertical??0})
   if(carTrip){
@@ -4278,6 +4300,7 @@ function updateMountainStops(){
  if(!route)return
  const {stops,prefix}=route
  const stop=stops.findIndex(([id])=>active===prefix+id)
+ if(stop<0){strip.hidden=true;return}
  const buttons=strip.querySelectorAll(':scope > button')
  strip.querySelector('span').textContent=displayName(stops[stop][1])
  for(const [i,button] of buttons.entries()){
@@ -4909,6 +4932,7 @@ function setDriverButton(show){
 }
 function leaveGround(){
  if(!modes?.ground)return
+ lifts?.cancel()
  if(airportTrip?.trip&&!airportTrip.trip.starting)airportTrip.cancel()
  keyboard.stop();resetGaze();modes.select('drone')
  pitch=.52;dist=105
@@ -5056,7 +5080,7 @@ function wake(){
  refresh()
 }
 function startDemo(){
- if(approach||groundMode==='horse')return
+ if(approach||groundMode==='horse'||lifts?.ride)return
  keyboard.stop()
  stopGyro()
  stopMotion()
@@ -5138,6 +5162,7 @@ function playbackControls(){
   }
   wake()
   if($('dialog[open]'))return
+  if(e.key==='Escape'&&lifts?.ride){lifts.exit();return}
   if(e.key==='Escape'&&groundMode==='horse'){horseAction('dismount');return}
   if(e.key==='Escape'&&(radio.escape()||directions.escape())){e.preventDefault();return}
   if(e.key==='Escape'&&modes.ground){leaveGround();return}
@@ -5203,6 +5228,7 @@ function interact(){
    e.stopImmediatePropagation()
    if(e.cancelable)e.preventDefault()
    if(type==='wheel'){
+    if(lifts?.ride)return
     const controller=eagleActive?eagle:tripView
     controller.wheel(e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1))
     refresh()
@@ -5224,7 +5250,7 @@ function interact(){
      refresh()
      drag=e
     }else{
-     if(type==='pointerup'&&walkPress&&groundMode==='walk')pick(e.clientX,e.clientY)
+     if(!lifts?.ride&&type==='pointerup'&&walkPress&&groundMode==='walk')pick(e.clientX,e.clientY)
      walkPress=null;drag=null;gaze.last=performance.now();refresh()
     }
    }
@@ -5284,6 +5310,7 @@ function interact(){
   blocked:streetBlocked,ride:()=>rider,
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
+   if(resortScene&&(resortScene.lifts.platform(x,z)!=null||resortWalk(x,z)))return false
    if(removeTrail&&groundMode==='walk'&&horse.onFoot(x,z))return false
    if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
    if(regionalTerrain(x,z)&&!airportLot(x,z)&&!terminalSquare(x,z))return true
@@ -5332,7 +5359,7 @@ function interact(){
  for(const button of $('#gorgeLaunch').children)button.onclick=()=>travel(button.dataset.launch)
  modes=movement(world,{paraglider:()=>scenicPilots.paraglider,balloon:()=>scenicPilots.balloon,horse:()=>horse,drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
  keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&(airMode==='plane'||scenic(airMode)),aircraft:()=>flying&&(airMode==='drone'||airMode==='plane'),returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
-  busy:()=>!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
+  busy:()=>!!lifts?.ride||!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
    carControls?.stop()
    if(airportTrip?.trip)airportTrip.stop()

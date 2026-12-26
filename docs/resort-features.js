@@ -49,7 +49,15 @@ export function registerResortFeatures(places,atlas,resorts,elbrus){
    const point=id==='D1'?line[0]:line.at(-1)
    add('dombay-lift-'+id,title,point,490,'Домбай Мусса Ачитара канатная дорога '+id+' Mussa Achitara',
     notices.dombay[column])
+   const rec=atlas?.keys.get('dombay-lift-'+id)
+   if(rec){rec.r=160;rec.p=.46;rec.a=-1.57}
+   if(id==='D1')add('dombay-lift-transfer','Домбай · Пересадка D1 — D2',line.at(-1),150,
+    'Домбай 2277 Мусса Ачитара канатная дорога D2',notices.dombay[column])
   }
+  add('dombay-futuro','Домбай · Тарелка',[-85716.35,67223.16],48,
+   'Мусса Ачитара гостиница Футуро Futuro',notices.dombay[column])
+  const lake=atlas?.keys.get('dombay-4372')
+  if(lake){lake.r=380;lake.p=.66;lake.a=1.6}
  }
  if(elbrus){
   describe('elbrus-azau','azau')

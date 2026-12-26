@@ -1,13 +1,16 @@
 import * as T from './three.module.min.js'
 import {relief} from './ranges.js?v=486'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=31'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
 import {river,bridge} from './mara-terrain.js?v=9'
-import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortHouses,resortLifts} from './resort-data.js?v=4'
+import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
+import {refineDombay,gradeDombay} from './dombay-lifts.js?v=1'
+import {resortPlaces} from './dombay-places.js?v=1'
+import {buildDombay} from './dombay-scene.js?v=1'
 import {village} from './gum.js?v=12'
 
 const {hypot,atan2,PI}=Math
 export function resortTerrain(bytes){
- const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600})
+ const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600,refine:refineDombay})
  // The original grid cut around Mara leaves one diagonal face short of
  // the rectangular join. Close it using its measured corner vertices.
  const g=terrain.geometry,p=g.attributes.position
@@ -21,6 +24,7 @@ export function resortTerrain(bytes){
   indices.set(ids,source.length)
   g.setIndex(new T.BufferAttribute(indices,1))
  }
+ gradeDombay(terrain)
  for(const [,water,outline] of resortLakes)gradeShore(g,water-880,outline)
  return terrain
 }
@@ -130,6 +134,7 @@ function station(art,height,x,z,yaw,title,color){
 function cableways(art,road,height){
  const cabins=[]
  for(const [name,kind,line] of resortLifts){
+  if(/^D[123]/.test(name))continue
   const [x,z]=line[0],[u,v]=line.at(-1)
   const length=hypot(u-x,v-z),angle=atan2(v-z,u-x)
   const f=art.place(x,0,z,angle)
@@ -180,7 +185,7 @@ function cableways(art,road,height){
  }
  update(0)
  for(const [x,z,yaw,title,color] of [
-  [-87867,67643,1.57,'ДОМБАЙ','#a84036'],[-88024,67717,1.57,'ДОМБАЙ','#454c55'],
+  [-88024,67717,1.57,'ДОМБАЙ','#454c55'],
   [-123580,39536,.27,'МЛЕЧНЫЙ ПУТЬ','#326aa3'],[-123709,39558,-.42,'СЕВЕРНОЕ СИЯНИЕ','#485d9a'],
   [-124484,38737,.77,'ЛУННЫЙ ЭКСПРЕСС','#1b7894'],[-124565,38688,.3,'ЗЕЛЁНАЯ ПЛАНЕТА','#3e7950']
  ])station(art,height,x,z,yaw,title,color)
@@ -211,8 +216,8 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  highway(road,art,arkhyzLine,arkhyzBridges,'Дорога на Архыз',[
   [1541,'ЗЕЛЕНЧУКСКАЯ →'],[2902,'КАРДОНИКСКАЯ'],[3978,'ЗЕЛЕНЧУКСКАЯ'],[6284,'НИЖНИЙ АРХЫЗ'],
   [8715,'АРХЫЗ'],[9760,'РОМАНТИК'],[9910,'ЛУННАЯ ПОЛЯНА']])
- village(art,height,resortHouses)
+ village(art,height,resortPlaces(art,height))
  park(art,height)
  const update=cableways(art,road,height)
- return {land,road,update}
+ return {land,road,update,lifts:buildDombay(art,road,height)}
 }

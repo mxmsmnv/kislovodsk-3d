@@ -8,7 +8,7 @@ import {bermamytLine} from './bermamyt-road.js?v=1'
 import {roadAt,roadGrade,connectApproach,plateauPaths,indexRoad} from './jily.js?v=35'
 
 // The terrain is a triangular network with extra samples on the road and its shoulders.
-export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=54000}={}){
+export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=54000,refine}={}){
  const [count,faces]=new Uint32Array(bytes,0,2)
  const offset=8+6*count+2*(count%2)
  if(!count||!faces||offset+12*faces!==bytes.byteLength)throw Error('Invalid mountain terrain')
@@ -45,13 +45,14 @@ export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=
   tone.fromArray(colors,3*i).lerp(rock,T.MathUtils.smoothstep(1-normals.getY(i),.05,.45))
   tone.toArray(colors,3*i)
  }
+ refine?.(geometry)
  const tiles=new Map()
  const key=(x,z)=>Math.floor(x/250)*512+Math.floor(z/250)
  function surface(x,z,bed=false){
   if(x<x0||x>right||z<z0||z>bottom)return
   const road=bed?null:roadAt(x,z)
   if(road)return road.y
-  const indices=geometry.index.array
+  const indices=geometry.index.array,pos=geometry.attributes.position.array
   if(!tiles.size){
    for(let i=0;i<indices.length;i+=3){
     const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3

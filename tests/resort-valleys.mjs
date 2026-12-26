@@ -53,3 +53,34 @@ test('Valley landmarks are indexed in both views and have surveyed heights',()=>
  }
  assert.match(atlas.keys.get('dombay-4275').description,/1,9 км/)
 })
+
+test('Dombay lifts share a continuous route with the boarding platforms',async()=>{
+ const {liftNetwork,liftTrip,cablePoint}=await import('../docs/dombay-lifts.js')
+ const network=liftNetwork(resort.surface)
+ assert.deepEqual(network.lines.map(l=>l.capacity),[8,6,4])
+ assert.deepEqual(network.ends.map(s=>s.level),[1590,2277,2277,3008,3008,3200])
+ for(const station of network.ends){
+  assert.ok(Math.abs(resort.surface(station.x,station.z,true)+880-station.level)<.2)
+  const {x,z}=station.entry
+  assert.equal(network.platform(x,z),station.y)
+  assert.equal(network.near(x,z,16),station)
+  if(station.next)assert.equal(station.next.next,station)
+  const trip=liftTrip(station)
+  const start=trip.position
+  assert.ok(Math.abs(start.y-station.y-5.6)<.001)
+  for(let step=0;step<10000&&!trip.done;step++){
+   const before=trip.distance
+   trip.advance(.085,10)
+   assert.ok(trip.distance>before)
+  }
+  assert.ok(trip.done)
+  assert.equal(trip.lineRemaining,0)
+  assert.ok(Math.abs(trip.position.y-trip.arrival.y-5.6)<.001)
+  const {line,direction}=station
+  for(let s=0;s<line.length;s+=1){
+   const {x,z,y}=cablePoint(line,s,direction)
+   const floor=network.platform(x,z)??resort.surface(x,z,true)
+   assert.ok(y-floor>4.5,line.id+' · '+s)
+  }
+ }
+})

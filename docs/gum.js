@@ -2,7 +2,7 @@ import {relief} from './ranges.js?v=486'
 import {gumStreams} from './gum-water.js?v=1'
 import * as T from './three.module.min.js'
 import {gumLine,gumBridges,lookout,villages,parkingLoop} from './gum-road.js?v=2'
-import {roadMesh,mountainTerrain} from './jilyTerrain.js?v=31'
+import {roadMesh,mountainTerrain} from './jilyTerrain.js?v=32'
 
 export function gumTerrain(bytes){
  return mountainTerrain(bytes,{x0:-46800,z0:-9000,step:.625,right:-12000,bottom:18000})
