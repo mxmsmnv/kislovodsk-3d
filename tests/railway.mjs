@@ -7,7 +7,7 @@ import {railwayScenery,railwayTraffic,stationPlaza,trip,railRoute,commuterServic
 import {railElevation,terminalName,isStationQuery} from '../docs/rail-corridor.js'
 import {railNorth,railSouth,railStops,railCrossings} from '../docs/rail-data.js'
 import {airportTerrain} from '../docs/airport-terrain.js'
-import {airportAt} from '../docs/airport.js'
+import {airportAt,airportGround} from '../docs/airport.js'
 import {peaks} from '../docs/kmv.js'
 import {runwayPose} from '../docs/kmv-flights.js'
 const read=name=>readFileSync(new URL('../docs/'+name,import.meta.url))
@@ -102,6 +102,13 @@ for(const axis of [railNorth,railSouth]){
   if(z> -7300)continue
   const ground=terrain.surface(x,z,true)
   assert.ok(Number.isFinite(ground)&&ground<h-880+.2)
+ }
+}
+// The slip road crosses the A-157 nearly five metres above the carriageway.
+for(let z=-18565;z< -18530;z+=.5){
+ for(const x of [7267.4,7268.5,7269.6]){
+  const y=airportGround(x,z,terrain)
+  assert.ok(Math.abs(y+153.6)<.3,'Carriageway at '+x+', '+z)
  }
 }
 for(const [x,z] of railCrossings){

@@ -57,7 +57,7 @@ function index(axis,width,name){
  for(let i=1;i<axis.length;i++){
   const [x,z,h]=axis[i-1],[u,v,y]=axis[i],dx=u-x,dz=v-z,len2=dx*dx+dz*dz
   if(!len2)continue
-  const segment={x,z,h,dx,dz,dy:y-h,len2,width,name}
+  const segment={x,z,h,dx,dz,dy:y-h,len2,width,name,through:axis===airportLine}
   for(let a=Math.floor((Math.min(x,u)-10)/100);a<=Math.floor((Math.max(x,u)+10)/100);a++)
    for(let b=Math.floor((Math.min(z,v)-10)/100);b<=Math.floor((Math.max(z,v)+10)/100);b++){
     const k=a*1024+b
@@ -69,14 +69,15 @@ function index(axis,width,name){
 index(airportLine,7.6,airportRoad)
 for(const [n,w,p] of stationRoads)index(p,w,n)
 for(const [,w,n,p] of airportBranches)index(p,w,n)
-export function airportAt(x,z,extra=0){
+export function airportAt(x,z,extra=0,throughOnly=false){
  let hit,best=Infinity
  for(const s of cells.get(key(x,z))||[]){
+  if(throughOnly&&!s.through)continue
   const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.len2))
   const d=hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)
   if(d>extra+s.width/2||d>=best)continue
   best=d
-  hit={y:s.h+t*s.dy-880,dx:s.dx,dz:s.dz,name:s.name}
+  hit={y:s.h+t*s.dy-880,dx:s.dx,dz:s.dz,name:s.name,edge:d-s.width/2}
  }
  return hit
 }
@@ -85,9 +86,17 @@ export function airportLot(x,z){
  return u>=-10&&u<=220&&v>=-15&&v<=37
 }
 export const airportBase=airportLine[0][2]-880
-export function airportGround(x,z,terrain){
+// The A-157 crosses slip roads at different heights. A wheel on the
+// carriageway must stay on its deck when a ramp passes directly above it.
+export function airportGround(x,z,terrain,cityHeight,blend=1){
  if(airportLot(x,z))return airportBase
- return airportAt(x,z)?.y??terrain.surface(x,z,true)
+ const road=airportAt(x,z,0,true)??airportAt(x,z)??airportAt(x,z,2)
+ if(road&&road.edge<=0)return road.y
+ let bed=terrain.surface(x,z,true)
+ if(cityHeight!=null)bed=cityHeight+((bed??cityHeight)-cityHeight)*blend
+ if(!road||bed==null)return road?.y??bed
+ const t=road.edge/2
+ return road.y+(bed-road.y)*t*t*(3-2*t)
 }
 
 // Travel along the inbound lanes. The first and last few metres are the

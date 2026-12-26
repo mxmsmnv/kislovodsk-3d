@@ -472,10 +472,10 @@ import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=350'
 import {garage} from './garage.js?v=387'
-import {excursion} from './excursion.js?v=401'
+import {excursion} from './excursion.js?v=402'
 let tripView,carPicker,horse,openHorse,removeTrail,horseLanding
 import {goldenEagle} from './eagle.js?v=351'
-import {walk,roadStart} from './walk.js?v=386'
+import {walk,roadStart} from './walk.js?v=387'
 import {groundWalls,buildingParts} from './ground-walls.js?v=215'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=4'
@@ -498,19 +498,30 @@ function roadVertex(x,z){
 }
 function bridgeGround(x,z){
  if(airport&&inAirport(x,z))return height(x,z)
+ // The last stretch of the airport road extends into the city grid.
+ if(airport&&z< -7200){
+  const highway=airportAt(x,z,0,true)
+  if(highway){
+   const city=terrainSurface(roadVertex,x,z,20)+.05
+   const weight=T.MathUtils.smoothstep(-z,7282,7300)
+   return city+(highway.y-city)*weight
+  }
+ }
  if(inGum(x,z)&&gum){
   const bed=(mara?.surface(x,z,true)??resorts?.surface(x,z,true)??gum.surface(x,z,true))??height(x,z)
   return roadGrade(x,z,bed)
  }
- if(z>6250&&highlands)return roadAt(x,z)?.y??height(x,z)
- if(x< -6050&&z<1900){
-  const hit=roadAt(x,z)
-  if(hit?.access)return hit.y
+ if(z>6250&&highlands){
+  const bed=highlands.surface(x,z,true)??height(x,z)
+  return roadGrade(x,z,bed)
  }
  const deck=riverDecks?.deck(x,z,true)
  if(deck!=null)return deck
- const detailed=near?.visible&&max(abs(x-baseX),abs(z-baseZ))<1600
- return terrainSurface(roadVertex,x,z,detailed?20:40)+(detailed?.05:0)
+ // Bridge decks use the 20 m grid even when the detail patch is out
+ // of range. Blend the approach roads over the full shoulder width.
+ const bed=terrainSurface(roadVertex,x,z,20)+.05
+ if(x< -6050&&z<1900&&roadAt(x,z,7)?.access)return roadGrade(x,z,bed)
+ return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
 import {landscape} from './landscape.js?v=486'
@@ -648,7 +659,7 @@ import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
 import {buildKhasaut} from './khasaut.js?v=7'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
-import {airportDrive} from './airport-drive.js?v=17'
+import {airportDrive} from './airport-drive.js?v=18'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=23'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=4'
 import {peakLimit} from './peak-orbit.js?v=1'
@@ -658,7 +669,7 @@ import {regionalRoads} from './kmv-roads.js?v=1'
 import {beginApproach,canLand,depart,stepApproach} from './approach.js?v=1'
 import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=7'
-import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=5'
+import {airportAt,inAirport,airportLot,airportGround,roadLabels} from './airport.js?v=6'
 import {registerResortFeatures} from './resort-features.js?v=1'
 import {resortTerrain,buildResorts} from './resort-terrain.js?v=6'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -740,7 +751,7 @@ function height(x,z){
   const y=elbrus.surface(x,z)
   if(y!=null)return y
  }
- if(airport&&(inAirport(x,z)||regionalTerrain(x,z))){
+ if(airport&&regionalTerrain(x,z)){
   const y=airportGround(x,z,airport)
   if(y!=null)return y
  }
@@ -766,6 +777,13 @@ function height(x,z){
  }
  let u=clamp(x/20+400,0,799.9999),v=clamp(z/20+450,0,799.9999),i=floor(u)+801*floor(v),s=u%1,t=v%1
  let original=((1-t)*(dem[i]*(1-s)+dem[i+1]*s)+t*(dem[i+801]*(1-s)+dem[i+802]*s))/10-880
+ // In the overlap use the city DEM until the regional survey takes
+ // over. The map boundary at -7300 is not a step in the terrain.
+ if(airport&&inAirport(x,z)){
+  const mix=T.MathUtils.smoothstep(max(-7300-z,x-6820),0,1100)
+  const regional=airportGround(x,z,airport,original,mix)
+  if(regional!=null)return regional
+ }
  if(x< -7800)return honeyGrade(x,z,westHeight(x,z,original))
  if(x< -6050)original=honeyGrade(x,z,original)
  // The station platform is a single graded surface, not the sampled rooftop elevations.

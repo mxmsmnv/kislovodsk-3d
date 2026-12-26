@@ -93,6 +93,7 @@ export function excursion(scene,garage){
  let drawCabin,cabin,flares,driver=false,cabinFov=68
  let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
  let parked,trip=0,reverse=false
+ let viewHeight,viewYaw,viewSlope,boom,boomLift,settling=false
  function stop(cam){
   if(!id)return
   flares?.clear()
@@ -101,6 +102,8 @@ export function excursion(scene,garage){
   if(dash)dash.pane.visible=false
   cam.near=initialNear;cam.updateProjectionMatrix()
   id=null;previous=null;cabin=null;driver=false;cabinFov=68
+  viewHeight=viewYaw=viewSlope=boom=boomLift=undefined
+  settling=false
  }
  return {
   stop,
@@ -130,7 +133,7 @@ export function excursion(scene,garage){
    drawCabin??=driverCabin()
    cabin.speed=speed;drawCabin(gl,cam,cabin,night,scene)
   },
-  get animating(){return id&&(id==='quad'||id==='drone'||id==='plane'||zoom!==goal||Math.abs(turn)>.001)},
+  get animating(){return id&&(id==='quad'||id==='drone'||id==='plane'||zoom!==goal||settling||Math.abs(turn)>.001)},
   get first(){return !!id&&!model.body.visible},
   get position(){return previous},
   get dashboard(){return {trip,reverse,slope,steering:turn}},
@@ -187,7 +190,26 @@ export function excursion(scene,garage){
    const tilt=support?support.slope:air?Math.atan2(p.y-(previousY??p.y),max(.4,Math.abs(travel))):
     Math.atan2(ground(p.x-sin(yaw),p.z-cos(yaw))-ground(p.x+sin(yaw),p.z+cos(yaw)),2)
    slope+=(clamp(tilt,-.45,.45)-slope)*(dt?blend:air?0:1)
-   if(support){slope=tilt;previous.y=base+vehicle.eye}
+   if(support){
+    previous.y=base+vehicle.eye
+    // Follow the road grade, but isolate the camera from short changes
+    // in axle contact. Predict the vertical travel on a steady incline
+    // so the camera does not trail the vehicle on long climbs.
+    const grade=clamp(tilt,-.45,.45)
+    if(viewHeight==null||Math.abs(travel)>15){
+     viewHeight=base
+     viewSlope=slope=grade
+     viewYaw=yaw
+     boom=boomLift=undefined
+    }else{
+     const damping=1-Math.exp(-dt*6)
+     viewSlope+=(grade-viewSlope)*damping
+     const predicted=viewHeight+travel*Math.tan(viewSlope)
+     viewHeight=predicted+(base-predicted)*blend
+     viewYaw+=Math.atan2(sin(yaw-viewYaw),cos(yaw-viewYaw))*(1-Math.exp(-dt*15))
+     settling=Math.abs(viewHeight-base)>.002||Math.abs(viewSlope-grade)>.0005||Math.abs(sin(viewYaw-yaw))>.0005
+    }
+   }
    const orbit=air?smooth(p.y,12000,150000):0
    const bank=tour?turn*(id==='balloon'?.022:.37):quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
    body.position.set(p.x,base+(walk?.044*Math.abs(sin(phase)):0),p.z)
@@ -197,8 +219,8 @@ export function excursion(scene,garage){
    if(id==='plane')flares?.step(dt,body,speed)
    cam.clearViewOffset()
    cam.near=air?.32:.14;cam.fov=driver?cabinFov:68;cam.updateProjectionMatrix()
-   const az=yaw+gaze.yaw,external=smooth(zoom,0,.94)
-   const offset=tour?(driver?.42:.29):horse?(driver?.14:.29)-slope:vehicle?(driver?0:.14)-slope:air&&driver?0:.24*external
+   const az=(vehicle?viewYaw:yaw)+gaze.yaw,external=smooth(zoom,0,.94)
+   const offset=tour?(driver?.42:.29):horse?(driver?.14:.29)-slope:vehicle?(driver?0:.14)-viewSlope:air&&driver?0:.24*external
    let elevation=clamp(offset+orbit*1.3-gaze.pitch,-1.42,1.55)
    const follow=vehicle?Math.max(7.6,vehicle.length*1.42+2.2):distance[id]
    const radius=driver?0:follow*zoom*max(1,1.13/cam.aspect)
@@ -218,8 +240,8 @@ export function excursion(scene,garage){
     anchor.set(...pilotEye).applyQuaternion(body.quaternion).add(body.position)
    }else if(vehicle&&driver){
     const seat=vehicle.length*.36,left=vehicle.width*.24
-    anchor.set(p.x-seat*sin(yaw)-left*cos(yaw),base+vehicle.eye+seat*sin(slope),p.z-seat*cos(yaw)+left*sin(yaw))
-   }else if(vehicle)anchor.y=base+vehicle.height+.7
+    anchor.set(p.x-seat*sin(yaw)-left*cos(yaw),viewHeight+vehicle.eye+seat*sin(viewSlope),p.z-seat*cos(yaw)+left*sin(yaw))
+   }else if(vehicle)anchor.y=max(viewHeight,base-.55)+vehicle.height+.7
    // Lift the boom above a rising shoulder before testing the line of sight.
    // A single sample on a slope must not snap the camera onto the roof.
    if(vehicle&&!driver&&radius>0){
@@ -243,11 +265,16 @@ export function excursion(scene,garage){
      reach=max(0,r-(air?1:.32));break
     }
    }
-   if(vehicle&&!driver&&reach<vehicle.length*.5+1){
-    // Keep the outside view above the roof when a wall shortens the boom.
-    // A camera obstruction must never change the selected driving mode.
-    reach=0
-    anchor.y=base+vehicle.height+2.2
+   if(vehicle&&!driver){
+    // Ease back out after a wall. As the boom retracts, lift the camera
+    // over the roof progressively instead of snapping to a second view.
+    const available=reach
+    boom=boom==null?reach:min(reach,boom+(reach-boom)*blend)
+    reach=boom
+    const lift=1-smooth(reach,0,vehicle.length*.5+1)
+    boomLift=boomLift==null?lift:boomLift+(lift-boomLift)*blend
+    settling=settling||available-boom>.002||Math.abs(lift-boomLift)>.001
+    anchor.y+=boomLift*1.5
    }
    cam.position.copy(anchor).addScaledVector(axis,reach)
    const cockpit=vehicle||heli||id==='plane'||tour
@@ -257,7 +284,7 @@ export function excursion(scene,garage){
    body.visible=fade>0
    model.paint.opacity=fade
    model.paint.transparent=fade<1
-   const pitch=tour?-.04:horse?0:air&&driver?-.085:vehicle?(driver?-.085:reach?-.025:-.72):-.085*inside+(air?slope*.42:walk?0:slope)*inside
+   const pitch=tour?-.04:horse?0:air&&driver?-.085:vehicle?(driver?-.085:-.025-.695*boomLift):-.085*inside+(air?slope*.42:walk?0:slope)*inside
    cam.rotation.set(-elevation+pitch,az,bank*(.09+.6*inside),'YXZ')
    if(quad){
     cam.rotation.set(-elevation-orbit*1.3-attitude.nose*inside,az,bank*(.09+.91*inside),'YXZ')
@@ -275,13 +302,13 @@ export function excursion(scene,garage){
     dash??=windshield(scene)
     const pane=dash.pane
     pane.visible=true;pane.material.opacity=inside
-    pane.rotation.set(-.085-orbit*1.3+(air?slope*.42:slope),yaw,bank*.69,'YXZ')
+    pane.rotation.set(-.085-orbit*1.3+(air?slope*.42:viewSlope),vehicle?viewYaw:yaw,bank*.69,'YXZ')
     pane.scale.setScalar(1+reach/.87)
     pane.position.set(0,0,-.87-reach).applyQuaternion(pane.quaternion).add(cam.position)
     const agl=vehicle?vehicle.eye:p.y-ground(p.x,p.z)
     const alt=air?p.y+datum:agl
     dash.draw(time/1000,dt,car,speed,wet,agl)
-    cabin={key:modelKey,orientation:pane.quaternion,opacity:inside,reverse:travel<0,speed,alt,yaw,bank,slope,turn,limit:vehicle?.limit??(id==='plane'?1235:300)}
+    cabin={key:modelKey,orientation:pane.quaternion,opacity:inside,reverse:travel<0,speed,alt,yaw:vehicle?viewYaw:yaw,bank,slope:vehicle?viewSlope:slope,turn,limit:vehicle?.limit??(id==='plane'?1235:300)}
    }else{
     cabin=null
     if(dash)dash.pane.visible=false

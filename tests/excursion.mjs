@@ -125,6 +125,31 @@ test('The bus stays on the road when zooming in and out of the cabin',t=>{
  assert.equal(model.body.position.z,3)
 })
 
+test('Chase and cabin cameras isolate axle bumps and follow the grade',t=>{
+ const ctx={createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}}),fillRect(){},clearRect(){}}
+ globalThis.document={createElement:()=>({getContext:()=>ctx})}
+ t.after(()=>delete globalThis.document)
+ for(const car of cars){
+  const view=excursion(new Scene(),{car,model:traveller('niva')})
+  const cam=new PerspectiveCamera(68,1.6,.14,120000)
+  const ground=(x,z)=>-.06*z+.1*Math.max(0,1-Math.abs(z+20))
+  for(const cabin of [false,true]){
+   let prior
+   for(let i=0;i<=160;i++){
+    const z=-i*.4
+    view.view(cam,'niva',{x:0,y:0,z},0,{yaw:0,pitch:0},ground,()=>false,{bank:0,nose:0},86.4,0,i*1000/60,car.limit)
+    if(i===0&&cabin)view.toggleDriver()
+    if(i>2){
+     assert.ok(Math.abs(cam.rotation.x-prior.pitch)<.012,car.key+' pitch at '+z)
+     assert.ok(Math.abs(cam.position.y-prior.y)<.1,car.key+' lift at '+z)
+    }
+    prior={pitch:cam.rotation.x,y:cam.position.y}
+   }
+   assert.ok(Math.abs(cam.rotation.x-(Math.atan(.06)-(cabin?.085:.165)))<.001)
+  }
+ }
+})
+
 import {mapRadius} from '../docs/minimap.js'
 import {addBlocks,blockDetails,blockStyle} from '../docs/city-corrections.js'
 import {readFileSync} from 'node:fs'

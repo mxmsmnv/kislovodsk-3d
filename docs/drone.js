@@ -1,7 +1,7 @@
 import {controlFlight,enterFlight,top} from './flight-control.js?v=3'
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=7'
-import {airportWest,airportEast,airportNorth} from './airport.js?v=5'
+import {airportWest,airportEast,airportNorth} from './airport.js?v=6'
 import {south,west,plateauWest,labWest,labNorth,labSouth,gumWest,gumNorth,gumSouth} from './jily.js?v=35'
 import {elbrusAir} from './elbrus-places.js?v=4'
 const {max,min,sin,cos,PI}=Math

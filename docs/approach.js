@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {runwayLength,runwayPoint,runwayElevation,runwayDistance} from './kmv-flights.js?v=7'
 import {top,controlFlight} from './flight-control.js?v=3'
-import {airportWest,airportEast,airportNorth} from './airport.js?v=5'
+import {airportWest,airportEast,airportNorth} from './airport.js?v=6'
 
 const {sin,cos,atan2,min,max,PI,abs}=Math
 const {clamp,lerp,smoothstep}=T.MathUtils

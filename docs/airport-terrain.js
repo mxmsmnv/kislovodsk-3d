@@ -7,7 +7,7 @@ import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
 import * as T from './three.module.min.js'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=31'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
-import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,roadLabels} from './airport.js?v=5'
+import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,roadLabels} from './airport.js?v=6'
 
 const {sin,cos,atan2,PI,hypot}=Math
 export function airportTerrain(bytes){
