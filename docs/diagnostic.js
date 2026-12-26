@@ -11,7 +11,7 @@ export function diagnostic(toggle,panel,read){
  // Reserve the first free slot in the right column. Use actual bounds:
  // the route editor, flight messages and movable menus can all resize.
  const controls=document.querySelectorAll(
-  'nav > div,aside,#travel,#preferences,#airNav,#airRadio,#driveNav,#carRadio,'+
+  'nav > div,aside,#travel,#preferences,#airNav,#airRadio,#driveNav,#carRadio,#placeGuide,#tourEditor,#tourPlayer,'+
   '#airportDrive,#airArrivals,#resortLinks,#scenicBar,#horseStatus,#rideNotice,'+
   '#walkWarning,#fps,#bar,#card,#tip,#carCluster,#touchDrive button,#cameraPad .instrument,#miniNavigation'
  )

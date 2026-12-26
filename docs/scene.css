@@ -1530,3 +1530,85 @@ body.onLift :is(#cameraPad,#miniMap,#card,#mountainStops){display:none}
  #liftPanel button{padding:6px;font-size:12px;min-height:42px}
  #liftPanel div{flex-wrap:wrap}
 }
+
+/* The guide and tour controls sit above map labels but below modal dialogs. */
+nav #tools{--size:clamp(24px,calc((100dvh - 224px)/15),46px)}
+nav #tools :is(#guideButton[aria-pressed=true],#toursButton[aria-expanded=true]){background:var(--gold);color:#26221b}
+#infoPins{position:fixed;inset:0;pointer-events:none;z-index:3}
+#infoPins .infoPin{
+ position:absolute;top:0;left:0;width:30px;height:30px;border-radius:50%;
+ background:#173b50;color:white;border:2px solid #fff;
+ box-shadow:0 2px 7px #1117;font:bold 19px/1 Georgia,serif;pointer-events:auto
+}
+#infoPins .infoPin.peak{
+ width:max-content;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ padding:4px 9px;font:600 13px system-ui,sans-serif
+}
+#infoPins .infoPin:is(:hover,:focus-visible){background:#bc7d26;color:white}
+.mapDrawer,#tourPlayer{
+ position:fixed;z-index:6;background:var(--paper);color:var(--ink);
+ border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);
+ font:500 15px/1.42 system-ui,sans-serif;box-sizing:border-box
+}
+.mapDrawer{
+ top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+ width:min(365px,calc(100vw - 90px));max-height:calc(100dvh - 110px);
+ display:flex;flex-direction:column;overflow:hidden
+}
+.mapDrawer header{display:flex;align-items:center;justify-content:space-between;
+ padding:10px 12px 10px 18px;border-bottom:1px solid var(--line)}
+.mapDrawer header strong{font-size:16px}
+.mapDrawer>div{overflow:auto;overscroll-behavior:contain;padding:15px 18px 18px}
+.mapDrawer h2{font-size:23px;line-height:1.2;text-align:left;margin:0 0 10px}
+.mapDrawer p{line-height:1.55;margin:14px 0}
+.mapDrawer a{color:var(--ink);text-decoration:underline;font-size:13px}
+.mapDrawer small{font-size:13px;color:var(--muted)}
+.mapDrawer .guideMeta{font-variant-numeric:tabular-nums}
+.mapDrawer button,#tourPlayer button{
+ width:auto;min-height:37px;height:auto;padding:7px 11px;white-space:normal;
+ background:var(--surface);color:var(--ink);border-radius:8px;
+ font:600 14px/1.26 system-ui,sans-serif
+}
+.mapDrawer header button,#tourPlayer button:last-child{font-size:22px;width:36px;padding:4px}
+.mapDrawer button:is(:hover,[aria-pressed=true]),#tourPlayer button:hover{background:var(--gold);color:#2b2013}
+.mapDrawer button:disabled,#tourPlayer button:disabled{opacity:.45;cursor:default}
+.mapDrawer .guideActions{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.mapDrawer .guideActions button{flex:1 1 auto}
+.mapDrawer input[type=search],.mapDrawer select{
+ display:block;width:100%;height:42px;padding:6px 10px;border-radius:9px;
+ background:var(--soft);color:var(--ink);border:1px solid var(--line);
+ font:500 15px system-ui,sans-serif;margin-bottom:10px
+}
+.mapDrawer .guideResults button{display:block;text-align:left;width:100%;margin-top:4px;border-bottom:1px solid var(--line)}
+#tourEditor output{display:block;font-weight:600;margin:12px 0 8px}
+.tourStops label{
+ display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;
+ padding:7px 0;cursor:pointer;border-bottom:1px solid var(--line);font-size:14px
+}
+.tourStops input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+#tourPlayer{
+ left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));
+ width:min(475px,calc(100vw - 38px));padding:10px 12px;
+ text-align:center;font-variant-numeric:tabular-nums
+}
+#tourPlayer output{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}
+#tourPlayer output button:last-child{font:bold 17px Georgia,serif;background:#173b50;color:white;border-radius:50%;width:28px;min-height:28px}
+#tourPlayer input{width:100%;margin:4px 0;accent-color:var(--accent)}
+#tourPlayer div{display:flex;justify-content:center;align-items:center;gap:5px}
+#tourPlayer button:nth-child(2),#tourEditor .guideActions button:first-child{background:var(--gold);color:#2b2013}
+body:has(#tourPlayer:not([hidden])) :is(#tip,#liftPanel,#mountainStops){display:none}
+body:not(.ready) :is(#tourPlayer,.mapDrawer,#infoPins){visibility:hidden}
+@media(max-width:780px){
+ .mapDrawer{top:max(70px,env(safe-area-inset-top));right:10px;max-height:calc(100dvh - 150px)}
+ #tourPlayer{bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px))}
+ #tourPlayer button{font-size:12px;min-height:36px;padding:6px}
+ #tourPlayer div{flex-wrap:wrap}
+ #tourPlayer button:last-child{width:28px}
+ #tourPlayer{padding:8px 6px}
+ #tourPlayer div{gap:2px}
+ body:has(#tourPlayer:not([hidden])) nav #cameraPad:not(.guided){display:none}
+}
+@media(max-height:560px){
+ .mapDrawer{top:8px;max-height:calc(100dvh - 16px)}
+ #tourPlayer{bottom:8px}
+}

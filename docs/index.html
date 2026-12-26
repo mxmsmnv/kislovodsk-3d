@@ -118,7 +118,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=495">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=496">
 <link rel="stylesheet" href="loader/loader.css?v=2">
 </head>
 <body>
@@ -239,6 +239,13 @@
   <div class="grip" title="Перетащить панель"></div>
 <button id="wide" aria-label="Развернуть меню"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h8M4 19h16m-4-10 3 3-3 3"/></svg></button>
   <button id="share" data-icon="share" aria-label="Поделиться картой"></button>
+  <button id="guideButton" data-icon="info" aria-label="Справочник" aria-controls="placeGuide" aria-pressed="false"></button>
+  <button id="toursButton" aria-label="Джип-туры" aria-controls="tourEditor" aria-expanded="false">
+   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m2 13 4-8h6l4 7h4l2 3v3h-2M2 13v5h2m5 0h6M3 12h13M9 5v7M17 6h4v4"/>
+    <circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/>
+   </svg>
+  </button>
   <button id="north" aria-label="На север"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5 15 12 12 19 9 12Z"/><path fill="currentColor" d="M12 5 15 12H9Z"/></svg></button>
   <button id="home" aria-label="Вернуться к Плаза СПА"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
  <path d="M9.5 7.8h3.8a3.6 3.6 0 0 1 0 7.2h-1.5l-2.3 3V7.8Z"/>
@@ -467,6 +474,16 @@
  <div><small>Берёзовское ущелье</small><strong></strong></div>
  <button type="button" aria-pressed="true">Вдоль реки</button>
 </section>
+<div id="infoPins" hidden></div>
+<section id="placeGuide" class="mapDrawer" hidden>
+ <header><strong></strong><button type="button">×</button></header><div></div>
+</section>
+<section id="tourEditor" class="mapDrawer" hidden>
+ <header><strong></strong><button type="button">×</button></header><div></div>
+</section>
+<section id="tourPlayer" hidden>
+ <output></output><input type="range" step="any"><div></div>
+</section>
 <div id="mountainStops" role="group" aria-label="Горная дорога" hidden>
  <div id="gorgeLaunch" hidden>
   <button type="button" data-launch="paraglider">Параплан</button>
@@ -577,7 +594,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=500"></script></body></html>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=501"></script></body></html>
 
 
 

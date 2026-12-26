@@ -1,7 +1,7 @@
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=1'
 import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
-import {diagnostic} from './diagnostic.js?v=2'
+import {diagnostic} from './diagnostic.js?v=3'
 import {setProgress as progress} from './loader/loader.js?v=1'
 import {t,language,distance} from './language.js?v=11'
 import {translatePlace} from './place-languages.js?v=23'
@@ -24,6 +24,8 @@ import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheel
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
+import {guideLayer} from './guide-layer.js?v=1'
+import {jeepTours} from './jeep-tours.js?v=1'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=1'
 import {pyatRoad,paintPyatBump} from './pyatRoad.js?v=2'
@@ -703,7 +705,7 @@ import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
 import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=32'
 let elbrus,elbrusScene
-let lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
@@ -3428,6 +3430,7 @@ function frame(t){
    if(X> -92000)resortScene.lifts.update(t*.001,lifts.ride,lifts.external)
   }
  }
+ tours?.frame(delta)
  if(airportTrip)airportTrip.update(delta)
  if(approach&&!document.hidden&&approach.stage!=='parked')landFrame(delta)
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
@@ -3664,6 +3667,7 @@ function flyFrame(t){
  bound()
 }
 function choose(i,keepSearch=false){
+ tours?.reset()
  leaveGround()
  chosen=i
  let [n,x,z,k]=places[i]
@@ -3900,6 +3904,29 @@ function menu(){
  }
  $('#favorites').hidden=false
  panels($,hide,travel,section,carPicker)
+ const focus=()=>cv.focus({preventScroll:true})
+ const closeMenus=()=>{
+  $('#fold').click()
+  if(mobile.matches&&$('#tools').classList.contains('wide'))$('#wide').click()
+ }
+ reference=guideLayer({atlas,places,displayName,height,choose,focus,refresh,closeMenus:()=>{
+  tours?.dismiss()
+  closeMenus()
+ }})
+ tours=jeepTours({scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus:()=>{
+  reference.dismiss()
+  closeMenus()
+ },move(x,z,heading){
+  if(flying)guide(false)
+  leaveGround()
+  stopMotion()
+  flight=cruise=settling=null
+  chosen=-1
+  $('#tip').hidden=$('#card').hidden=true
+  X=x;Z=z;yaw=heading;pitch=.49;dist=170
+  bound()
+ }})
+ for(const kind of ['pointerdown','wheel'])cv.addEventListener(kind,()=>tours.pause(),{capture:true,passive:true})
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}
 
  const input=$('input[type=search]'),results=$('#results')
@@ -4146,6 +4173,8 @@ function menu(){
  let photoTimer
  function viewUrl(){
   let url=new URL(location.href);url.searchParams.delete('embed')
+  if(reference.current){url.hash='guide='+encodeURIComponent(reference.current);return url}
+  if(tours.active){url.hash='tour='+tours.link();return url}
   const [x,z,r,a,p]=flight?.intro?flight.to:[X,Z,dist,yaw,pitch]
   url.hash=['v3',round(x),round(z),round(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,Object.keys(on).map(key=>(key==='tagsight'?'1':'')+Number(on[key])).join(''),round(flow*100),seasons.indexOf(season)].join(',')
   const shareFlight=flying&&cruise&&(scenic(airMode)||airMode==='plane'||airMode==='drone'&&inElbrus(cruise.x,cruise.z))
@@ -4167,7 +4196,12 @@ function restore(initial=false){
  cruise=settling=null
  stopMotion()
  wake()
- flight=null;let a=location.hash.slice(1).split(',')
+ flight=null
+ reference.dismiss()
+ tours.reset()
+ const hash=location.hash.slice(1)
+ const link=new URLSearchParams(hash)
+ let a=hash.split(',')
  routes.restore(a[0]==='v3'?a[11]:'')
  season=a[0]==='v3'?seasons[Number(a[10])]??'summer':'summer'
  winter=season==='winter'
@@ -4195,6 +4229,11 @@ function restore(initial=false){
 
  }
  bound();filters();changeLighting(false)
+ if(link.has('tour')){
+  tours.openLink(link.get('tour'))
+  return
+ }
+ if(link.has('guide')&&reference.open(link.get('guide')))return
  const atPlaza=chosen===6&&plazaView().every((n,i)=>n===[X,Z,dist,yaw,pitch][i])
  if(initial&&!recovering&&(!location.hash||atPlaza&&time===13&&season==='summer'))approachPlaza()
  if(a[0]==='v3'&&(['plane','drone'].includes(a[12])||scenic(a[12]))&&a.length>=17&&!embedded){
@@ -4321,6 +4360,7 @@ function updateMountainStops(){
  }
 }
 function drawTags(t){
+ reference?.draw(cam,X,Z,dist,chosen,!!(lifts?.ride||tours?.playing||flight||demo||carTrip||flying))
  updateMountainStops()
  const elapsed=t-tagTime
  tagTime=t
@@ -4941,6 +4981,8 @@ function leaveGround(){
 let previousTip
 let tripRequest=0
 async function travel(id,landing){
+ tours?.reset()
+ reference?.dismiss()
  const request=++tripRequest
  if(id==='horse'){
   keyboard.stop();wake();openHorse(X,Z);return
@@ -5080,6 +5122,8 @@ function wake(){
  refresh()
 }
 function startDemo(){
+ tours?.reset()
+ reference?.dismiss()
  if(approach||groundMode==='horse'||lifts?.ride)return
  keyboard.stop()
  stopGyro()
@@ -5127,7 +5171,7 @@ function idleFrame(t){
   }else if(!demo.auto)[dist,yaw,pitch]=demo.path(dt)
   refresh()
  }
- if(gyroActive||held||$('dialog[open]')){activityAt=t;return}
+ if(gyroActive||held||$('dialog[open]')||tours?.active||tours?.visible||reference?.visible){activityAt=t;return}
  // Inactivity hides the interface only. Playback always requires a click.
  const idle=t-activityAt
  if(idle>=(demo?3000:30000)&&!document.body.classList.contains('quiet')){
@@ -5162,6 +5206,9 @@ function playbackControls(){
   }
   wake()
   if($('dialog[open]'))return
+  if(e.key==='Escape'&&reference.visible){reference.dismiss();return}
+  if(e.key==='Escape'&&tours.visible){tours.dismiss();return}
+  if(e.key==='Escape'&&tours.active){tours.reset();return}
   if(e.key==='Escape'&&lifts?.ride){lifts.exit();return}
   if(e.key==='Escape'&&groundMode==='horse'){horseAction('dismount');return}
   if(e.key==='Escape'&&(radio.escape()||directions.escape())){e.preventDefault();return}
