@@ -60,7 +60,7 @@ export function trafficRoutes(d,city,streetsByPath,lampSites=[]){
  }
  for(const {points:a,road,one,name} of joined){
   const fieldTrack=road?.a===d.r[3133][2]||road?.a===d.r[144][2]
-  const unlit=fieldTrack||road?.a===d.r[730][2]||road?.a===d.r[1063][2]||road?.a===d.r[987][2]
+  const unlit=fieldTrack||road?.a===d.r[831][2]||road?.a===d.r[730][2]||road?.a===d.r[1063][2]||road?.a===d.r[987][2]
   let segments=[],len=0,next=12
   for(let i=2;i<a.length;i+=2){
    let x=a[i-2],z=a[i-1],dx=a[i]-x,dz=a[i+1]-z,s=hypot(dx,dz)
