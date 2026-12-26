@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
-import {language,distance} from './language.js?v=10'
+import {language,distance} from './language.js?v=11'
 import {canLand} from './approach.js?v=1'
 import {runwayLength,runwayPoint,runwayDistance} from './kmv-flights.js?v=7'
-import {top} from './flight-control.js?v=3'
+import {top} from './flight-control.js?v=4'
 
 const centre=runwayPoint(runwayLength/2)
 const cities=[

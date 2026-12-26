@@ -1,4 +1,4 @@
-import {controlFlight,enterFlight,top} from './flight-control.js?v=3'
+import {controlFlight,enterFlight,top} from './flight-control.js?v=4'
 import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
 import {maraWest,maraNorth,maraSouth} from './mara.js?v=7'
 import {airportWest,airportEast,airportNorth} from './airport.js?v=6'
@@ -109,7 +109,7 @@ export function drone({camera,pilot,attitude,quad=()=>false,surface,floor=surfac
   }
   if(floor){
    if(cruise.vertical==null)enterFlight(cruise,floor,cruising)
-   const heading=controlFlight(cruise,dx,dz,yaw,dt,lift||0,cruising,surface,floor)
+   const heading=controlFlight(cruise,dx,dz,yaw,dt,lift||0,cruising,surface,floor,target[3])
    if(heading!==yaw){
     attitude.bank+=(yaw-heading)/dt*blend*.18
     yaw=heading

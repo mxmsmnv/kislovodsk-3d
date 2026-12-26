@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {drone} from '../docs/drone.js'
+import {keyboardNavigation} from '../docs/movement.js'
 import {altitude,ceiling,datum,enterFlight} from '../docs/flight-control.js'
 import {elbrusTerrain} from '../docs/elbrus.js'
 import {summit} from '../docs/elbrus-places.js'
@@ -74,4 +75,49 @@ test('One second of vertical input travels the same distance at different frame 
   assert.ok(Math.min(...results)>(plane?45:12))
   assert.ok(Math.max(...results)-Math.min(...results)<.01)
  }
+})
+
+test('Aircraft arrows, panel and Q/E turn the same way, including a short tap',t=>{
+ const input=new EventTarget()
+ const old={window:globalThis.window,document:globalThis.document,performance:globalThis.performance}
+ let clock=0
+ Object.assign(globalThis,{window:input,document:new EventTarget(),performance:{now:()=>clock}})
+ t.after(()=>Object.assign(globalThis,old))
+ const buttons=['KeyA','KeyD','KeyQ','KeyE'].map(key=>({
+  dataset:{key},classList:{add(){},remove(){}},setPointerCapture(){}
+ }))
+ const panel={querySelectorAll:()=>buttons}
+ const $=id=>id==='#flightGuide'?panel:id==='#flightSpeed'?{disabled:false}:null
+ let plane=false,aircraft=true
+ const attitude={nose:0,bank:0}
+ const noop=()=>{}
+ const state={cruise:{x:0,z:0,y:1000,lens:1},dist:60,yaw:0,pitch:.2}
+ const modes=drone({camera:{read:()=>state,write:v=>Object.assign(state,v)},pilot:{lean:1,kph:300},attitude})
+ const keys=keyboardNavigation({$,modes,attitude,refresh:noop,flying:()=>true,plane:()=>plane,aircraft:()=>aircraft,
+  busy:()=>false,wake:noop,begin:noop,holdAltitude:noop})
+ const press=(code,shiftKey=false,ms=500)=>{
+  keys.stop()
+  state.yaw=state.cruise.x=state.cruise.z=0
+  const event=type=>input.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code,shiftKey}))
+  event('keydown')
+  clock+=ms
+  for(let i=0;i<ms;i+=10)keys.step(clock-ms+i+10)
+  event('keyup')
+  for(let i=0;i<120;i++)keys.step(clock+=10)
+  return state.yaw
+ }
+ for(plane of [false,true]){
+  const left=press('ArrowLeft')
+  assert.ok(left>.5)
+  assert.ok(Math.abs(press('ArrowRight')+left)<.001)
+  assert.ok(Math.abs(press('KeyA')-left)<.001)
+  assert.ok(Math.abs(press('KeyE')+left)<.001)
+  assert.ok(press('ArrowLeft',false,10)>.05)
+ }
+ plane=false
+ assert.equal(press('KeyD',true),0)
+ assert.ok(state.cruise.x>30)
+ aircraft=false
+ assert.equal(press('ArrowLeft'),0)
+ assert.ok(state.cruise.x< -30)
 })

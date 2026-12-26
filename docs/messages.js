@@ -605,10 +605,11 @@ export const messages=new Map([
   "F or Page Down",
   "F 或 Page Down",
   "F veya Page Down"]],
- ["Q / E или Shift + ← / →",[
-  "Q / E or Shift + ← / →",
-  "Q / E 或 Shift + ← / →",
-  "Q / E veya Shift + ← / →"]],
+ ["Q / E",[
+  "Q / E",
+  "Q / E",
+  "Q / E"]],
+ ["Боковое движение вертолёта",["Move helicopter sideways","直升机侧向移动","Helikopteri yana hareket ettirin"]],
  ["Вертикально вверх",[
   "Ascend",
   "垂直上升",
@@ -1255,8 +1256,8 @@ export const messages=new Map([
   "Yürürken A ve D ile yana adım atın. Bisiklet, motosiklet ve otomobilde bu tuşlarla yön değiştirin. W ileri, S geri hareket veya fren içindir."]],
  ["Z и X меняют скорость, самолёт летит вперёд автоматически. Поворот на самолёте — A и D, на квадрокоптере и вертолёте — Q и E.",[
   "Change speed with Z and X. The plane flies forward automatically. Turn with A and D in the plane or Q and E in the quadcopter and helicopter.",
-  "按 Z 和 X 调整速度。飞机自动向前飞行。飞机用 A 和 D 转向，四旋翼无人机和直升机用 Q 和 E 转向。",
-  "Z ve X ile hızı değiştirin. Uçak otomatik ilerler. Uçakta A ve D, drone ve helikopterde Q ve E ile dönün."]],
+  "按 Z 和 X 调整速度。飞机自动向前飞行。按 ← 或 → 转向。",
+  "Z ve X ile hızı değiştirin. Uçak otomatik ilerler. Dönmek için ← veya → tuşuna basın."]],
  ["Пешком нажмите R для бега и пробел для прыжка. Запрыгните на крышу движущегося автомобиля для поездки по его маршруту.",[
   "Press R to run and Space to jump. Jump onto a moving car's roof to ride along its route.",
   "步行时按 R 跑步，按空格键跳跃。跳上行驶中的汽车车顶，跟随车辆游览。",
@@ -1269,22 +1270,22 @@ export const messages=new Map([
   "enable the gyroscope in the side panel. Allow motion access and tilt the tablet. Tap again to turn it off.",
   "可以在侧边栏启用陀螺仪。允许访问运动传感器后倾斜平板电脑。再次轻点即可关闭。",
   "yan panelden jiroskopu açın. Hareket sensörüne erişim izni verip tableti eğin. Kapatmak için tekrar dokunun."]],
- ["Нажмите кнопку с вертолётом и выберите «Квадрокоптер», «Вертолёт Ка-62» или «Самолёт». Курс самолёта меняют A и D, квадрокоптера и вертолёта — Q и E. Чтобы осмотреться, ведите мышью с зажатой кнопкой или пальцем. Отпустите, и взгляд плавно вернётся вперёд. Колесо меняет масштаб. В Ка-62 и Су-27 нажмите V для перехода в кабину и обратно. Нажмите на высотомер, чтобы переключаться между высотой над уровнем моря и над землёй.",[
-  "Tap the helicopter icon and select Quadcopter, Ka-62 helicopter or Su-27 jet. Use A and D to turn the plane or Q and E for the quadcopter and helicopter. Drag with a mouse or finger to look around. Release to look forward again. Use the wheel to zoom. Press V to switch between cockpit and external views in the Ka-62 and Su-27. Tap the altimeter to switch between height above ground and altitude above sea level.",
-  "轻点直升机图标，选择四旋翼无人机、卡-62 直升机或苏-27 战斗机。飞机用 A 和 D 转向，四旋翼无人机和直升机用 Q 和 E 转向。用鼠标或手指拖动查看四周，松开后视线将平滑回到前方。用滚轮缩放。驾驶卡-62 或苏-27 时按 V 切换驾驶舱与外部视角。轻点高度表切换海拔高度和离地高度。",
-  "Helikopter simgesine dokunup drone, Ka-62 helikopteri veya Su-27 uçağını seçin. Uçakta A ve D, drone ve helikopterde Q ve E ile dönün. Etrafınıza bakmak için fareyle veya parmağınızla sürükleyin. Bırakınca bakışınız tekrar öne döner. Tekerlekle yakınlaştırın. Ka-62 ve Su-27'de V ile kabin ve dış görünüm arasında geçiş yapın. Deniz seviyesi ile yerden yükseklik arasında geçiş için altimetreye dokunun."]],
+ ["Нажмите кнопку с вертолётом и выберите «Квадрокоптер», «Вертолёт Ка-62» или «Самолёт». Для поворота нажмите ← или →. Чтобы осмотреться, ведите мышью с зажатой кнопкой или пальцем. Отпустите, и взгляд плавно вернётся вперёд. Колесо меняет масштаб. В Ка-62 и Су-27 нажмите V для перехода в кабину и обратно. Нажмите на высотомер, чтобы переключаться между высотой над уровнем моря и над землёй.",[
+  "Tap the helicopter icon and select Quadcopter, Ka-62 helicopter or Su-27 jet. Use ← or → to turn. Drag with a mouse or finger to look around. Release to look forward again. Use the wheel to zoom. Press V to switch between cockpit and external views in the Ka-62 and Su-27. Tap the altimeter to switch between height above ground and altitude above sea level.",
+  "轻点直升机图标，选择四旋翼无人机、卡-62 直升机或苏-27 战斗机。按 ← 或 → 转向。用鼠标或手指拖动查看四周，松开后视线将平滑回到前方。用滚轮缩放。驾驶卡-62 或苏-27 时按 V 切换驾驶舱与外部视角。轻点高度表切换海拔高度和离地高度。",
+  "Helikopter simgesine dokunup drone, Ka-62 helikopteri veya Su-27 uçağını seçin. Dönmek için ← veya → tuşuna basın. Etrafınıza bakmak için fareyle veya parmağınızla sürükleyin. Bırakınca bakışınız tekrar öne döner. Tekerlekle yakınlaştırın. Ka-62 ve Su-27'de V ile kabin ve dış görünüm arasında geçiş yapın. Deniz seviyesi ile yerden yükseklik arasında geçiş için altimetreye dokunun."]],
  ["Самолёт — увеличить или снизить скорость. Квадрокоптер и вертолёт — вперёд и назад.",[
   "Plane: speed up or slow down. Quadcopter and helicopter: move forward or back.",
   "飞机加速或减速。四旋翼无人机和直升机前进或后退。",
   "Uçakta hızlanın veya yavaşlayın. Drone ve helikopterde ileri veya geri gidin."]],
- ["Боковое движение на квадрокоптере и вертолёте. На самолёте — поворот.",[
-  "Move sideways in the quadcopter or helicopter. Turn in the plane.",
-  "四旋翼无人机和直升机侧向移动，飞机转向。",
-  "Drone ve helikopterde yana hareket edin, uçakta dönün."]],
- ["Повернуть на квадрокоптере и вертолёте",[
-  "Turn in the quadcopter or helicopter",
-  "四旋翼无人机和直升机转向",
-  "Drone ve helikopterde dönün"]],
+ ["Поворот вертолёта и самолёта. На квадрокоптере — боковое движение.",[
+  "Turn in the helicopter or plane. Move sideways in the quadcopter.",
+  "直升机和飞机转向，四旋翼无人机侧向移动。",
+  "Helikopterde ve uçakta dönün, drone ile yana hareket edin."]],
+ ["Поворот во всех трёх режимах",[
+  "Turn in all three modes",
+  "三种模式均可转向",
+  "Üç modda da dönün"]],
  ["Скорость до 200 км/ч на квадрокоптере, до 300 км/ч на вертолёте и до 1 235 км/ч (1 Мах) на самолёте. Шаг до 50 — 10, до 300 — 50, затем 100 км/ч. Спидометр показывает скорость над землёй.",[
   "Top speeds: quadcopter 200 km/h, helicopter 300 km/h, plane 1,235 km/h (Mach 1). Adjust in steps of 10 km/h up to 50, 50 up to 300 and 100 above that. The speedometer displays ground speed.",
   "最高速度：四旋翼无人机每小时 200 公里，直升机 300 公里，飞机 1,235 公里（1 马赫）。时速不超过 50 公里时每次调整 10 公里，50 至 300 公里时每次调整 50 公里，之后每次调整 100 公里。速度表显示地速。",

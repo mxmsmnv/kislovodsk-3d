@@ -1,5 +1,5 @@
-import {t} from './language.js?v=10'
-import {datum} from './flight-control.js?v=3'
+import {t} from './language.js?v=11'
+import {datum} from './flight-control.js?v=4'
 
 export function diagnostic(toggle,panel,read){
  const storageKey='plaza.city.debug.v1'

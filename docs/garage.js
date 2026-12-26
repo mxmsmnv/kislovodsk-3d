@@ -1,4 +1,4 @@
-import {t,speedLimit} from './language.js?v=10'
+import {t,speedLimit} from './language.js?v=11'
 import {driverPlates} from './vehicle-details.js?v=378'
 import * as T from './three.module.min.js'
 import {readAsset} from './asset-store.js?v=20'

@@ -3,7 +3,7 @@ import {carCluster} from './car-cluster.js?v=2'
 import {instruments} from './instruments.js?v=2'
 import {diagnostic} from './diagnostic.js?v=1'
 import {setProgress as progress} from './loader/loader.js?v=1'
-import {t,language,distance} from './language.js?v=10'
+import {t,language,distance} from './language.js?v=11'
 import {translatePlace} from './place-languages.js?v=23'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel} from './locality.js?v=4'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -479,9 +479,9 @@ import {walk,roadStart} from './walk.js?v=387'
 import {groundWalls,buildingParts} from './ground-walls.js?v=215'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=4'
-import {movement,keyboardNavigation} from './movement.js?v=353'
-import {enterFlight,top} from './flight-control.js?v=3'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=375'
+import {movement,keyboardNavigation} from './movement.js?v=354'
+import {enterFlight,top} from './flight-control.js?v=4'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=376'
 import {panels,sightList} from './panels.js?v=370'
 import {clearance,terrainSurface} from './clearance.js?v=484'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
@@ -4764,9 +4764,10 @@ function guide(active){
  }
  const plane=active&&airMode==='plane'
  const forward=plane||touring
+ const steering=forward||active&&airMode==='drone'
  $('#cameraPad').classList.toggle('plane',forward)
- $('#flightGuide [data-key=KeyA]').setAttribute('aria-label',forward?'A · '+t('Поворот влево'):'A · '+t('Влево'))
- $('#flightGuide [data-key=KeyD]').setAttribute('aria-label',forward?'D · '+t('Поворот вправо'):'D · '+t('Вправо'))
+ $('#flightGuide [data-key=KeyA]').setAttribute('aria-label',steering?'A · '+t('Поворот влево'):'A · '+t('Влево'))
+ $('#flightGuide [data-key=KeyD]').setAttribute('aria-label',steering?'D · '+t('Поворот вправо'):'D · '+t('Вправо'))
  $('#flightGuide [data-key=KeyW]').setAttribute('aria-label',forward?'W · '+t('Увеличить скорость'):'W · '+t('Вперёд'))
  $('#flightGuide [data-key=KeyS]').setAttribute('aria-label',forward?'S · '+t('Снизить скорость'):'S · '+t('Назад'))
  highlightTrip(active?airMode:'map')
@@ -5312,7 +5313,7 @@ function interact(){
  $('#scenicBar button').onclick=()=>{signal();cv.focus({preventScroll:true})}
  for(const button of $('#gorgeLaunch').children)button.onclick=()=>travel(button.dataset.launch)
  modes=movement(world,{paraglider:()=>scenicPilots.paraglider,balloon:()=>scenicPilots.balloon,horse:()=>horse,drone,eagle:()=>({move:input=>eagle.move(input)}),ground:w=>walk(w,null)})
- keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&(airMode==='plane'||scenic(airMode)),returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
+ keyboard=keyboardNavigation({$,cv,modes,attitude,refresh,flying:()=>flying,plane:()=>flying&&(airMode==='plane'||scenic(airMode)),aircraft:()=>flying&&(airMode==='drone'||airMode==='plane'),returning:()=>flying&&(airMode==='drone'||airMode==='quad')&&cruise?.returning,riding:()=>!!rider||groundMode==='horse',walking:()=>groundMode==="walk",
   busy:()=>!!approach||groundMode==='horse'&&horse.stage!=='ride'||flight||demo||(glide&&!glide.rotation),wake,signal,canSignal:()=>!!rider,
   begin(code){
    carControls?.stop()

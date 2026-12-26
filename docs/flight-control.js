@@ -40,7 +40,7 @@ function passage(c,heading,range,clearance,surface){
  return free
 }
 
-export function controlFlight(c,dx,dz,yaw,dt,climb,plane,surface,floor){
+export function controlFlight(c,dx,dz,yaw,dt,climb,plane,surface,floor,steering=0){
  const rate=plane?85:24
  // Ease the climb into the ceiling and leave descent immediately available.
  const demand=clamp(climb/dt,-1,1)*rate
@@ -69,8 +69,10 @@ export function controlFlight(c,dx,dz,yaw,dt,climb,plane,surface,floor){
     if(free===range)break
    }
   }
-  c.avoid=side
-  correction=side*min(1.18,1.6*(1-straight/range)+.26)*dt
+  // A deliberate turn takes precedence over automatic steering. The
+  // swept clearance check below still prevents entry into the mountain.
+  c.avoid=steering?Math.sign(steering):side
+  if(!steering)correction=side*min(1.18,1.6*(1-straight/range)+.26)*dt
  }else c.avoid=0
  const direction=heading+correction
  const u=-sin(direction),v=-cos(direction)

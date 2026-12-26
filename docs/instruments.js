@@ -1,6 +1,6 @@
 import {scenic} from './gorge-flight.js?v=1'
-import {altitude,datum} from './flight-control.js?v=3'
-import {distance,speedLimit,t} from './language.js?v=10'
+import {altitude,datum} from './flight-control.js?v=4'
+import {distance,speedLimit,t} from './language.js?v=11'
 
 export function instruments(panel){
  const speed=panel.querySelector('#airspeed'),dial=panel.querySelector('#altitude')

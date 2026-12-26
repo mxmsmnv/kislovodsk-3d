@@ -559,7 +559,7 @@ nav #tools #gyro[hidden]{display:none}
 #travel p{margin:8px;font-size:13px;line-height:1.4}
 #photoStatus{top:18px;left:50%;transform:translateX(-50%)}
 #preferences #layers .toggle i{display:block}
-#cameraPad.plane #flightGuide :is([data-key=KeyQ],[data-key=KeyE]){display:none}
+#cameraPad.scenic #flightGuide :is([data-key=KeyQ],[data-key=KeyE]){display:none}
 #cameraPad.plane #flightGuide [data-key=KeyW]{grid-column:2}
 #cameraPad.plane #flightGuide [data-key=KeyR]{grid-column:4}
 #cameraPad.onGround #flightGuide{grid-template-columns:repeat(3,var(--key))}
