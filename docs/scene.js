@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=535'
+import {trafficPlan,signalLights} from './junctions.js?v=536'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=19'
+import {trafficRoutes,demand} from './traffic.js?v=20'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=535'
+import {roadPainter} from './road-paint.js?v=536'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=535'
+import {roadStream} from './road-stream.js?v=536'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5417,6 +5417,26 @@ async function start(){
   -3539,-3287,-3522,-3281,-3501,-3273,-3485,-3261,-3471,-3259,-3450,-3249,
   -3734,-3298,-3710,-3298,-3691,-3287,-3674,-3285,-3634,-3270,-3622,-3266,
   -3586,-3234,-3567,-3238,-3532,-3228,-3511,-3217,-3488,-3208,-3471,-3196
+ )
+ // Деревья вдоль западного проезда. Оставлены просветы у въездов.
+ city.trees.push(
+  -4726,-4035,-4714,-4025,-4696,-4016,-4662,-4011,-4650,-4000,
+  -4643,-3976,-4653,-3965,-4639,-3950,-4668,-3944,-4683,-3961,
+  -4678,-3978,-4702,-3987,-4712,-3964,-4703,-3950,-4689,-3947,
+  -4783,-3733,-4796,-3728,-4809,-3724,-4825,-3713,-4837,-3704,
+  -4840,-3690,-4859,-3680,-4878,-3670,-4892,-3664,-4911,-3656,
+  -4785,-3666,-4801,-3639,-4819,-3614,-4835,-3596,-4857,-3580,
+  -4874,-3561,-4895,-3541,-4906,-3522,-4928,-3502,-4942,-3497,
+  -4923,-3516,-4948,-3498,-4956,-3479,-4963,-3467,-4984,-3457,
+  -5005,-3444,-5025,-3429,-5051,-3427,-5065,-3412,-5084,-3393,
+  -5094,-3386,-5111,-3372,-5120,-3379,-5141,-3364,-5166,-3366,
+  -5173,-3349,-5188,-3326,-5192,-3315,-5201,-3301,-5196,-3277,
+  -5213,-3274,-5215,-3255,-5206,-3247,-5232,-3245,-5220,-3226,
+  -5165,-2990,-5160,-2944,-5153,-2945,-5135,-2973,-5116,-2975,
+  -5095,-2974,-5075,-2966,-5060,-2959,-5050,-2957,-5047,-2967,
+  -5032,-2956,-5010,-2946,-4974,-2938,-4958,-2926,-4935,-2916,
+  -4976,-2901,-4960,-2887,-4937,-2878,-4927,-2857,-4929,-2833,
+  -4900,-2804,-4870,-2781,-4857,-2761
  )
  // Кустарник у Заозёрной и опушка за поворотом к Бригадной.
  city.trees.push(
