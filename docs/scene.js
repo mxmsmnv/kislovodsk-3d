@@ -14,6 +14,7 @@ import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
+import {greenhouseIds,greenhouse} from './greenhouses.js?v=1'
 import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
@@ -555,10 +556,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=531'
+import {trafficPlan,signalLights} from './junctions.js?v=533'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=17'
+import {trafficRoutes,demand} from './traffic.js?v=18'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1055,10 +1056,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=532'
+import {roadPainter} from './road-paint.js?v=533'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=532'
+import {roadStream} from './road-stream.js?v=533'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1462,6 +1463,10 @@ function buildings(){
  const groups=new Map()
  for(let id=0;id<city.b.length;id++){
   let [k,h,f,src,title,a]=city.b[id],pts=[]
+  if(greenhouseIds.has(id)){
+   greenhouse(art,height,a)
+   continue
+  }
   if(yarEstateBuildings.has(id)||sedloDuplicates.has(id))continue
   if(churchBuildings.has(id)||src==='church')continue
   const engelsStyle=engelsFrontStyle[id]
@@ -2662,6 +2667,12 @@ async function setup(){
  // Силуэты опор к северу от полевой дороги 3133. Высота и координаты
  // приблизительны, по спутниковому виду. Оставляем колею свободной.
  art.level('land',720)
+ // Опоры вдоль колеи у теплиц, по теням на снимке. Размеры оценочные.
+ for(const [x,z] of [[-3738,-3333],[-3702,-3318],[-3665,-3304],[-3630,-3290],
+  [-3598,-3277],[-3564,-3265],[-3528,-3252],[-3493,-3240],[-3457,-3226],
+  [-3421,-3214],[-3386,-3201],[-3350,-3188],[-3314,-3175],[-3279,-3162]]){
+  art.place(x,height(x,z),z).cyl(0,3.65,0,.19,7.9,'#847e72')
+ }
  // Опоры за южной обочиной щебёночного проезда, между ним и тропой.
  for(const [x,z] of [[-4086,-2495],[-3989,-2488],[-3906,-2497],[-3845,-2502],
   [-3744,-2515],[-3655,-2526],[-3574,-2531],[-3480,-2540],[-3393,-2551],
@@ -5380,6 +5391,26 @@ async function start(){
  shopWalk(d)
  liftPaths151(d)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees)
+ // Северная опушка у теплиц. Между проездом и полем остаются просветы.
+ city.trees.push(
+  -3972,-3438,-3932,-3421,-3918,-3419,-3907,-3409,-3882,-3406,-3872,-3398,
+  -3860,-3395,-3831,-3386,-3822,-3381,-3805,-3378,-3786,-3372,-3776,-3364,
+  -3761,-3356,-3745,-3347,-3728,-3342,-3701,-3331,-3687,-3325,-3678,-3314,
+  -3666,-3327,-3654,-3315,-3649,-3305,-3635,-3297,-3619,-3297,-3606,-3291,
+  -3596,-3279,-3581,-3278,-3572,-3277,-3548,-3274,-3526,-3268,-3506,-3263,
+  -3471,-3250,-3458,-3246,-3442,-3243,-3425,-3230,-3406,-3229,-3398,-3224,
+  -3358,-3211,-3349,-3205,-3331,-3204,-3297,-3188,-3287,-3186,-3276,-3176,
+  -3261,-3171,-3249,-3170,-3230,-3158,-3217,-3154,-3200,-3144,-3181,-3138,
+  -3162,-3129,-3148,-3132,-3123,-3120,-3110,-3116,-3097,-3111,-3085,-3105,
+  -3064,-3096,-3050,-3090,-3036,-3082,-3023,-3083,-3008,-3070,-2953,-3054,
+  -2948,-3008,-2960,-3017,-2972,-3022,-2985,-3018,-3004,-3017,-3013,-3028,
+  -3031,-3042,-3044,-3042,-3069,-3055,-3077,-3056,-3104,-3070,-3129,-3082,
+  -3804,-3391,-3790,-3384,-3769,-3374,-3756,-3372,-3730,-3355,-3715,-3348,
+  -3693,-3349,-3678,-3338,-3641,-3321,-3614,-3315,-3580,-3297,-3554,-3290,
+  -3539,-3287,-3522,-3281,-3501,-3273,-3485,-3261,-3471,-3259,-3450,-3249,
+  -3734,-3298,-3710,-3298,-3691,-3287,-3674,-3285,-3634,-3270,-3622,-3266,
+  -3586,-3234,-3567,-3238,-3532,-3228,-3511,-3217,-3488,-3208,-3471,-3196
+ )
  // Группы деревьев у западного щебёночного проезда. Просветы у съездов.
  city.trees.push(
   -4838,-2733,-4750,-2735,-4732,-2731,-4706,-2727,-4694,-2713,-4678,-2709,
