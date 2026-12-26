@@ -549,7 +549,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=546'
+import {landscape} from './landscape.js?v=547'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -557,10 +557,10 @@ import {vehicles as createVehicles} from './vehicles.js?v=384'
 import {createParking} from './parking.js?v=379'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=546'
+import {trafficPlan,signalLights} from './junctions.js?v=547'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=28'
+import {trafficRoutes,demand} from './traffic.js?v=29'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -1057,10 +1057,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=546'
+import {roadPainter} from './road-paint.js?v=547'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=546'
+import {roadStream} from './road-stream.js?v=547'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -5450,6 +5450,44 @@ async function start(){
  liftPaths151(d)
  d.p.push(...shorePaths)
  city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees,...shoreTrees)
+ // Поросль по краям дороги у садов Белоглинки. Внутри поворотов оставлены просветы.
+ city.trees.push(
+  2578,-4859,2589,-4878,2599,-4888,2616,-4901,2624,-4915,2640,-4931,
+  2672,-4963,2697,-4983,2714,-4998,2734,-5028,2763,-5044,2787,-5046,
+  2813,-5051,2840,-5052,2867,-5055,2899,-5067,2933,-5069,2954,-5065,
+  2768,-5030,2786,-5029,2808,-5041,2842,-5046,2876,-5059,2905,-5062,
+  2860,-4988,2894,-4981,2900,-4973,2812,-4959,2801,-4949,2797,-4935,
+  2787,-4927,2800,-4908,2803,-4896,2794,-4893,2774,-4914,2782,-4960,
+  2926,-4783,2946,-4792,2955,-4783,2971,-4779,2979,-4763,2988,-4740,
+  3006,-4720,3018,-4699,3034,-4676,3043,-4648,3052,-4628,3054,-4605,
+  3068,-4584,3070,-4563,3099,-4551,3112,-4529,3125,-4502,3139,-4487,
+  3148,-4466,3159,-4457,3170,-4446,3186,-4435,3219,-4463,3239,-4473,
+  3253,-4491,3261,-4503,3270,-4524,3295,-4496,3307,-4472,3325,-4445,
+  3344,-4424,3343,-4405,3359,-4384,3340,-4362,3320,-4348,3302,-4326,
+  3293,-4302,3291,-4282,3297,-4260,3306,-4243,3327,-4212,3341,-4193,
+  2992,-4830,3006,-4805,3030,-4781,3048,-4759,3064,-4726,3079,-4699,
+  3088,-4664,3105,-4633,3102,-4609,3101,-4591,3126,-4582,3151,-4572,
+  3172,-4549,3184,-4526,3174,-4511,3192,-4500,3222,-4491,3230,-4509,
+  3005,-4842,3018,-4828,3034,-4816,3050,-4795,3066,-4774,3093,-4753,
+  3117,-4732,3145,-4728,3161,-4710,3177,-4685,3203,-4676,3222,-4667,
+  2804,-5194,2790,-5219,2792,-5245,2811,-5279,2824,-5295,2849,-5311,
+  2870,-5327,2907,-5344,2924,-5359,2950,-5369,2965,-5388,2988,-5399,
+  3009,-5409,3037,-5411,3055,-5404,3075,-5398,3107,-5389,3126,-5404,
+  3138,-5430,3158,-5452,3175,-5474,3193,-5495,3214,-5518,3227,-5540,
+  3237,-5557,3256,-5586,3295,-5603,3312,-5594,3340,-5583,3379,-5596,
+  3229,-4580,3249,-4600,3256,-4628,3254,-4650,3245,-4684,3232,-4718,
+  3226,-4748,3230,-4789,3205,-4822,3187,-4859,3180,-4895,3183,-4927,
+  3194,-4954,3193,-4984,3203,-5001,3212,-5037,3233,-5068,3255,-5099,
+  3282,-5113,3303,-5125,3327,-5139,3350,-5155,3372,-5167,3396,-5180,
+  3405,-5197,3425,-5219,3449,-5235,3473,-5252,3494,-5268,3515,-5275,
+  3306,-4556,3292,-4520,3305,-4574,3308,-4615,3318,-4632,3318,-4653,
+  3281,-4748,3283,-4772,3276,-4790,3262,-4837,3245,-4850,3226,-4877,
+  3222,-4899,3227,-4920,3224,-4945,3226,-4972,3236,-5002,3257,-5035,
+  3283,-5066,3304,-5077,3333,-5090,3353,-5102,3376,-5114,3401,-5131,
+  3427,-5154,3451,-5177,3466,-5197,3491,-5210,3511,-5220,3531,-5230,
+  2930,-5401,2944,-5415,2963,-5436,2979,-5444,2999,-5451,3013,-5450,
+  3027,-5470,3050,-5481,3063,-5471,3091,-5460,3119,-5461,3151,-5472
+ )
  // Профили низких строений у северного въезда.
  for(const id of [4739,4740,4741,4743,4744,4745,4747]){
   city.b[id][1]=3.9
