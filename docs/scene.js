@@ -14,6 +14,7 @@ import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=1'
 import {industrialStyle,industrialFront,northPins} from './industrial.js?v=5'
 import {yarEstateBuildings,renderYarEstate} from './yar-estate.js?v=1'
+import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
@@ -2908,7 +2909,7 @@ function frame(t){
    if(airport)routes.push(...roadLabels)
    const streams=[...(resorts?resortRivers:[]),...(mara?maraWater:[]),...(gum?gumStreams:[]),...(highlands?[...khasautStreams,valleyWater,...fallStreams,...labStreams]:[])]
    navigatorRoads=routes
-   radar=miniMap($('#miniMap'),city,d,routes,honeyData.rivers,streams,elbrusScene?.userData.map)
+   radar=miniMap($('#miniMap'),city,d,[...routes,...gagarinLabels(d.r[15])],honeyData.rivers,streams,elbrusScene?.userData.map)
   }
   const pos=cruise??tripView.position??cam.position
   if(flying&&scenic(airMode))updateScenic()
@@ -3878,7 +3879,7 @@ const streetWidths=new Map()
 function drawStreetNames(layer,W,H,markers){
  let labels=[]
  if(on.tagstreet&&dist<=2300&&!modes?.ground){
-  streetIndex??=indexStreetLabels(d.r,d.p)
+  streetIndex??=indexStreetLabels([...d.r,...gagarinLabels(d.r[15])],d.p)
   function project(x,z){
    vector.set(x,height(x,z)+.2,z).project(cam)
    if(vector.z<=-1||vector.z>=1)return null
@@ -4152,7 +4153,7 @@ function objectLabel(x,y,destination=false){
    if(destination)return {point:surface.point}
    const {x,z}=surface.point,locality=localityAt(x,z)
    if(locality){
-    const street=streetAt(d.r,x,z)
+    const street=streetAt([...d.r,...gagarinLabels(d.r[15])],x,z)
     if(street)return withLocality(street,locality)
    }
    return
@@ -5365,7 +5366,7 @@ async function start(){
  levelHallLot(dem)
  shopWalk(d)
  liftPaths151(d)
- city.trees.push(...gardens,...sedloTrees,...kutuzovTrees)
+ city.trees.push(...gardens,...sedloTrees,...kutuzovTrees,...gagarinTrees)
  city.trees.push(801,-4502,809,-4496,800,-4487,810,-4479,817,-4470,829,-4474,837,-4472,807,-4516,818,-4526,829,-4528,845,-4520,855,-4513)
  prepareBusDistrict(city)
  prepareTerminal(city)
