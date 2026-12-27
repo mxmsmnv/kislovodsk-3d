@@ -49,6 +49,27 @@ test('A wide roof has separate ventilation and stair caps, with no increase in h
  assert.ok(narrow.vertices.every(v=>v.p.y>=0&&v.p.y<=.28))
 })
 
+test('Stair doors sit behind the jambs and each vent blade returns into its shaft',()=>{
+ const contour=[[0,0],[30,0],[30,14],[0,14]]
+ for(const reverse of [false,true]){
+  const points=contour.map(p=>new Vector2(...p))
+  if(reverse)points.reverse()
+  const {vertices,tris}=terrace(points)
+  const forward=points[1].clone().sub(points[0]).normalize()
+  const depth=new Vector2(-forward.y,forward.x)
+  const at=height=>vertices.filter(v=>Math.abs(v.y-height)<1e-6).map(v=>v.p.dot(depth))
+  const doorway=at(1.32)
+  assert.ok(Math.abs(Math.max(...doorway)-Math.min(...doorway)-.21)<1e-6)
+  const front=Math.max(...at(.93))
+  for(let i=1;i<=3;i++){
+   const blade=at(i*.77/3).filter(z=>z>front-.3&&z<front-.01)
+   assert.ok(Math.abs(Math.max(...blade)-Math.min(...blade)-.14)<1e-6)
+  }
+  // Limit extra geometry to one doorway and three blades per roof.
+  assert.ok(vertices.length/3<=tris.length+6*points.length+2*26+28)
+ }
+})
+
 test('Raised roof parts remain inside surveyed footprints and within the old height envelope',()=>{
  const {b}=JSON.parse(readFileSync(new URL('../docs/city.json',import.meta.url)))
  let count=0

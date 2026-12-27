@@ -46,18 +46,39 @@ export function elbrusPatch(terrain,i0,j0){
   const u=Math.min(i1,i0+i*stride),v=Math.min(j1,j0+j*stride)
   vertex(u,v,terrain.at(u,v))
  }
- // The 80 m diagonal can cut across a narrow ridge or span a ravine.
- // Retain the measured 40 m midpoint only where the diagonal misses
- // the surface by more than 12 m. All four outer edges stay unchanged.
+ // A narrow gully may cross a cell edge even when its diagonal is accurate.
+ // Reuse the same measured midpoint on both sides of a split. The outside
+ // edges keep their original spacing for the neighbouring fine tiles.
+ const midpoints=new Map()
+ const tolerance=12
+ function edge(a,b,u,v){
+  const y=terrain.at(u,v)
+  if(Math.abs(y-(pos[3*a+1]+pos[3*b+1])*.5)<=tolerance)return
+  const key=v*cols+u
+  if(!midpoints.has(key)){
+   midpoints.set(key,pos.length/3)
+   vertex(u,v,y)
+  }
+  return midpoints.get(key)
+ }
  for(let j=1;j<=m;j++)for(let i=1;i<=n;i++){
   const se=j*(n+1)+i,sw=se-1,ne=se-n-1,nw=ne-1
   if(stride===4&&i0+i*stride<=i1&&j0+j*stride<=j1){
    const u=i0+i*stride-2,v=j0+j*stride-2
    const y=terrain.at(u,v)
-   if(Math.abs(y-(pos[ne*3+1]+pos[sw*3+1])*.5)>12){
+   const westMid=i>1?edge(nw,sw,u-2,v):undefined
+   const southMid=j0+(j+1)*stride<=j1?edge(sw,se,u,v+2):undefined
+   const eastMid=i0+(i+1)*stride<=i1?edge(ne,se,u+2,v):undefined
+   const northMid=j>1?edge(nw,ne,u,v-2):undefined
+   if(westMid||southMid||eastMid||northMid||Math.abs(y-(pos[ne*3+1]+pos[sw*3+1])*.5)>tolerance){
     const center=pos.length/3
     vertex(u,v,y)
-    indices.push(nw,sw,center,sw,se,center,se,ne,center,ne,nw,center)
+    let last=nw
+    for(const next of [westMid,sw,southMid,se,eastMid,ne,northMid,nw]){
+     if(next===undefined)continue
+     indices.push(last,next,center)
+     last=next
+    }
     continue
    }
   }

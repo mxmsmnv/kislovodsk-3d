@@ -154,7 +154,17 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
       vec3 grit=mix(debris,stone,fine*.78);
       vec3 scrub=outgoingLight*detail;
       vec3 escarpment=mix(scrub,grit*lit*.78,cliff*.88);
-      outgoingLight=mix(outgoingLight,escarpment,medium*green);
+      ${obj!==hills&&elbrusMap&&obj.material.map===elbrusMap?`
+      // The satellite image records both pasture and exposed stone.
+      // Use the measured slope for the material transition instead of
+      // switching textures when a single channel changes by a few levels.
+      float snowCover=smoothstep(.3,.72,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
+      float exposedRock=smoothstep(.04,.31,slope+.13*(debris.r-.22));
+      float reliefDetail=mix(detail,clamp(.63+2.1*grit.r,.61,1.54),exposedRock);
+      vec3 rockTint=vec3(.32,.29,.25)*lit*reliefDetail;
+      vec3 base=mix(outgoingLight*reliefDetail,rockTint,.56*exposedRock);
+      outgoingLight=mix(outgoingLight,base,medium*(1.-snowCover));
+      `:'outgoingLight=mix(outgoingLight,escarpment,medium*green);'}
       float exposed=gorge*smoothstep(.12,.32,slope+.06*(debris.r-.24))*(1.-max(bank,path));
       float band=sin(groundPos.y*3.8+.14*groundPos.z+.35*debris.r);
       vec3 limestone=lit*vec3(.38,.31,.21)*(.65+grit.r*1.25+band*.07);

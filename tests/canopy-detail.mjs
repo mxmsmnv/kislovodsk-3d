@@ -46,6 +46,30 @@ test('Spruce and fir have exposed wooden boughs and needle tips without increasi
  }
 })
 
+test('Every side spray has a needle mask, including at the middle distance',()=>{
+ for(const kind of ['spruce','fir'])for(const near of [true,false]){
+  const {position,leafUV,color}=canopyGeometry(kind,near).attributes
+  const elevations=new Set()
+  let sprays=0,plain=0
+  for(let i=0;i<position.count;i+=3){
+   if(color.getY(i)<=color.getX(i))continue
+   if(leafUV.getY(i)===0){
+    plain++
+    assert.ok(position.getY(i)>.87,kind)
+    continue
+   }
+   if(leafUV.getX(i)!==0||leafUV.getX(i+1)!==0)continue
+   assert.ok(leafUV.getY(i)>.5&&leafUV.getY(i+1)>.5&&leafUV.getY(i+2)>.5)
+   assert.equal(leafUV.getX(i+2),1)
+   elevations.add(Math.round(position.getY(i+2)*1000))
+   sprays++
+  }
+  assert.equal(plain,20,kind)
+  assert.ok(sprays>=(near?1400:100),kind)
+  assert.ok(elevations.size>(near?160:18),kind)
+ }
+})
+
 test('Winter hides the deciduous canopy and summer restores the full geometry',()=>{
  const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
  const {meshes,setWinter}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial())

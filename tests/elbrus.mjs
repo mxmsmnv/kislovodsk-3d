@@ -84,6 +84,43 @@ test('Coarse slopes preserve measured ridges and gullies without splitting share
  assert.equal(flat.index.count,25**2*6)
 })
 
+test('A gully and a ridge crossing interior cell edges are shared by both neighbours',()=>{
+ const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const {west,north}=elbrusBounds
+ const ray=new Raycaster(new Vector3(0,6200,0),new Vector3(0,-1,0))
+ const material=new MeshBasicMaterial()
+ for(const [i,u,v,du,dv] of [[800,858,1614,2,0],[500,552,1680,0,2]]){
+  const j=1586
+  const geometry=elbrusPatch(terrain,i,j)
+  const {position}=geometry.attributes
+  const x=west+u*20,z=north+v*20
+  const y=terrain.at(u,v)
+  const old=(terrain.at(u-du,v-dv)+terrain.at(u+du,v+dv))*.5
+  assert.ok(Math.abs(y-old)>35)
+  const index=[]
+  for(let k=0;k<position.count;k++){
+   if(position.getX(k)===x&&position.getZ(k)===z)index.push(k)
+  }
+  assert.equal(index.length,1)
+  const vertex=index[0]
+  assert.ok(Math.abs(position.getY(vertex)-y)<.001)
+  const sides=new Set()
+  const triangles=geometry.index.array
+  for(let k=0;k<triangles.length;k+=3){
+   const face=triangles.subarray(k,k+3)
+   if(!face.includes(vertex))continue
+   for(const p of face){
+    const delta=du?position.getZ(p)-z:position.getX(p)-x
+    if(delta)sides.add(Math.sign(delta))
+   }
+  }
+  assert.deepEqual(sides,new Set([-1,1]))
+  ray.ray.origin.set(x,6200,z)
+  const hit=ray.intersectObject(new Mesh(geometry,material))[0]
+  assert.ok(Math.abs(hit.point.y-y)<.001)
+ }
+})
+
 test('Pastukhov rocks and scree intersect the glacier and their snow banks fit the previous triangle budget',()=>{
  const {surface}=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
  const group=new Group(),material=new MeshBasicMaterial()

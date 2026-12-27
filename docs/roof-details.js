@@ -47,6 +47,44 @@ function flue(){
  return geo
 }
 
+// The side cheeks run into the roof. Only the front face, the window
+// reveal and the two little pitched covers project above it.
+function dormer(){
+ const position=[],colors=[]
+ function panel(a,b,c,d,tint){
+  const color=new T.Color(tint)
+  position.push(...a,...b,...c)
+  if(d)position.push(...a,...c,...d)
+  for(let i=0;i<(d?6:3);i++)colors.push(color.r,color.g,color.b)
+ }
+ const plaster='#d5cabc',frame='#eee9da',metal='#5d6468'
+ const front=.69,back=-.69
+ panel([-.68,-.78,front],[.68,-.78,front],[.68,.48,front],[-.68,.48,front],plaster)
+ panel([-.68,.48,front],[.68,.48,front],[0,.91,front],null,plaster)
+ for(const side of [-1,1]){
+  const x=side*.68,edge=side*.78
+  panel([x,-.78,front],[x,-.78,back],[x,.48,back],[x,.48,front],plaster)
+  panel([0,.94,.8],[edge,.45,.8],[edge,.45,-.8],[0,.94,-.8],metal)
+  panel([0,.94,.8],[edge,.45,.8],[edge,.39,.8],[0,.88,.8],frame)
+  panel([edge,.45,.8],[edge,.45,-.8],[edge,.39,-.8],[edge,.39,.8],metal)
+ }
+ // Recessed glazing and a sill with a lip beyond the front wall.
+ function pane(x,y,w,h,z,tint){
+  panel([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],tint)
+ }
+ pane(0,.07,1.12,.76,front+.01,frame)
+ pane(0,.07,.97,.61,front+.02,'#3d5565')
+ pane(0,.07,.052,.68,front+.03,frame)
+ pane(0,.185,1,.04,front+.03,frame)
+ panel([-.59,-.32,front],[.59,-.32,front],[.59,-.35,.87],[-.59,-.35,.87],frame)
+ panel([-.59,-.35,.87],[.59,-.35,.87],[.59,-.4,.87],[-.59,-.4,.87],metal)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(position,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ return geo
+}
+
 // A folded eave, from the roof edge through the gutter to the soffit.
 // The same corner bisector on both sides closes the mitred hip joints.
 const section=[
@@ -136,8 +174,8 @@ export function roofDetails(scene,compact){
  const cells=new Map(),nearby=[]
  const key=(x,z)=>Math.floor(x/cellSize)*4096+Math.floor(z/cellSize)
  const material=architectureMaterial(new T.MeshLambertMaterial({vertexColors:true}))
- function batch(geometry,capacity){
-  const mesh=new T.InstancedMesh(geometry,material,capacity)
+ function batch(geometry,capacity,surface=material){
+  const mesh=new T.InstancedMesh(geometry,surface,capacity)
   mesh.frustumCulled=false
   mesh.receiveShadow=true
   mesh.count=0
@@ -147,6 +185,8 @@ export function roofDetails(scene,compact){
  }
  const caps=batch(flashing(),compact?65:200),vents=batch(flue(),compact?18:65)
  const edges=eaves(scene,compact?48:144)
+ const windows=batch(dormer(),compact?12:38,architectureMaterial(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
+ windows.castShadow=true
  const sphere=new T.Sphere(),matrix=new T.Matrix4(),projected=new T.Matrix4(),last=new T.Matrix4()
  const pivot=new T.Vector3(),corner=new T.Vector3(),direction=new T.Vector3()
  const side=new T.Vector3(),up=new T.Vector3()
@@ -158,7 +198,23 @@ export function roofDetails(scene,compact){
   const x=(a.x+b.x)/2,z=(a.y+b.y)/2
   const cell=key(x,z)
   if(!cells.has(cell))cells.set(cell,[])
-  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors,hips,rise,corners})
+  const roof={x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors,hips,rise,corners}
+  // Match the actual sloping face emitted by roofscape. Its two
+  // triangles share the diagonal from the eave start to the ridge end.
+  if(corners&&kind==='private'&&id%4===1&&length>=4&&rise>=1.95){
+   const i=id%8===1?0:2
+   const start=corners[i],end=corners[i+1],ridge=i===0?b:a
+   const dx=end.x-start.x,dz=end.y-start.y,span=start.distanceTo(end)
+   const offset=((ridge.x-start.x)*dz-(ridge.y-start.y)*dx)/span
+   if(Math.abs(offset)>=3.6&&rise/Math.abs(offset)<.58){
+    const sign=Math.sign(offset)
+    roof.window={
+     x:start.x*.5+ridge.x*.5,z:start.y*.5+ridge.y*.5,
+     angle:Math.atan2(-dz*sign,dx*sign)
+    }
+   }
+  }
+  cells.get(cell).push(roof)
  }
  // Put the four inclined caps along the actual hip edges. The ridge
  // takes priority so the near detail limit cannot remove a main ridge.
@@ -186,7 +242,7 @@ export function roofDetails(scene,compact){
   if(previous===mask&&projected.equals(last))return
   previous=mask
   last.copy(projected)
-  caps.count=vents.count=0
+  caps.count=vents.count=windows.count=0
   if(!mask){edges.finish();return}
   nearby.length=0
   frustum.setFromProjectionMatrix(projected)
@@ -225,9 +281,14 @@ export function roofDetails(scene,compact){
   for(const roof of nearby){
    if(roof.distance>range*.65)break
    edges.add(roof,on.real)
+   if(roof.window&&windows.count<windows.instanceMatrix.count){
+    const {x,z,angle}=roof.window
+    matrix.makeRotationY(angle).setPosition(x,roof.y-roof.rise*.5,z)
+    windows.setMatrixAt(windows.count++,matrix)
+   }
   }
   edges.finish()
-  for(const mesh of [caps,vents])if(mesh.count){
+  for(const mesh of [caps,vents,windows])if(mesh.count){
    mesh.instanceMatrix.clearUpdateRanges()
    mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
    mesh.instanceMatrix.needsUpdate=true

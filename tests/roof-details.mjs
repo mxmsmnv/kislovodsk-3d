@@ -115,3 +115,49 @@ test('Eaves close at hip corners and follow only the two slopes of a gable',()=>
   assert.equal(geo.drawRange.count,0)
  }
 })
+
+test('Dormers face downhill, intersect the roof and stay below its ridge',()=>{
+ for(const id of [1,5,9,21])for(const reverse of [false,true]){
+  const pts=[[0,0],[19,1],[20,15],[1,14]].map(p=>new T.Vector2(...p))
+  if(reverse)pts.reverse()
+  const scene=new T.Scene(),details=roofDetails(scene,true)
+  const palette=[0,0,new T.Color('#a39991'),new T.Color('#77422f')]
+  const camera=new T.PerspectiveCamera(55,1,.1,500)
+  const base=11,vertices=[]
+  let ridge
+  roofscape(pts,T.ShapeUtils.triangulateShape(pts,[]),id,'private',2,(p,h)=>vertices.push(new T.Vector3(p.x,base+h,p.y)),
+   (a,b,h,hips,corners)=>{
+    ridge=base+h
+    details.add(a,b,ridge,'private',id,palette,hips,h,corners)
+   })
+  camera.position.set(11,27,37)
+  camera.lookAt(11,base,6)
+  const on={houses:true,private:true}
+  details.update(camera,on)
+  const windows=scene.children[3]
+  assert.equal(windows.count,1)
+  const matrix=new T.Matrix4()
+  windows.getMatrixAt(0,matrix)
+  const origin=new T.Vector3().setFromMatrixPosition(matrix)
+  const down=new T.Vector3(0,0,1).transformDirection(matrix)
+  const surface=new T.Triangle()
+  let contact=false
+  for(let i=0;i<vertices.length;i+=3){
+   surface.set(vertices[i],vertices[i+1],vertices[i+2])
+   if(surface.closestPointToPoint(origin,new T.Vector3()).distanceTo(origin)<.0001){
+    const n=surface.getNormal(new T.Vector3())
+    assert.ok(n.dot(down)*Math.sign(n.y)>0)
+    contact=true
+   }
+  }
+  assert.ok(contact)
+  const {position}=windows.geometry.attributes
+  for(let i=0;i<position.count;i++){
+   const p=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix)
+   assert.ok(p.y<=ridge&&p.y>=base)
+   assert.ok(p.x>1&&p.x<19&&p.z>1&&p.z<14)
+  }
+  details.update(camera,{...on,private:false})
+  assert.equal(windows.count,0)
+ }
+})

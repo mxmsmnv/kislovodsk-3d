@@ -95,20 +95,52 @@ function terrace(pts,tris,emit){
  // widest interior triangle, even when the roof has a concave footprint.
  const dx=pts[1].clone().sub(pts[0]).normalize()
  const dz=new Vector2(-dx.y,dx.x)
- function enclosure(offset,halfSpan,halfDepth,height){
+ // Each enclosure has its own outward winding, independent of the footprint.
+ function panel(a,b,low,high,c=b,d=a){
+  emit(b,low);emit(a,low);emit(d,high)
+  emit(b,low);emit(d,high);emit(c,high)
+ }
+ function doorway(a,b,rim){
+  const half=min(.48,a.distanceTo(b)*.2)
+  const left=mid(a,b).addScaledVector(dx,-half)
+  const right=mid(a,b).addScaledVector(dx,half)
+  const innerLeft=left.clone().addScaledVector(dz,.21)
+  const innerRight=right.clone().addScaledVector(dz,.21)
+  const lintel=rim-.12
+  panel(a,left,0,rim)
+  panel(right,b,0,rim)
+  panel(left,right,lintel,rim)
+  panel(innerLeft,innerRight,0,lintel)
+  panel(left,innerLeft,0,lintel)
+  panel(innerRight,right,0,lintel)
+  // The underside of the header closes the opening when viewed from below.
+  panel(left,innerLeft,lintel,lintel,innerRight,right)
+ }
+ function louvers(a,b,rim){
+  const innerLeft=a.clone().addScaledVector(dz,-.14)
+  const innerRight=b.clone().addScaledVector(dz,-.14)
+  const step=rim/3
+  for(let i=0;i<3;i++){
+   const bottom=i*step,top=bottom+step
+   panel(a,b,bottom,top,innerRight,innerLeft)
+   panel(innerLeft,innerRight,top,top,b,a)
+   // Close the two ends of each blade against the shaft walls.
+   emit(a,bottom);emit(innerLeft,top);emit(a,top)
+   emit(b,bottom);emit(b,top);emit(innerRight,top)
+  }
+ }
+ function enclosure(offset,halfSpan,halfDepth,height,vent){
   const corners=scale=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>
    center.clone().addScaledVector(dx,x*halfSpan*scale).addScaledVector(dz,offset+z*halfDepth*scale))
   const walls=corners(.91),lid=corners(1),rim=height-.16
   for(let i=0;i<4;i++){
    const j=(i+1)%4
    const a=walls[i],b=walls[j],c=lid[j],d=lid[i]
-   // Enclosure corners have positive winding regardless of the OSM ring.
-   emit(b,0);emit(a,0);emit(a,rim)
-   emit(b,0);emit(a,rim);emit(b,rim)
-   emit(a,rim);emit(c,rim);emit(b,rim)
-   emit(a,rim);emit(d,rim);emit(c,rim)
-   emit(c,rim);emit(d,rim);emit(d,height)
-   emit(c,rim);emit(d,height);emit(c,height)
+   if(i===0&&!vent)doorway(a,b,rim)
+   else if(i===2&&vent)louvers(a,b,rim)
+   else panel(a,b,0,rim)
+   panel(b,a,rim,rim,d,c)
+   panel(d,c,rim,height)
   }
   for(const i of [0,2,1,0,3,2])emit(lid[i],height)
  }
@@ -117,7 +149,7 @@ function terrace(pts,tris,emit){
  // A vent bank needs a clear gap from the stairwell as well as a margin
  // at the parapet. Fit its farthest corner in the same inscribed circle.
  const offset=span*.7+1.1
- if(Math.hypot(1.24,offset+.42)<best-width)enclosure(offset,1.24,.42,.93)
+ if(Math.hypot(1.24,offset+.42)<best-width)enclosure(offset,1.24,.42,.93,true)
 
 }
 

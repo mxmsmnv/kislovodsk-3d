@@ -81,18 +81,20 @@ export function canopyGeometry(kind,detailed){
    face(right,tip,root,base,tint*.92,[.45,high,1,mid,0,mid])
   }
  }
- // Tapered needle sprays. Main boughs droop below their attachment
- // point, while the newest growth at the tips turns back up to the light.
- function spray(a,b,w,depth,tint,slender=false){
+ // Each crossed sheet carries one tapered, alpha-cut branch. At the
+ // middle LOD a fourth sheet fills the gap left by the missing twigs.
+ function spray(a,b,width,depth,tint,twist){
   const angle=Math.atan2(b[2]-a[2],b[0]-a[0])
-  const x=a[0]*.52+b[0]*.48,y=a[1]*.52+b[1]*.48,z=a[2]*.52+b[2]*.48
-  const left=[x-sin(angle)*w,y,z+cos(angle)*w],right=[x+sin(angle)*w,y,z-cos(angle)*w]
-  const ring=[[x,y+depth,z],left]
-  if(!slender)ring.push([x,y-depth*.72,z])
-  ring.push(right)
-  for(let j=0;j<ring.length;j++){
-   const p=ring[j],q=ring[(j+1)%ring.length],s=(j===0||j===ring.length-1?1.14:.61)*tint
-   face(a,q,p,base,s*.78);face(b,p,q,base,s)
+  const count=detailed?3:4
+  for(let j=0;j<count;j++){
+   const roll=twist+j*PI/count
+   const side=width*cos(roll),rise=depth*sin(roll)
+   const dx=-sin(angle)*side,dz=cos(angle)*side
+   const left=[a[0]+dx,a[1]+rise,a[2]+dz]
+   const right=[a[0]-dx,a[1]-rise,a[2]-dz]
+   const shade=tint*(.8+.23*abs(cos(roll)))
+   face(left,right,b,base,shade,[0,.51,0,.99,1,.75])
+   face(b,right,left,base,shade*.92,[1,.75,0,.99,0,.51])
   }
  }
  function cluster(x,y,z,r,h,color,count,rows){
@@ -157,12 +159,13 @@ export function canopyGeometry(kind,detailed){
    const spread=pow(1-f,fir?.68:.88)
    for(let j=0;j<count;j++){
     const a=tau*j/count+i*2.4+.22*random(),r=reach*spread*(.82+.2*random())
-    const y=level-.019*random(),drop=(fir?.045:.102)*spread*(.8+.32*random())
+    const stagger=random()-.5
+    const y=level+stagger*(detailed?.075:.115)
+    const drop=(fir?.057:.112)*spread*(.76+.48*random())
     const pt=(t,l=0,b=0)=>[r*t*cos(a)-l*sin(a),y-drop*t+b,r*t*sin(a)+l*cos(a)]
     const light=.74+f*.42+.26*random()
     if(!detailed){
-     // A deeper spray fills the space between the fewer distant boughs.
-     spray(pt(0,0,.03),pt(1),r*.78,.135*spread+.024,light)
+     spray(pt(0,0,.03),pt(1),r*.8,.155*spread+.019,light,stagger)
      continue
     }
     // The bough hangs beneath its attachment before the new growth
@@ -176,8 +179,9 @@ export function canopyGeometry(kind,detailed){
      const t=.11+k*.22
      const start=pt(t,0,-bend*t/.56)
      const wing=(.36-.054*k)*r*side
-     const lift=(fir?.014:-.034)*spread+(.022*random()-.011)*spread
-     spray(start,pt(t+.38,wing,lift),r*.19,.051*spread,light*(1+.11*k),true)
+     const pitch=random()-.5
+     const lift=((fir?.018:-.038)+.088*pitch)*spread
+     spray(start,pt(t+.38,wing,lift),r*.25,.087*spread,light*(1+.11*k),pitch+stagger)
     }
     shoot(...tip,a,.058,light*1.28,true,r*.84)
     shoot(...joint,a+.34*sin(i+j),.032,light*1.12,true,r*.84)
@@ -327,17 +331,31 @@ function leaves(){
  canvas.width=128;canvas.height=256
  const g=canvas.getContext('2d')
  g.lineCap='round'
- // Pine needles occupy the upper half of the atlas.
- for(let i=0;i<32;i++){
-  const x=12+i*3,y=62+5*sin(i*.27)
-  const reach=25+15*sin(i*.17)
-  g.strokeStyle=i%3?'#bfbfbf':'#929292'
-  g.lineWidth=2.2
-  g.beginPath()
-  g.moveTo(x,y);g.quadraticCurveTo(x+reach*.5,y+(i%2?1:-1)*14,x+reach,y+(i%2?1:-1)*(19+7*cos(i)))
-  g.stroke()
+ // The upper half is a fan of lateral shoots. The outer needles
+ // taper towards the tip so the texture fits both triangular cards
+ // and the smaller, crossed tips of individual twigs.
+ g.strokeStyle='#999999'
+ g.lineWidth=3.5
+ g.beginPath();g.moveTo(1,64);g.quadraticCurveTo(63,57,125,64);g.stroke()
+ for(let i=0;i<17;i++){
+  const x=3+i*6,y=64-3*sin(x*PI/125)
+  const length=(1-x/125)*(32+6*sin(i*2.4))
+  for(const side of [-1,1]){
+   const dx=length*(.54+.18*sin(i*1.2+side))
+   const dy=side*length
+   g.strokeStyle=i%3?'#a1a1a1':'#898989'
+   g.lineWidth=2.2
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy);g.stroke()
+   for(let j=0;j<9;j++){
+    const t=j/9,u=x+dx*t,v=y+dy*t
+    const reach=(1-t)*length*.28+3
+    g.strokeStyle=j%2?'#dfdfdf':'#b3b3b3'
+    g.lineWidth=1.85
+    g.beginPath()
+    g.moveTo(u,v);g.lineTo(u+reach,v+side*(j%2?1:-1)*reach*.52);g.stroke()
+   }
+  }
  }
- g.beginPath();g.moveTo(4,64);g.quadraticCurveTo(60,58,121,67);g.stroke()
  g.translate(0,128)
  g.strokeStyle='#a4a4a4'
  g.lineWidth=2
@@ -397,7 +415,9 @@ export function canopyMaterial(){
    }
    if(vLeafUV.y>0.){
     vec4 blade=texture2D(leafTexture,vLeafUV);
-    if(blade.a<.42)discard;
+    // Preserve thin needles as their mip levels blend with transparent texels.
+    float cutoff=vLeafUV.y>.5?mix(.38,.23,smoothstep(10.,75.,length(vViewPosition))):.42;
+    if(blade.a<cutoff)discard;
     grain*=.58+.72*blade.r;
    }
    outgoingLight*=grain;
