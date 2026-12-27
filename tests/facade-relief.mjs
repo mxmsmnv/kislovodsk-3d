@@ -104,7 +104,7 @@ test('No foundation or downpipe projects into a road or under a passage',()=>{
  camera.position.set(6,4,20)
  camera.lookAt(6,4,5)
  detail.update(camera,{houses:true,private:true})
- assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0])
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0])
 })
 
 test('Only unoccupied apartment fronts receive projecting balconies above street level',()=>{
@@ -126,6 +126,7 @@ test('Only unoccupied apartment fronts receive projecting balconies above street
   detail.update(camera,on)
   const balconies=scene.children[4]
   assert.equal(balconies.count,occupied?0:8)
+  if(occupied)assert.equal(scene.children[5].count+scene.children[6].count,0)
   const transform=new T.Matrix4()
   for(let i=0;i<balconies.count;i++){
    balconies.getMatrixAt(i,transform)
@@ -134,5 +135,37 @@ test('Only unoccupied apartment fronts receive projecting balconies above street
   }
   detail.update(camera,{...on,apart:false})
   assert.equal(balconies.count,0)
+ }
+})
+
+test('Tilting sashes and glazed sections stay within existing bay and floor clearances',()=>{
+ for(const compact of [false,true]){
+  const scene=new T.Scene(),detail=facadeRelief(scene,compact)
+  const camera=new T.PerspectiveCamera(65,1,.1,500)
+  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+  const on={houses:true,apart:true}
+  detail.add(0,'apart',points,2,0,16,5,7)
+  detail.reserveFronts()
+  camera.position.set(12,9,32)
+  camera.lookAt(12,8,10)
+  detail.update(camera,on)
+  const [,,,,balconies,sashes,glass]=scene.children
+  assert.ok(sashes.count>0&&glass.count>0&&glass.count<balconies.count)
+  const m=new T.Matrix4(),point=new T.Vector3()
+  for(const mesh of [sashes,glass]){
+   mesh.getMatrixAt(0,m)
+   const p=mesh.geometry.attributes.position
+   for(let i=0;i<p.count;i++){
+    point.fromBufferAttribute(p,i).applyMatrix4(m)
+    assert.ok(point.z>10&&point.z<11.16)
+    assert.ok(point.y>3.2&&point.y<16)
+    assert.ok(Math.abs(point.x-m.elements[12])<24/14)
+   }
+  }
+  const sum=scene.children.reduce((n,mesh)=>n+mesh.instanceMatrix.count*mesh.geometry.index.count/3,0)
+  assert.ok(sum<=(compact?45500:139000))
+  camera.position.z=126
+  detail.update(camera,on)
+  assert.equal(sashes.count+glass.count,0)
  }
 })

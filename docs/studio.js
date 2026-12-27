@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
-import {rockMaterial} from './crags.js?v=5'
+import {rockMaterial} from './crags.js?v=6'
 import {canopyGeometry,canopyMaterial} from './canopy.js?v=490'
-import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=3'
-import {architectureMaterial} from './architecture-material.js?v=2'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=5'
+import {architectureMaterial} from './architecture-material.js?v=4'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
 const {cos,sin,PI,floor,hypot,max,min}=Math

@@ -174,7 +174,7 @@ export function roofscape(pts,tris,id,kind,floors,emit,ridge){
    const h=min(3.85,width*(.16+.018*(id%5)))
    const t=id%3?min(.44,width*.42/l.distanceTo(r)):0
    const p=mid(l,r,t),q=mid(r,l,t)
-   ridge?.(p,q,h)
+   ridge?.(p,q,h,t?[a,d,b,c]:null)
    slope(a,b,q,p,h);end(b,c,q,h);slope(c,d,p,q,h);end(d,a,p,h)
    return t?'hip':'gable'
   }

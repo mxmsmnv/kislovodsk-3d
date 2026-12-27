@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {architectureMaterial} from './architecture-material.js?v=2'
+import {architectureMaterial} from './architecture-material.js?v=4'
 
 // A folded metal cap follows the ridge. The sides overlap the roof planes
 // at different pitches, so the joint stays closed even on a shallow roof.
@@ -15,7 +15,7 @@ function flashing(){
   const c=[.5,...profile[i]],d=[-.5,...profile[i]]
   const shade=i===1||i===6?.68:1.18
   face(a,d,b,shade);face(d,c,b,shade)
-  face(a,d,[-.5,0,0],.83);face(b,[.5,0,0],c,.83)
+  face(a,[-.5,0,0],d,.83);face(b,c,[.5,0,0],.83)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -64,15 +64,34 @@ export function roofDetails(scene,compact){
  }
  const caps=batch(flashing(),compact?65:200),vents=batch(flue(),compact?18:65)
  const sphere=new T.Sphere(),matrix=new T.Matrix4(),projected=new T.Matrix4(),last=new T.Matrix4()
+ const pivot=new T.Vector3(),corner=new T.Vector3(),direction=new T.Vector3()
+ const side=new T.Vector3(),up=new T.Vector3()
  const frustum=new T.Frustum()
  let previous
- function add(a,b,y,kind,id,colors){
+ function add(a,b,y,kind,id,colors,hips,rise){
   const length=a.distanceTo(b)
-  if(length<1.4)return
+  if(length<1.4&&!hips)return
   const x=(a.x+b.x)/2,z=(a.y+b.y)/2
   const cell=key(x,z)
   if(!cells.has(cell))cells.set(cell,[])
-  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors})
+  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors,hips,rise})
+ }
+ // Put the four inclined caps along the actual hip edges. The ridge
+ // takes priority so the near detail limit cannot remove a main ridge.
+ function addHips(roof,real){
+  const {x,y,z,angle,length,hips,rise,colors}=roof
+  const dx=Math.cos(angle)*length*.5,dz=-Math.sin(angle)*length*.5
+  for(let i=0;i<4&&caps.count<caps.instanceMatrix.count;i++){
+   const p=hips[i],end=i<2?-1:1
+   pivot.set(x+end*dx,y,z+end*dz)
+   corner.set(p.x,y-rise,p.y)
+   direction.subVectors(corner,pivot)
+   side.set(-direction.z,0,direction.x).normalize()
+   up.crossVectors(side,direction).normalize()
+   matrix.makeBasis(direction,up,side).setPosition(pivot.lerp(corner,.5))
+   caps.setColorAt(caps.count,colors[real?3:2])
+   caps.setMatrixAt(caps.count++,matrix)
+  }
  }
  function update(camera,on){
   camera.updateMatrixWorld()
@@ -106,6 +125,7 @@ export function roofDetails(scene,compact){
   nearby.sort((a,b)=>a.distance-b.distance)
   for(const {x,y,z,length,angle,id,colors,kind,distance} of nearby){
    if(caps.count===caps.instanceMatrix.count)break
+   if(length<1.4)continue
    matrix.makeRotationY(angle).scale(sphere.center.set(length,1,1)).setPosition(x,y,z)
    caps.setColorAt(caps.count,colors[on.real?3:2])
    caps.setMatrixAt(caps.count++,matrix)
@@ -113,6 +133,10 @@ export function roofDetails(scene,compact){
    const offset=length*.24
    matrix.makeRotationY(angle).setPosition(x+offset*Math.cos(angle),y,z-offset*Math.sin(angle))
    vents.setMatrixAt(vents.count++,matrix)
+  }
+  for(const roof of nearby){
+   if(caps.count===caps.instanceMatrix.count||roof.distance>range*.65)break
+   if(roof.hips)addHips(roof,on.real)
   }
   for(const mesh of [caps,vents])if(mesh.count){
    mesh.instanceMatrix.clearUpdateRanges()

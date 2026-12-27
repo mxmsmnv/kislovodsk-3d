@@ -108,7 +108,7 @@ export function elbrusPatch(terrain,i0,j0){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=5'
+import {outcrop} from './crags.js?v=6'
 function rocks(art,ground){
  const rocks=['outcrop','outcrop1','outcrop2']
  for(const [index,key] of rocks.entries())art.geometry(key,outcrop(index))
@@ -257,6 +257,102 @@ function valley(group,art,ground){
  }
 }
 
+// Small wind-scoured ridges are local visual detail, never part of the
+// survey used by the altimeter, flight clearance or the pedestrian routes.
+export function glacierDetail(group,ground,material){
+ const radius=430,spacing=22,capacity=384
+ const profile=[0,.43,1,.21,0],side=profile.length
+ const positions=new Float32Array(capacity*side*side*3)
+ const uv=new Float32Array(capacity*side*side*2)
+ const indices=[]
+ for(let k=0;k<capacity;k++)for(let j=1;j<side;j++)for(let i=1;i<side;i++){
+  const a=k*side*side+j*side+i
+  indices.push(a-side-1,a-1,a-side,a-side,a-1,a)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage))
+ geometry.setAttribute('uv',new T.BufferAttribute(uv,2).setUsage(T.DynamicDrawUsage))
+ geometry.setIndex(indices)
+ geometry.setDrawRange(0,0)
+ const mesh=new T.Mesh(geometry,material??new T.MeshLambertMaterial({color:0xf2f4f6}))
+ mesh.name='Эльбрус · Снежные гребни'
+ mesh.receiveShadow=true
+ mesh.frustumCulled=false
+ mesh.visible=false
+ group.add(mesh)
+ const rand=(i,j)=>{
+  const n=Math.sin(i*43.63+j*21.87)*18451.7
+  return n-Math.floor(n)
+ }
+ let lastX=Infinity,lastZ=Infinity
+ return camera=>{
+  const {x,y,z}=camera.position
+  // Keep the detail on the upper glacier, away from the Baksan roads,
+  // lodges, pistes, lifts and the walkable summit plateau.
+  if(x< -25500||x> -18000||z<58500||z>65250||y-ground(x,z)>850){
+   mesh.visible=false
+   return
+  }
+  mesh.visible=true
+  if(Math.hypot(x-lastX,z-lastZ)<45)return
+  lastX=x;lastZ=z
+  const patches=[]
+  for(let i=Math.floor((x-radius)/spacing);i<=Math.ceil((x+radius)/spacing);i++){
+   for(let j=Math.floor((z-radius)/spacing);j<=Math.ceil((z+radius)/spacing);j++){
+    const seed=rand(i,j)
+    if(seed<.6)continue
+    const u=(i+.2+.6*seed)*spacing,v=(j+.2+.6*rand(j,i))*spacing
+    const distance=Math.hypot(u-x,v-z)
+    if(distance>radius||v<59000||v>64700||u< -25000||u> -18500)continue
+    if(Math.hypot(u-summit[0],v-summit[1])<90||Math.hypot(u+21340,v-61480)<90)continue
+    const h=ground(u,v)
+    if(h<3260)continue
+    const dx=(ground(u+6,v)-ground(u-6,v))/12
+    const dz=(ground(u,v+6)-ground(u,v-6))/12
+    const slope=Math.hypot(dx,dz)
+    if(!(slope>.15&&slope<1.05))continue
+    patches.push({i,j,u,v,dx,dz,slope,distance,seed})
+   }
+  }
+  patches.sort((a,b)=>a.distance-b.distance)
+  const count=Math.min(capacity,patches.length)
+  const reach=patches[capacity]?.distance??radius
+  let cursor=0
+  for(let k=0;k<count;k++){
+   const {i,j,u,v,dx,dz,slope,distance,seed}=patches[k]
+   // The crest follows the contour, with a softer windward shoulder
+   // and a shorter lee face. Sample the ground at every vertex to wrap
+   // the entire rim under the surrounding snow even across a DEM seam.
+   const direction=Math.atan2(dz,dx)+.52*(rand(i+4,j)-.5)
+   const a=Math.cos(direction),b=Math.sin(direction)
+   const length=5+6*rand(i,j+19),width=2.8+2.4*rand(i+16,j)
+   const rise=(.45+1.05*seed)*T.MathUtils.smoothstep(slope,.15,.68)
+   const fade=1-T.MathUtils.smoothstep(distance,reach*.64,reach)
+   for(let row=0;row<side;row++)for(let col=0;col<side;col++){
+    const t=col/2-1,s=row/2-1
+    const along=t*length
+    const cross=(s+.15*Math.sin(t*3+seed*6))*width
+    const px=u+along*b+cross*a,pz=v-along*a+cross*b
+    const shape=profile[row]*(1-t*t)*(.8+.34*rand(i+col,j+row))
+    const height=ground(px,pz)+rise*shape*fade-.18
+    positions[cursor]=px;positions[cursor+1]=height;positions[cursor+2]=pz
+    // Keep the satellite pattern continuous across the base of each ridge.
+    const texel=cursor/3*2
+    uv[texel]=(px-west)/(east-west)
+    uv[texel+1]=1-(pz-north)/(south-north)
+    cursor+=3
+   }
+  }
+  geometry.setDrawRange(0,count*(side-1)**2*6)
+  for(const attribute of [geometry.attributes.position,geometry.attributes.uv]){
+   attribute.clearUpdateRanges()
+   attribute.addUpdateRange(0,cursor/3*attribute.itemSize)
+   attribute.needsUpdate=true
+  }
+  geometry.computeVertexNormals()
+ }
+}
+
 export function buildElbrus(scene,art,terrain,refresh){
  const group=new T.Group()
  const map=new T.TextureLoader().load(new URL('./elbrus.jpg?v=1',import.meta.url).href,refresh)
@@ -299,10 +395,12 @@ export function buildElbrus(scene,art,terrain,refresh){
  scene.add(group)
  rocks(art,terrain.surface)
  valley(group,art,terrain.surface)
+ const snow=glacierDetail(group,terrain.surface,material)
  const lifts=cableways(group,art,terrain.surface)
  const life=elbrusLife(group,art,terrain.surface,refresh)
  group.userData.active=false
  group.userData.update=(time,cam,on,people,season,night,day)=>{
+  snow(cam)
   const {x,z}=cam.position
   group.userData.active=x> -25500&&x< -10500&&z>61000&&z<77000&&cam.position.y<9500
   if(group.userData.active)lifts(time)

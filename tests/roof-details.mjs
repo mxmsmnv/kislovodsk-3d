@@ -47,3 +47,27 @@ test('Nearby roofs track the selected palette, building visibility and camera di
  details.update(camera,on)
  assert.equal(caps.count+vents.count,0)
 })
+
+test('Inclined hip caps connect the ridge ends to the four roof corners',()=>{
+ const points=[[0,0],[22,0],[22,12],[0,12]].map(p=>new T.Vector2(...p))
+ const scene=new T.Scene(),details=roofDetails(scene,false)
+ const palette=[0,0,new T.Color('#a39991'),new T.Color('#77422f')]
+ const camera=new T.PerspectiveCamera(55,1,.1,500)
+ const base=19
+ const type=roofscape(points,T.ShapeUtils.triangulateShape(points,[]),4,'private',2,()=>{},
+  (a,b,h,hips)=>details.add(a,b,base+h,'private',4,palette,hips,h))
+ assert.equal(type,'hip')
+ camera.position.set(11,38,42)
+ camera.lookAt(11,base,6)
+ details.update(camera,{houses:true,private:true,real:true})
+ const [caps]=scene.children
+ assert.equal(caps.count,5)
+ const m=new T.Matrix4(),tips=[]
+ for(let i=1;i<caps.count;i++){
+  caps.getMatrixAt(i,m)
+  const corner=new T.Vector3(.5,0,0).applyMatrix4(m)
+  assert.ok(Math.abs(corner.y-base)<.0001)
+  tips.push(new T.Vector2(corner.x,corner.z))
+ }
+ for(const p of points)assert.ok(tips.some(q=>p.distanceTo(q)<.0001))
+})

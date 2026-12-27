@@ -691,8 +691,8 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=532'
-import {architectureMaterial,cityDaylight} from './architecture-material.js?v=2'
+import {studio} from './studio.js?v=534'
+import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
 import {pobedy134} from './pobedy134.js?v=1'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=14'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=17'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1232,13 +1232,39 @@ function windows(){
   glass.addColorStop(.4,i%3?'#668299':'#8299aa')
   glass.addColorStop(1,'#3c4b53')
   c.fillStyle=glass;c.fillRect(x+15,y+14,34,29)
-  c.fillStyle='rgba(235,232,219,.36)'
-  if(i%4===0)c.fillRect(x+16,y+14,8,29)
-  if(i%5===0)c.fillRect(x+42,y+14,7,29)
+  // Stagger the length and density of curtains behind the glazing.
+  for(const side of [-1,1]){
+   const style=(i*13+(side>0?7:0))%11
+   if(style<4)continue
+   const width=style>8?15:5+style%5
+   const left=side<0?15:49-width
+   const length=style===7?18:29
+   c.fillStyle=style>8?'rgba(211,215,207,.44)':'rgba(239,226,203,.38)'
+   c.fillRect(x+left,y+14,width,length)
+   c.fillStyle='rgba(37,42,46,.18)'
+   for(let j=1;j<width;j+=3)c.fillRect(x+left+j,y+14,1,length)
+  }
+  // Partly lowered blinds break up repeating window rows.
+  if(i%7===2){
+   c.fillStyle='#c9c5b6'
+   const drop=6+(i*3)%15
+   c.fillRect(x+15,y+14,34,drop)
+   c.fillStyle='rgba(57,58,54,.26)'
+   for(let j=1;j<drop;j+=3)c.fillRect(x+15,y+14+j,34,1)
+  }
   c.fillStyle='#edf1e8';c.fillRect(x+31,y+14,2,30);c.fillRect(x+10,y+45,44,4)
   if(i%3===1)c.fillRect(x+15,y+22,34,2)
   c.fillStyle='rgba(48,41,30,.23)';c.fillRect(x+10,y+49,44,2)
-  if((i*37%61)<32){if((i*37%61)%5!==2)off.push([x,y]);l.fillStyle=i%3?'#ffcd70':'#fff1c8';l.fillRect(x+15,y+14,15,29);l.fillRect(x+33,y+14,16,29)}
+  if((i*37%61)<32){
+   if((i*37%61)%5!==2)off.push([x,y])
+   const glow=l.createLinearGradient(x,y+14,x,y+43)
+   glow.addColorStop(0,i%3?'#e7a850':'#edd99c')
+   glow.addColorStop(.46,i%3?'#ffdc8e':'#fff5da')
+   glow.addColorStop(1,'#b07c52')
+   l.fillStyle=glow
+   l.fillRect(x+15,y+14,15,29)
+   if(i%4!==1)l.fillRect(x+33,y+14,16,29)
+  }
  }
  const sunset=l.getImageData(0,0,512,512)
  let previous=0
@@ -1486,7 +1512,7 @@ import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=7'
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
-import {roofPalette,roofscape} from './roofscape.js?v=5'
+import {roofPalette,roofscape} from './roofscape.js?v=6'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.
 function northernGarages(){
  const roofs=['#a9b3b6','#8d9da5','#b7bab5','#87949f','#a4a6a4']
@@ -1513,9 +1539,9 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=6'
-import {crags} from './crags.js?v=5'
-import {roofDetails} from './roof-details.js?v=2'
+import {facadeRelief} from './facade-relief.js?v=7'
+import {crags} from './crags.js?v=6'
+import {roofDetails} from './roof-details.js?v=3'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
@@ -1732,11 +1758,11 @@ function buildings(){
    for(const tri of tris)for(const j of tri)vertex(pts[j],top,0,0,roof)
   }else{
    roofscape(pts,tris,id,address&&!address.flat?'other':k,address&&!address.flat?3:f,(p,h)=>vertex(p,top+h,0,0,roof),
-    (a,b,h)=>ridges.push([a,b,top+h]))
+    (a,b,h,hips)=>ridges.push([a,b,top+h,hips,h]))
   }
   for(let i=begin;i<g.rgb.length;i+=9)g.ids.push(id)
   g.roofs.push([begin,g.rgb.length,roof,new C(localRoof??(id===8659||id===8660||id===8684?'#a4a5a2':id===8617?'#764d3a':id===8561?'#797c7b':id===8556?'#938a7b':id===8831?'#ad4932':id===8832||id===8833?'#979da2':entry?roofs[id]||'#'+entry.roof:roofTone(id,a)))])
-  for(const [a,b,y] of ridges)roofTrim.add(a,b,y,k,id,g.roofs.at(-1))
+  for(const [a,b,y,hips,rise] of ridges)roofTrim.add(a,b,y,k,id,g.roofs.at(-1),hips,rise)
   if(id===2)pobedy124(art,city.b[id],base,top,height)
   const customEdges=district&&id!==2680?districtFront(art,city.b[id],id,base,top):[2581,2679,2680].includes(id)?stoneFront(art,city.b[id],id,base,top):id===3124?greenPark(art,city.b[id],base,top,height)
    :id===3271||id===15652?shaumyanFront(art,city.b[id],base,top)

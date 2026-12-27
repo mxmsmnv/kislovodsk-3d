@@ -7,10 +7,11 @@ function profile(build){
  const position=[],normal=[],color=[],index=[]
  const vertices=box.attributes.position,faces=box.attributes.normal
  const normalVector=new T.Vector3()
- function strip(x,y,z,w,h,d,tint,fall=0){
+ function strip(x,y,z,w,h,d,tint,fall=0,visible=31){
   const shade=new T.Color(tint)
   // The back face is flush with the wall and is never visible.
   for(let side=0;side<5;side++){
+   if(!(visible&(1<<side)))continue
    const start=position.length/3
    for(let j=0;j<4;j++){
     const i=side*4+j
@@ -38,14 +39,49 @@ function windowFrame(strip){
  const trim='#e5e2d7'
  for(const side of [-1,1]){
   strip(side*19/64,2/64,.045,2/64,36/64,.09,trim)
-  strip(side*17.5/64,3/64,.027,1/64,32/64,.054,'#a9a299')
+  strip(side*17.5/64,3/64,.027,1/64,32/64,.054,'#a9a299',0,19)
  }
  strip(0,21/64,.05,40/64,2/64,.1,trim)
- strip(0,3.5/64,.031,2/64,29/64,.062,trim)
+ strip(0,3.5/64,.031,2/64,29/64,.062,trim,0,19)
  strip(0,-15/64,.06,44/64,4/64,.12,'#c8c1b2')
  // The sill falls towards the street and has a thin folded edge.
  strip(0,-14/64,.098,46/64,1.5/64,.196,'#ede7da',.012)
- strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab')
+ strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab',0,24)
+}
+
+// The operable casement fills one half of the 64 px window cell. Its
+// lower edge sits above the sill. The top tilts outwards, leaving a
+// visible gap between the original glass and the face of the moving sash.
+function tiltedSash(){
+ const g=profile(strip=>{
+  const trim='#e6e4da'
+  for(const side of [-1,1]){
+   strip(side*.108,.215,.038,.022,.43,.056,trim,0,19)
+   strip(0,.215+side*.205,.038,.194,.02,.056,trim,0,28)
+  }
+  strip(0,.215,.025,.194,.39,.012,'#526d7b',0,16)
+  strip(-.083,.2,.074,.015,.068,.021,'#d1cfc1',0,19)
+ })
+ // Work in cell-height units along the wall and metres across the sill.
+ // Shear the profile about the lower hinge so that the top opens outwards.
+ g.applyMatrix4(new T.Matrix4().set(1,0,0,.142,0,1,0,-.182,0,.42,1,.045,0,0,0,1))
+ return g
+}
+
+function glazing(strip){
+ // A four-light glazed loggia above the guard. The front glazing and the
+ // two returns meet the side frames without crossing the wall behind.
+ const trim='#e6e2d7'
+ strip(0,.49,1.075,.79,.97,.025,'#486170',0,16)
+ for(const side of [-1,1]){
+  strip(side*.39,.49,.54,.025,.97,1.06,'#547080',0,3)
+  strip(side*.395,.49,.55,.025,.025,1.07,trim,0,7)
+  strip(side*.2,.49,1.094,.019,.98,.05,trim,0,19)
+  strip(side*.39,.49,1.094,.022,.98,.05,trim,0,19)
+ }
+ strip(0,.49,1.094,.021,.98,.05,trim,0,19)
+ strip(0,.976,1.095,.8,.023,.059,trim,0,28)
+ strip(0,.49,1.096,.8,.022,.055,trim,0,28)
 }
 
 // A shallow loggia projects from the long faces of generic apartment blocks.
@@ -61,6 +97,11 @@ function balcony(strip){
   strip(side*.2,.48,1.128,.018,.76,.015,'#b0ada3')
  }
  strip(0,1.46,1.08,.84,.05,.07,rail)
+ strip(0,1.2,1.08,.024,.52,.055,rail,0,19)
+ for(const side of [-1,1]){
+  strip(side*.405,1.46,.56,.026,.05,1.08,rail,0,7)
+  strip(side*.405,1.21,.064,.026,.51,.058,rail,0,19)
+ }
  // Darken the underside and the narrow return at the wall.
  strip(0,-.14,.55,.82,.034,1.09,'#837c72')
  strip(0,.12,.056,.83,.26,.112,'#827d73')
@@ -127,7 +168,9 @@ export function facadeRelief(scene,compact=false,ground,road){
  const drains=batch(downpipe(),compact?36:104)
  const balconies=batch(profile(balcony),compact?48:148)
  balconies.castShadow=true
- const meshes=[frames,eaves,bases,drains,balconies]
+ const sashes=batch(tiltedSash(),compact?24:72)
+ const glass=batch(profile(glazing),compact?18:52)
+ const meshes=[frames,eaves,bases,drains,balconies,sashes,glass]
  const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
  const frustum=new T.Frustum(),projection=new T.Matrix4(),last=new T.Matrix4()
@@ -150,7 +193,7 @@ export function facadeRelief(scene,compact=false,ground,road){
   const key=cell(x,z)
   if(!cells.has(key))cells.set(key,[])
   const apartments=kind==='apart'&&floors>=4&&bays>=5&&length/bays>2.65
-  cells.get(key).push({x,z,dx,dz,length,base,top,floors,bays,kind,apartments,id})
+  cells.get(key).push({x,z,dx,dz,length,base,top,floors,bays,kind,apartments,id,custom:false})
  }
 
  // Several street modules add their own projections after the city shell.
@@ -158,7 +201,7 @@ export function facadeRelief(scene,compact=false,ground,road){
  function reserveFronts(){
   const fronts=new Map()
   for(const group of cells.values())for(const wall of group){
-   if(!wall.apartments)continue
+   if(wall.kind!=='apart'||wall.floors<4)continue
    const {x,z,dx,dz,length}=wall
    const span=length/2
    for(let u=x-Math.abs(dx)*span-4;u<=x+Math.abs(dx)*span+4+cellSize;u+=cellSize){
@@ -177,14 +220,17 @@ export function facadeRelief(scene,compact=false,ground,road){
     const group=fronts.get(cell(x,z))
     if(!group)continue
     for(const wall of group){
-     if(!wall.apartments||y<wall.base+2||y>wall.top+.5)continue
+     if(wall.custom||y<wall.base+2||y>wall.top+.5)continue
      const {dx,dz,length}=wall
      const along=(x-wall.x)*dx+(z-wall.z)*dz
      const offset=(z-wall.z)*dx-(x-wall.x)*dz
      if(Math.abs(along)>length*.5||offset<-.14||offset>2.1)continue
      const depth=Math.abs(m[i+2]*dx-m[i]*dz)+Math.abs(m[i+10]*dx-m[i+8]*dz)
      // A broad slab, glazed bay or wall screen occupies the balcony space.
-     if(offset+depth*.5>.5&&depth>.18)wall.apartments=false
+     if(offset+depth*.5>.5&&depth>.18){
+      wall.apartments=false
+      wall.custom=true
+     }
     }
    }
   }
@@ -272,7 +318,7 @@ export function facadeRelief(scene,compact=false,ground,road){
   }
   walls.sort((a,b)=>a.distance-b.distance)
   for(const wall of walls){
-   const {x,z,dx,dz,base,top,length,floors,bays,distance}=wall
+   const {x,z,dx,dz,base,top,length,floors,bays,kind,distance}=wall
    if(eaves.count>=eaves.instanceMatrix.count)break
    place(eaves,wall,x,top,z,length+.2,1)
    if(distance<=streetRange&&bases.count<bases.instanceMatrix.count){
@@ -302,6 +348,10 @@ export function facadeRelief(scene,compact=false,ground,road){
       sphere.radius=width*.5+1.6
       if(!frustum.intersectsSphere(sphere))continue
       place(balconies,wall,u,sphere.center.y,v,width,1)
+      if(glass.count<glass.instanceMatrix.count&&height>=2.7&&(i+j+wall.id)%4!==0&&
+         eye.distanceTo(sphere.center)<windowRange*.7){
+       place(glass,wall,u,sphere.center.y+.96,v,width,height-.96)
+      }
      }
     }
     for(let i=0;i<floors;i++){
@@ -311,6 +361,10 @@ export function facadeRelief(scene,compact=false,ground,road){
      sphere.radius=Math.hypot(width,height)*.5
      if(eye.distanceTo(sphere.center)>windowRange||!frustum.intersectsSphere(sphere))continue
      place(frames,wall,sphere.center.x,y,sphere.center.z,width,height)
+     if(kind==='apart'&&floors>=4&&!wall.custom&&!loggia&&i>0&&(i*5+j*3+wall.id)%7===0&&
+        sashes.count<sashes.instanceMatrix.count&&eye.distanceTo(sphere.center)<streetRange){
+      place(sashes,wall,u,y,v,width,height)
+     }
     }
    }
   }

@@ -6,7 +6,7 @@ import {mist} from '../docs/excursion.js'
 import {Group,Vector3,Raycaster,Mesh,MeshBasicMaterial} from '../docs/three.module.min.js'
 import {studio} from '../docs/studio.js'
 import {elbrusLife} from '../docs/elbrus-life.js'
-import {elbrusTerrain,elbrusPatch} from '../docs/elbrus.js'
+import {elbrusTerrain,elbrusPatch,glacierDetail} from '../docs/elbrus.js'
 import {elbrusBounds,inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
 import {clampMap,inMap} from '../docs/jily.js'
 import {registerPeaks,kmvBounds} from '../docs/kmv.js'
@@ -82,6 +82,46 @@ test('Coarse slopes preserve measured ridges and gullies without splitting share
  const flat=elbrusPatch({at:(u,v)=>u*2+v},0,686)
  assert.equal(flat.attributes.position.count,26**2)
  assert.equal(flat.index.count,25**2*6)
+})
+
+test('Glacier ridges follow the sampled slope, keep their rims buried and stay local',()=>{
+ const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const group=new Group(),update=glacierDetail(group,terrain.surface)
+ const mesh=group.children[0],camera={position:new Vector3()}
+ const view=(x,z,clearance)=>{
+  camera.position.set(x,terrain.surface(x,z)+clearance,z)
+  update(camera)
+ }
+ view(-21024,63235,75)
+ const {position}=mesh.geometry.attributes
+ const count=mesh.geometry.drawRange.count/96
+ assert.ok(mesh.visible&&count>100&&count<=384)
+ let crests=0
+ for(let i=0;i<count*25;i++){
+  const x=position.getX(i),z=position.getZ(i)
+  const rise=position.getY(i)-terrain.surface(x,z)
+  const uv=mesh.geometry.attributes.uv
+  assert.ok(Math.abs(uv.getX(i)-(x+39560)/37200)<.000001)
+  assert.ok(Math.abs(uv.getY(i)-(80380-z)/34100)<.000001)
+  const row=Math.floor(i/5)%5,col=i%5
+  assert.ok(Number.isFinite(rise)&&rise<1.5&&rise>-.2)
+  assert.ok(z<64800)
+  if(!row||!col||row===4||col===4)assert.ok(rise<-.17)
+  if(row===2&&col===2&&rise>.2)crests++
+ }
+ assert.ok(crests>100)
+ const version=position.version
+ view(-21023,63235,75)
+ assert.equal(position.version,version)
+ view(-21024,63235,1200)
+ assert.equal(mesh.visible,false)
+ view(-20835,66202,50)
+ assert.equal(mesh.visible,false)
+ view(...summit,50)
+ for(let i=0;i<mesh.geometry.drawRange.count/96*25;i++){
+  assert.ok(!onSummit(position.getX(i),position.getZ(i)))
+ }
+ assert.equal(terrain.surface(...summit)+880,5642)
 })
 
 test('A selected peak keeps the orbit inside its survey after a rounded link is restored',()=>{

@@ -93,6 +93,21 @@ export function rockMaterial(){
    float upper=smoothstep(.18,.87,inverseTransformDirection(normal,viewMatrix).y);
    float frost=upper*smoothstep(.05,.33,grain+faults*.7)*smoothstep(2350.,3550.,rockPoint.y);
    outgoingLight*=1.+strength*(.65*grain+.67*faults);
+   // Project the finer rock grain onto the dominant face. The second
+   // scale shows broken veins and pockets in the exposed strata.
+   float close=1.-smoothstep(16.,230.,length(vViewPosition));
+   if(close>.01){
+    vec3 rockNormal=abs(normal*mat3(viewMatrix));
+    vec2 plane=rockNormal.y>.62?rockPoint.xz:
+     vec2(rockNormal.x>rockNormal.z?rockPoint.z:rockPoint.x,rockPoint.y);
+    float pit=texture2D(rockNoise,plane/2.1).r;
+    float flake=texture2D(rockNoise,plane/6.5).r;
+    float vein=abs(fract(.63*plane.y+.31*plane.x+.83*flake)-.5);
+    float line=(1.-smoothstep(.015,.095,vein))*(1.-smoothstep(.09,.46,fwidth(vein)));
+    float moss=smoothstep(.52,.72,grain+.5)*smoothstep(.36,.64,upper)*(1.-smoothstep(1250.,2150.,rockPoint.y));
+    outgoingLight*=1.+close*(.65*(pit-.5)+.56*(flake-.5)-.25*line);
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(.76,.94,.62),moss*close);
+   }
    outgoingLight+=reflectedLight.indirectDiffuse*frost*.32;
    #include <opaque_fragment>`)
  }

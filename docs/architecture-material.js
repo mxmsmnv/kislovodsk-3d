@@ -36,6 +36,13 @@ export function architectureMaterial(material){
     float glazing=smoothstep(.012,.095,diffuseColor.b-diffuseColor.r)
      *(1.-smoothstep(.18,.36,diffuseColor.g))*(1.-smoothstep(.32,.7,abs(cityNormal.y)));
     outgoingLight*=1.+(1.-glazing)*(.16*weather+.28*grain*proximity);
+    float fine=1.-smoothstep(12.,74.,length(vViewPosition));
+    if(fine>.01&&glazing<.9){
+     vec2 grainUV=surfaceUV*1.8;
+     float aggregate=texture2D(cityGrain,grainUV).r;
+     float pores=texture2D(cityGrain,grainUV*3.4).r;
+     outgoingLight*=1.+fine*(1.-glazing)*(.19*(aggregate-.5)+.22*(pores-.5));
+    }
     #ifndef USE_INSTANCING
      // Raised seams on the pitched surfaces follow the fall of each roof.
      #ifdef USE_MAP
@@ -66,12 +73,25 @@ export function architectureMaterial(material){
      float capSnow=smoothstep(.54,.92,cityNormal.y)*citySnow;
      outgoingLight=mix(outgoingLight,outgoingLight*.36+vec3(.68,.74,.82)*(.15+.85*cityDaylight),capSnow);
     #endif
-    // A restrained reflection of the sky above the horizon, darker below it.
+    // Glass catches a slightly different part of the sky in each pane.
+    // Retain the window's transmitted light and a dark interior at night.
     vec3 reflected=reflect(-cityView,normal)*mat3(viewMatrix);
     float sky=smoothstep(-.29,.4,reflected.y);
     float grazing=pow(1.-clamp(dot(normal,cityView),0.,1.),3.);
-    vec3 glassTint=mix(vec3(.055,.077,.082),vec3(.28,.43,.59),sky);
-    outgoingLight+=glassTint*glazing*cityDaylight*(.13+.34*grazing)*(.55+.45*proximity);
+    if(glazing>.01){
+     vec3 glassTint=mix(vec3(.038,.053,.048),vec3(.32,.49,.68),sky);
+     float reflectedClouds=texture2D(cityGrain,reflected.xz*.56+reflected.y*.74).r;
+     float reflectance=.11+.54*grazing;
+     #if defined(USE_MAP) && !defined(USE_INSTANCING)
+      vec2 cell=floor(vMapUv*8.);
+      float phase=fract(dot(cell,vec2(.372,.183)));
+      reflectance*=.76+.34*phase;
+      float recessShade=smoothstep(.035,.21,min(abs(pane.x-.235),abs(pane.x-.765)));
+      outgoingLight*=1.-.24*(1.-recessShade)*glazing*proximity;
+     #endif
+     glassTint+=vec3(.29,.28,.24)*smoothstep(.48,.72,reflectedClouds)*sky;
+     outgoingLight+=glassTint*glazing*cityDaylight*reflectance*(.56+.44*proximity);
+    }
     #include <opaque_fragment>
    `)
  }
