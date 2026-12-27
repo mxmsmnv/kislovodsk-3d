@@ -14,9 +14,11 @@ test('Street details follow the window grid on both footprint windings',()=>{
   camera.position.set(6,4,20)
   camera.lookAt(6,4,5)
   detail.update(camera,on)
-  const [frames,eaves]=scene.children
+  const [frames,eaves,bases,drains]=scene.children
   assert.equal(frames.count,6)
   assert.equal(eaves.count,1)
+  assert.equal(bases.count,1)
+  assert.equal(drains.count,1)
   const matrix=new T.Matrix4(),centres=[]
   for(let i=0;i<frames.count;i++){
    frames.getMatrixAt(i,matrix)
@@ -27,10 +29,41 @@ test('Street details follow the window grid on both footprint windings',()=>{
   assert.deepEqual(centres.sort(),['2,2,10','2,6,10','6,2,10','6,6,10','10,2,10','10,6,10'].sort())
   eaves.getMatrixAt(0,matrix)
   assert.deepEqual(matrix.elements.slice(12,15),[6,8,10])
+  bases.getMatrixAt(0,matrix)
+  assert.deepEqual(matrix.elements.slice(12,15),[6,0,10])
+  drains.getMatrixAt(0,matrix)
+  assert.ok(Math.abs(matrix.elements[12]-.23)<.001)
+  assert.equal(matrix.elements[5],8)
+  assert.ok(matrix.elements[10]>0)
   detail.update(camera,{...on,private:false})
-  assert.equal(frames.count+eaves.count,0)
+  assert.ok(scene.children.every(mesh=>mesh.count===0))
+  camera.position.z=115
+  detail.update(camera,on)
+  assert.equal(frames.count,6)
+  assert.equal(bases.count+drains.count,0)
   camera.position.z=500
   detail.update(camera,on)
-  assert.equal(frames.count+eaves.count,0)
+  assert.ok(scene.children.every(mesh=>mesh.count===0))
  }
+})
+
+test('Close detail stays within the mobile budget and leaves narrow window bays clear',()=>{
+ const scene=new T.Scene(),detail=facadeRelief(scene,true)
+ const camera=new T.PerspectiveCamera(55,1,.1,5000)
+ const on={houses:true,private:true}
+ const points=[[0,0],[6,0],[6,4],[0,4]].map(([x,z])=>new T.Vector2(x,z))
+ camera.position.set(3,3,22)
+ camera.lookAt(3,3,4)
+ detail.add(0,'private',points,2,0,6,2,3)
+ detail.update(camera,on)
+ const [frames,,bases,drains]=scene.children
+ assert.equal(frames.count,6)
+ assert.equal(bases.count,1)
+ assert.equal(drains.count,0)
+ for(let i=1;i<=40;i++)detail.add(i,'private',points,2,0,6,2,2)
+ camera.position.z++
+ detail.update(camera,on)
+ assert.equal(bases.count,36)
+ assert.equal(drains.count,35)
+ assert.ok(scene.children.every(mesh=>mesh.count<=mesh.instanceMatrix.count))
 })

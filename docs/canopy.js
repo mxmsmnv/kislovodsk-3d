@@ -33,13 +33,18 @@ export function speciesAt(x,z,seed){
 // Local y is height, x/z use crown radius. All branches, trunk and
 // foliage of a species share one geometry and one instanced draw per LOD.
 export function canopyGeometry(kind,detailed){
- const smooth=[],pos=[],rgb=[],bark=kind==='pine'?0x89553a:kind==='birch'?0xe2ddc7:kind==='beech'?0x766961:0x6c4b32
+ const smooth=[],pos=[],rgb=[],uv=[],bark=kind==='pine'?0x89553a:kind==='birch'?0xe2ddc7:kind==='beech'?0x766961:0x6c4b32
  const base=new T.Color(leaf[kind]),wood=new T.Color(bark)
  let seed=713+37*species.indexOf(kind)
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- function face(a,b,c,tint,shade){
+ function face(a,b,c,tint,shade,coords){
   pos.push(...a,...b,...c)
-  for(let i=0;i<3;i++)rgb.push(tint.r*shade,tint.g*shade,tint.b*shade)
+  if(coords)uv.push(...coords)
+  else uv.push(0,0,0,0,0,0)
+  for(const point of [a,b,c]){
+   const gain=typeof shade==='number'?shade:shade(point)
+   rgb.push(tint.r*gain,tint.g*gain,tint.b*gain)
+  }
  }
  // Local rings follow the bough, including nearly horizontal twigs.
  function stem(a,b,w,d,n=6,color=wood){
@@ -57,6 +62,25 @@ export function canopyGeometry(kind,detailed){
    face(p,r,q,color,shade);face(q,r,s,color,shade*1.05)
   }
  }
+ // Two intersecting sheets per twig. Each side follows the same texture
+ // coordinates, so the leaves keep their shape when viewed from below.
+ function shoot(x,y,z,angle,drop,tint,needle,scale=1){
+  const a=cos(angle),b=sin(angle)
+  const point=(t,w,v)=>[x+scale*(a*t-b*w),y+v*scale,z+scale*(b*t+a*w)]
+  const length=needle?.27:.34,width=needle?.12:.19
+  const root=point(-.08,0,0),tip=point(length,0,drop)
+  const sides=[
+   [point(.1,-width,.015),point(.13,width,-.02)],
+   [point(.14,-.052,.09),point(.16,.06,-.11)]
+  ]
+  const low=needle?.51:.01,high=low+.48,mid=low+.24
+  for(const [left,right] of sides){
+   face(root,left,tip,base,tint,[0,mid,.45,low,1,mid])
+   face(tip,left,root,base,tint*.92,[1,mid,.45,low,0,mid])
+   face(root,tip,right,base,tint,[0,mid,1,mid,.45,high])
+   face(right,tip,root,base,tint*.92,[.45,high,1,mid,0,mid])
+  }
+ }
  // Tapered needle sprays. Main boughs droop below their attachment
  // point, while the newest growth at the tips turns back up to the light.
  function spray(a,b,w,depth,tint){
@@ -70,6 +94,9 @@ export function canopyGeometry(kind,detailed){
  }
  function cluster(x,y,z,r,h,color,count,rows){
   const from=pos.length
+  // Continuous vertex shading keeps the edge of a leaf clump from
+  // showing a patchwork of flat triangles under direct sunlight.
+  const shade=p=>color*(.91+.35*(p[1]-y)/h+.11*sin(9*p[0]+5*p[2]))
   let prev
   for(let j=0;j<=rows;j++){
    const u=PI*j/rows,ring=[]
@@ -80,9 +107,9 @@ export function canopyGeometry(kind,detailed){
     ring.push([x+w*cos(a),y-h*cos(u)+.18*h*sin(u)*(random()-.5),z+w*sin(a)])
    }
    if(prev)for(let i=0;i<count;i++){
-    const k=(i+1)%count,s=color*(.51+.77*j/rows)*(.84+.26*random())
-    if(j>1)face(prev[i],ring[i],prev[k],base,s*.88)
-    if(j<rows)face(prev[k],ring[i],ring[k],base,s)
+    const k=(i+1)%count
+    if(j>1)face(prev[i],ring[i],prev[k],base,shade)
+    if(j<rows)face(prev[k],ring[i],ring[k],base,shade)
    }
    prev=ring
   }
@@ -110,7 +137,7 @@ export function canopyGeometry(kind,detailed){
       const u=.14+k*.224,v=(.28-.045*k)*r*side
       spray(pt(u,0,.009),pt(u+.31,v,(fir?.018:-.032)*spread),r*.133,.026,light*(1+.11*k))
      }
-     spray(pt(.64),pt(1.03,0,.034),r*.096,.021,light*1.28)
+     shoot(...pt(.83),a,.034,light*1.28,true,r)
     }
    }
   }
@@ -170,10 +197,14 @@ export function canopyGeometry(kind,detailed){
    cluster(x,y,z,.397-.081*f,pine?.103:.17,light,detailed?8:5,detailed?5:3)
    if(detailed)for(const [u,v,w] of leaves){
     cluster(u,v,w,.198,pine?.066:birch?.145:.112,light*1.12,5,3)
-    // Small asymmetric sprays break the smooth outline of each crown.
-    const t=Math.atan2(w,u)
-    const skew=sin(t)*.09
-    spray([u,v,w],[u+.255*cos(t),v+skew,w+.255*sin(t)],.144,.064,light*1.14)
+    const angle=Math.atan2(w,u)+.24*sin(13*u+7*w)
+    const droop=birch?-.115:pine?.025:.038*sin(8*v+angle)
+    shoot(u,v,w,angle,droop,light*1.2,pine)
+    if(!pine){
+     const cross=angle+1.25*sin(11*w+13*v)
+     shoot(u,v+.052,w,cross,.082*cos(19*u),light*1.02,false,.91)
+     shoot(u,v-.053,w,angle-.92,-.068,light*.94,false,.84)
+    }
    }
   }
   cluster(0,.847,0,.49,.159,1.09,detailed?8:6,detailed?4:3)
@@ -181,6 +212,7 @@ export function canopyGeometry(kind,detailed){
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geometry.setAttribute('leafUV',new T.Float32BufferAttribute(uv,2))
  geometry.computeVertexNormals()
  if(deciduous(kind))geometry.userData.woodCount=woodCount
  const normals=geometry.attributes.normal
@@ -226,11 +258,63 @@ function winterCrown(kind){
  return texture
 }
 
+// One transparent texture shared by all near trees, including the avenues.
+// Leaf size and rotation change along the twig. A pale midrib is visible
+// through the darker underside when the camera is close to the crown.
+let leafTexture
+function leaves(){
+ if(leafTexture)return leafTexture
+ const canvas=document.createElement('canvas')
+ canvas.width=128;canvas.height=256
+ const g=canvas.getContext('2d')
+ g.lineCap='round'
+ // Pine needles occupy the upper half of the atlas.
+ for(let i=0;i<32;i++){
+  const x=12+i*3,y=62+5*sin(i*.27)
+  const reach=25+15*sin(i*.17)
+  g.strokeStyle=i%3?'#bfbfbf':'#929292'
+  g.lineWidth=2.2
+  g.beginPath()
+  g.moveTo(x,y);g.quadraticCurveTo(x+reach*.5,y+(i%2?1:-1)*14,x+reach,y+(i%2?1:-1)*(19+7*cos(i)))
+  g.stroke()
+ }
+ g.beginPath();g.moveTo(4,64);g.quadraticCurveTo(60,58,121,67);g.stroke()
+ g.translate(0,128)
+ g.strokeStyle='#a4a4a4'
+ g.lineWidth=2
+ g.beginPath();g.moveTo(4,64);g.quadraticCurveTo(60,60,121,69);g.stroke()
+ for(let i=0;i<13;i++){
+  const t=i/13
+  const x=10+8*i,y=63+6*t*t
+  const length=(24+16*sin(t*PI)+6*cos(i*3.2))*(1-.45*t**5)
+  const width=6+3*sin(i*1.91)
+  g.save()
+  g.translate(x,y)
+  g.rotate((i%2?1:-1)*(.64+.67*sin((i+1)*1.3)**2))
+  const tone=Math.round(160+37*sin(i*1.24))
+  g.fillStyle='rgb('+tone+','+tone+','+tone+')'
+  g.beginPath()
+  g.moveTo(0,0);g.bezierCurveTo(length*.35,-width*1.6,length*.76,-width,length,0)
+  g.bezierCurveTo(length*.66,width*1.48,length*.19,width*1.36,0,0)
+  g.fill()
+  g.strokeStyle='#d7d7d7';g.lineWidth=1.3
+  g.beginPath();g.moveTo(0,0);g.lineTo(length*.92,0);g.stroke()
+  g.restore()
+ }
+ leafTexture=new T.CanvasTexture(canvas)
+ return leafTexture
+}
+
 export function canopyMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true})
  material.onBeforeCompile=s=>{
   s.uniforms.sprigs={value:reliefNoise()}
-  s.fragmentShader='uniform sampler2D sprigs;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.uniforms.leafTexture={value:leaves()}
+  s.vertexShader='attribute vec2 leafUV; varying vec2 vLeafUV;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   vLeafUV=leafUV;
+  `)
+  s.fragmentShader='uniform sampler2D sprigs,leafTexture; varying vec2 vLeafUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 twig=groundPos.xz+groundPos.y*vec2(.65,-.79);
    float spots=texture2D(sprigs,twig/4.7).r;
    float mass=texture2D(sprigs,twig/18.).r;
@@ -249,8 +333,13 @@ export function canopyMaterial(){
     // clumps at distance so the crown does not shimmer during movement.
     float detail=1.-smoothstep(22.,84.,length(vViewPosition));
     float leaves=texture2D(sprigs,twig*1.6).r;
-    if(leaves<.31*detail*foliageMask)discard;
+    if(vLeafUV.y==0.&&leaves<.37*detail*foliageMask)discard;
     grain*=1.+detail*foliageMask*(leaves-.5)*1.65;
+   }
+   if(vLeafUV.y>0.){
+    vec4 blade=texture2D(leafTexture,vLeafUV);
+    if(blade.a<.42)discard;
+    grain*=.58+.72*blade.r;
    }
    outgoingLight*=grain;
    #include <opaque_fragment>`)

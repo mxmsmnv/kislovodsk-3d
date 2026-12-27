@@ -53,9 +53,11 @@ function patch(terrain,i0,j0,i1,j1,stride){
  return g
 }
 
-import {outcrop} from './crags.js?v=1'
+import {reliefNoise} from './relief-noise.js?v=206'
+import {outcrop} from './crags.js?v=4'
 function rocks(art,ground){
- art.geometry('outcrop',outcrop())
+ const rocks=['outcrop','outcrop1','outcrop2']
+ for(const [index,key] of rocks.entries())art.geometry(key,outcrop(index))
  art.level('land',2500)
  art.identify('Скалы Пастухова')
  // The outcrops run up the southern slope in narrow, broken bands.
@@ -70,11 +72,11 @@ function rocks(art,ground){
    const h=3.3+Math.abs(Math.sin(i*1.29))*6
    const q=art.place(u,ground(u,v),v,-.15+Math.sin(i)*.24)
    // Embed the base in the glacier and vary the fracture direction.
-   q.part('outcrop',0,.12*h,0,width*.91,h,6.4,stone[(i+k+1)%4],.55*Math.sin(i),.12)
-   q.part('outcrop',1.6,.09*h,1.4,width*.55,h*.7,4.5,stone[(i+2)%4],.14,-.26)
+   q.part(rocks[(i+k+1)%3],0,.12*h,0,width*.91,h,6.4,stone[(i+k+1)%4],.55*Math.sin(i),.12)
+   q.part(rocks[(i+k+2)%3],1.6,.09*h,1.4,width*.55,h*.7,4.5,stone[(i+2)%4],.14,-.26)
    const scatter=1.4+Math.abs(Math.sin(i*1.63))*2.5
    const a=u+k*(width+scatter),b=v+Math.cos(i*1.73)*6
-   art.place(a,ground(a,b),b,i*1.23).part('outcrop',0,.18,0,scatter,scatter*.91,scatter*.78,stone[i%4])
+   art.place(a,ground(a,b),b,i*1.23).part(rocks[i%3],0,.18,0,scatter,scatter*.91,scatter*.78,stone[i%4])
   }
  }
  art.identify('Эльбрус · Западная вершина')
@@ -194,10 +196,8 @@ function valley(group,art,ground){
   if(y>1980||y<1030)continue
   const h=13+4*Math.sin(i*.73)
   const q=art.place(x,y,z)
-  q.cyl(0,h*.22,0,.42,h*.5,'#64513f')
-  q.part('spire',0,h*.64,0,h*.61,h*.91,h*.61,i%4?'#335437':'#3a563e')
+  art.conifer(q,h,i/2)
   if(i%6===0){
-   q.part('spire',0,h*.44,0,h*.71,h*.39,h*.71,'#2a4736')
    q.part('hedge',1.4,.45,-1.5,1.7,1.15,1.8,'#608043')
   }
  }
@@ -211,15 +211,24 @@ export function buildElbrus(scene,art,terrain,refresh){
  map.anisotropy=4
  const material=new T.MeshLambertMaterial({map,side:T.DoubleSide})
  material.onBeforeCompile=s=>{
+  s.uniforms.glacier={value:reliefNoise()}
   s.vertexShader='varying vec3 slopePos;\n'+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slopePos=position;')
-  s.fragmentShader='varying vec3 slopePos;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader='uniform sampler2D glacier; varying vec3 slopePos;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    // Keep crags and snow ripples legible below the satellite pixel scale.
    vec2 p=slopePos.xz+.39*slopePos.y;
    float fade=1.-smoothstep(90.,1100.,length(vViewPosition));
    vec2 cell=floor(p*4.);
    float noise=fract(52.982*fract(dot(cell,vec2(.06711056,.00583715))))-.5;
    float ripple=sin(p.x*.43+sin(p.y*.24))*cos(p.y*.36);
-   outgoingLight*=1.+fade*(.12*noise+.05*ripple);
+   // Wind-carved snow and dark seams mark the steepest faces of the glacier.
+   float grain=texture2D(glacier,p/140.).r-.5;
+   float ridge=texture2D(glacier,p/36.).r-.5;
+   float steep=1.-abs(inverseTransformDirection(normal,viewMatrix).y);
+   float ice=smoothstep(2200.,3300.,slopePos.y);
+   float seam=texture2D(glacier,(p+vec2(1.,.54)*slopePos.y)/490.).r;
+   float crevice=smoothstep(.57,.72,seam+.1*ridge)*smoothstep(.06,.28,steep);
+   outgoingLight*=1.+fade*(.12*noise+.05*ripple+.34*grain+.19*ridge);
+   outgoingLight=mix(outgoingLight,outgoingLight*vec3(.64,.78,.9),crevice*ice*fade);
    float snowline=smoothstep(1950.,3200.,slopePos.y);
    outgoingLight+=diffuseColor.rgb*mix(.7,.12,snowline);
    outgoingLight+=vec3(.018,.026,.015)*(1.-snowline);

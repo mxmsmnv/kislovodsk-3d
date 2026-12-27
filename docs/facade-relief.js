@@ -6,15 +6,19 @@ function profile(build){
  const box=new T.BoxGeometry()
  const position=[],normal=[],color=[],index=[]
  const vertices=box.attributes.position,faces=box.attributes.normal
- function strip(x,y,z,w,h,d,tint){
+ const normalVector=new T.Vector3()
+ function strip(x,y,z,w,h,d,tint,fall=0){
   const shade=new T.Color(tint)
   // The back face is flush with the wall and is never visible.
   for(let side=0;side<5;side++){
    const start=position.length/3
    for(let j=0;j<4;j++){
     const i=side*4+j
-    position.push(x+w*vertices.getX(i),y+h*vertices.getY(i),z+d*vertices.getZ(i))
-    normal.push(faces.getX(i),faces.getY(i),faces.getZ(i))
+    const depth=vertices.getZ(i)
+    position.push(x+w*vertices.getX(i),y+h*vertices.getY(i)-depth*fall,z+d*depth)
+    normalVector.fromBufferAttribute(faces,i)
+    normalVector.z+=normalVector.y*fall/d
+    normal.push(...normalVector.normalize())
     color.push(shade.r,shade.g,shade.b)
    }
    index.push(start,start+2,start+1,start+2,start+3,start+1)
@@ -33,12 +37,15 @@ function windowFrame(strip){
  // Each window occupies a 64 × 64 cell. Atlas rows run down from the top.
  const trim='#e5e2d7'
  for(const side of [-1,1]){
-  strip(side*19/64,2/64,.043,2/64,36/64,.086,trim)
+  strip(side*19/64,2/64,.045,2/64,36/64,.09,trim)
+  strip(side*17.5/64,3/64,.027,1/64,32/64,.054,'#a9a299')
  }
- strip(0,21/64,.041,40/64,2/64,.082,trim)
+ strip(0,21/64,.05,40/64,2/64,.1,trim)
  strip(0,3.5/64,.031,2/64,29/64,.062,trim)
  strip(0,-15/64,.06,44/64,4/64,.12,'#c8c1b2')
- strip(0,-14/64,.098,46/64,2/64,.196,'#ede7da')
+ // The sill falls towards the street and has a thin folded edge.
+ strip(0,-14/64,.098,46/64,1.5/64,.196,'#ede7da',.012)
+ strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab')
 }
 
 function cornice(strip){
@@ -46,14 +53,49 @@ function cornice(strip){
  strip(0,-.06,.109,1,.12,.218,'#ece4d4')
 }
 
+function plinth(strip){
+ // Carry the band below the facade datum to overlap the foundation.
+ strip(0,-.13,.038,1,.66,.076,'#9e978c')
+ strip(0,.22,.052,1,.06,.104,'#c6bcb0',.028)
+}
+
+function downpipe(){
+ // A six-sided pipe with a wider socket under the gutter and a flared outlet.
+ // Heights are fractions of the wall height. The diameter stays in metres.
+ const section=[[0,.064],[.022,.058],[.028,.048],[.95,.048],[.95,.061],[.99,.061]]
+ const points=[],indices=[]
+ for(const [y,r] of section){
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3
+   points.push(r*Math.cos(a),y,.15+r*Math.sin(a))
+  }
+ }
+ for(let k=1;k<section.length;k++){
+  for(let i=0;i<6;i++){
+   const a=(k-1)*6+i,b=(k-1)*6+(i+1)%6
+   indices.push(a,a+6,b,b,a+6,b+6)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ g.setIndex(indices)
+ g.computeVertexNormals()
+ const tint=new T.Color('#7d8384')
+ const colors=[]
+ for(let i=0;i<points.length;i+=3)colors.push(tint.r,tint.g,tint.b)
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ return g
+}
+
 const cellSize=96
 const cell=(x,z)=>Math.floor(x/cellSize)*4096+Math.floor(z/cellSize)
+const layers=['private','apart','public','other','hotel','spa']
 
 export function facadeRelief(scene,compact=false){
  const cells=new Map()
  const material=new T.MeshLambertMaterial({vertexColors:true})
- function batch(build,capacity){
-  const mesh=new T.InstancedMesh(profile(build),material,capacity)
+ function batch(geometry,capacity){
+  const mesh=new T.InstancedMesh(geometry,material,capacity)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0
   mesh.frustumCulled=false
@@ -61,8 +103,12 @@ export function facadeRelief(scene,compact=false){
   scene.add(mesh)
   return mesh
  }
- const frames=batch(windowFrame,compact?360:1080)
- const eaves=batch(cornice,compact?150:400)
+ const frames=batch(profile(windowFrame),compact?360:1080)
+ const eaves=batch(profile(cornice),compact?150:400)
+ const bases=batch(profile(plinth),compact?36:104)
+ const drains=batch(downpipe(),compact?36:104)
+ const meshes=[frames,eaves,bases,drains]
+ const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
  const frustum=new T.Frustum(),projection=new T.Matrix4(),last=new T.Matrix4()
  const sphere=new T.Sphere(),matrix=new T.Matrix4(),walls=[]
@@ -91,11 +137,12 @@ export function facadeRelief(scene,compact=false){
  function update(camera,on){
   camera.updateMatrixWorld()
   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  const mask=on.houses?Number(on.private)+2*on.apart+4*on.public+8*on.other+16*on.hotel+32*on.spa:0
+  let mask=0
+  if(on.houses)for(let i=0;i<layers.length;i++)if(on[layers[i]])mask|=1<<i
   if(previous===mask&&last.equals(projection))return
   previous=mask
   last.copy(projection)
-  frames.count=eaves.count=0
+  for(const mesh of meshes)mesh.count=0
   if(!mask)return
   walls.length=0
   frustum.setFromProjectionMatrix(projection)
@@ -123,6 +170,14 @@ export function facadeRelief(scene,compact=false){
    const {x,z,dx,dz,base,top,length,floors,bays,distance}=wall
    if(eaves.count>=eaves.instanceMatrix.count)break
    place(eaves,wall,x,top,z,length+.2,1)
+   if(distance<=streetRange&&bases.count<bases.instanceMatrix.count){
+    place(bases,wall,x,base,z,length+.08,1)
+    // Keep the pipe inside the space between the corner and the first jamb.
+    if(length/bays>=2.6&&top-base<=15){
+     const offset=.23-length/2
+     place(drains,wall,x+dx*offset,base,z+dz*offset,1,top-base)
+    }
+   }
    if(distance>windowRange)continue
    const width=length/bays,height=(top-base)/floors
    for(let j=0;j<bays;j++){
@@ -137,7 +192,7 @@ export function facadeRelief(scene,compact=false){
     }
    }
   }
-  for(const mesh of [frames,eaves])if(mesh.count){
+  for(const mesh of meshes)if(mesh.count){
    mesh.instanceMatrix.clearUpdateRanges()
    mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
    mesh.instanceMatrix.needsUpdate=true

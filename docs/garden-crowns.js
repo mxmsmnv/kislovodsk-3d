@@ -38,7 +38,11 @@ export function gardenMaterial(){
    vec2 uv=leafPoint.xz+leafPoint.y*vec2(.57,-.74);
    float bunch=texture2D(gardenNoise,uv*.85).r;
    float leaf=texture2D(gardenNoise,uv*4.2).r;
-   outgoingLight*=clamp(.97+1.48*(bunch-.5)+1.33*(leaf-.5),.45,1.65);
+   float detail=1.-smoothstep(24.,85.,length(vViewPosition));
+   float edge=1.-abs(dot(normal,normalize(vViewPosition)));
+   if(leaf<detail*(.21+.24*edge))discard;
+   float tips=texture2D(gardenNoise,uv*1.62).r;
+   outgoingLight*=clamp(.97+1.48*(bunch-.5)+1.33*(leaf-.5)+.65*(tips-.5)*detail,.36,1.75);
    #include <opaque_fragment>
   `)
  }

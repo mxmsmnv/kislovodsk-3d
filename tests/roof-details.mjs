@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from '../docs/three.module.min.js'
+import {roofscape} from '../docs/roofscape.js'
+import {roofDetails} from '../docs/roof-details.js'
+
+test('Ridge caps follow both turns of the Kolos roof without changing the original roof',()=>{
+ const points=[[0,0],[0,10],[18,10],[20,12],[20,28],[30,28],[30,8],[24,0],[18,0]].map(p=>new T.Vector2(...p))
+ const tris=T.ShapeUtils.triangulateShape(points,[])
+ const original=[],covered=[],ridges=[]
+ roofscape(points,tris,7968,'spa',3,(p,y)=>original.push([p,y]))
+ roofscape(points,tris,7968,'spa',3,(p,y)=>covered.push([p,y]),(a,b,y)=>ridges.push([a,b,y]))
+ assert.deepEqual(covered,original)
+ assert.equal(ridges.length,3)
+ for(const [i,[a,b,y]] of ridges.entries()){
+  if(i)assert.ok(a.equals(ridges[i-1][1]))
+  for(const end of [a,b])assert.ok(original.some(([p,h])=>p.equals(end)&&h===y))
+ }
+})
+
+test('Nearby roofs track the selected palette, building visibility and camera distance',()=>{
+ const scene=new T.Scene(),details=roofDetails(scene,true)
+ const camera=new T.PerspectiveCamera(55,1,.1,2000)
+ const palette=[0,0,new T.Color('#ccccbb'),new T.Color('#985437')]
+ const on={houses:true,private:true,real:true}
+ details.add(new T.Vector2(-3,-4),new T.Vector2(3,4),8,'private',3,palette)
+ camera.position.set(0,18,30)
+ camera.lookAt(0,8,0)
+ details.update(camera,on)
+ const [caps,vents]=scene.children
+ assert.equal(caps.count,1)
+ assert.equal(vents.count,1)
+ const m=new T.Matrix4(),c=new T.Color()
+ caps.getMatrixAt(0,m)
+ for(const side of [-.5,.5]){
+  const v=new T.Vector3(side,0,0).applyMatrix4(m)
+  assert.ok(v.distanceTo(new T.Vector3(side*6,8,side*8))<.00001)
+ }
+ caps.getColorAt(0,c)
+ assert.equal(c.getHex(),palette[3].getHex())
+ details.update(camera,{...on,real:false})
+ caps.getColorAt(0,c)
+ assert.equal(c.getHex(),palette[2].getHex())
+ details.update(camera,{...on,private:false})
+ assert.equal(caps.count+vents.count,0)
+ camera.position.z=180
+ details.update(camera,on)
+ assert.equal(caps.count+vents.count,0)
+})

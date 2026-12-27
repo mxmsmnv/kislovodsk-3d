@@ -1,38 +1,85 @@
 import * as T from './three.module.min.js'
+import {reliefNoise} from './relief-noise.js?v=206'
 import {roadAt} from './jily.js?v=35'
 
 const {cos,sin,hypot,floor,fround,PI}=Math
 const {smoothstep}=T.MathUtils
 
-// Broken beds of rock. Different widths, inclinations and offsets break
-// up the outline; repeated vertices keep the discontinuities at the joints.
-export function outcrop(){
+// Open joints cut across the top of the bed. Build the rim from the same
+// vertices as the cap so neither the crack nor a chipped edge leaves a hole.
+export function outcrop(seed=0){
  const points=[],colors=[]
- const rim=[1,.85,.97,.77,1,.94,.76]
- const levels=[[-.84,.92,0],[-.13,1,.04],[.14,.83,-.08],[.43,.62,-.19]]
- const rings=levels.map(([y,r,offset],j)=>rim.map((w,i)=>{
-  const a=2*PI*i/rim.length
-  return [r*w*cos(a)+offset,y+.08*sin(i*2.4+j*.61),r*w*sin(a)]
- }))
+ const rand=(i,j)=>noise(i+seed*47,j+seed*19)
+ const split=rand(27,9)>.5?1:-1
+ const tilt=.24*(rand(1,82)-.5)
+ const top=[]
+ for(let row=0;row<3;row++){
+  const line=[]
+  const crack=(rand(row,32)-.5)*.21
+  for(let col=0;col<5;col++){
+   const i=row*5+col,side=col-2
+   const x=crack+[-.75,-.14,0,.13,.77][col]+.09*(rand(i,6)-.5)
+   const z=(row-1)*(.64+.21*rand(i,3))+.18*(rand(i,7)-.5)
+   const drop=side===0?.27+.12*rand(i,5):Math.abs(side)===2?.06:0
+   const y=.41+.09*split*Math.sign(side)+tilt*z+.13*rand(i,4)-drop
+   line.push([x,y,z])
+  }
+  top.push(line)
+ }
+ const rim=[...top[0],top[1][4],...top[2].slice().reverse(),top[1][0]]
+ const ledge=rim.map(([x,y,z],i)=>{
+  const cut=1.07+.24*rand(i,8)
+  return [x*cut+.06,y-.12-.1*rand(i,10),z*cut]
+ })
+ const bed=ledge.map(([x,y,z],i)=>{
+  const fault=.87+.32*rand(i,11)
+  return [x*fault-.08,-.13+.19*rand(i,12),z*fault]
+ })
+ const base=bed.map(([x,,z],i)=>[x*.85,-.8-.14*rand(i,13),z*.85])
  function face(a,b,c,shade){
   points.push(...a,...b,...c)
   for(let i=0;i<3;i++)colors.push(shade,shade,shade)
  }
+ for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+  const a=top[row][col],b=top[row][col+1],c=top[row+1][col+1],d=top[row+1][col]
+  const shade=.93+.19*rand(row,col+17)
+  face(a,c,b,col===1||col===2?.74:shade)
+  face(a,d,c,col===1||col===2?.68:shade)
+ }
+ const layers=[base,bed,ledge,rim]
  for(let i=0;i<rim.length;i++){
   const next=(i+1)%rim.length
-  for(let j=1;j<rings.length;j++){
-   const a=rings[j-1][i],b=rings[j-1][next],c=rings[j][next],d=rings[j][i]
-   const shade=[.69,.83,.63,.95][j]+.045*cos(i*3.1)
-   face(a,c,b,shade);face(a,d,c,shade)
+  for(let j=1;j<layers.length;j++){
+   const a=layers[j-1][i],b=layers[j-1][next],c=layers[j][next],d=layers[j][i]
+   const shade=[.6,.67,.89,1][j]+.18*(rand(i,j+20)-.5)
+   face(a,c,b,shade);face(a,d,c,shade*.92)
   }
-  face(rings[3][i],[.03,.51,.04],rings[3][next],1.08)
-  face(rings[0][i],rings[0][next],[0,-.89,0],.55)
+  face(base[i],base[next],[0,-.96,0],.49)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  g.computeVertexNormals()
  return g
+}
+
+export function rockMaterial(){
+ const material=new T.MeshLambertMaterial({vertexColors:true})
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.rockNoise={value:reliefNoise()}
+  shader.fragmentShader='uniform sampler2D rockNoise;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 rockPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
+   vec2 coordinates=rockPoint.xz+rockPoint.y*vec2(.45,.84);
+   float grain=texture2D(rockNoise,coordinates/8.).r-.5;
+   float faults=texture2D(rockNoise,coordinates/38.).r-.5;
+   float strength=1.-smoothstep(90.,690.,length(vViewPosition));
+   float upper=smoothstep(.18,.87,inverseTransformDirection(normal,viewMatrix).y);
+   float frost=upper*smoothstep(.05,.33,grain+faults*.7)*smoothstep(2350.,3550.,rockPoint.y);
+   outgoingLight*=1.+strength*(.65*grain+.67*faults);
+   outgoingLight+=reflectedLight.indirectDiffuse*frost*.32;
+   #include <opaque_fragment>`)
+ }
+ return material
 }
 
 function noise(i,j){
@@ -53,13 +100,17 @@ function nearRoad(x,z){
 // road grades, as the sole surface used by all movement and height queries.
 export function crags(scene,height,compact=false){
  const spacing=compact?34:23,radius=compact?450:680,capacity=compact?220:850
- const mesh=new T.InstancedMesh(outcrop(),new T.MeshLambertMaterial({vertexColors:true}),capacity)
- mesh.name='Скальные выходы'
- mesh.count=0
- mesh.visible=false
- mesh.frustumCulled=false
- mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
- scene.add(mesh)
+ const material=rockMaterial()
+ const meshes=[0,1,2].map(seed=>{
+  const mesh=new T.InstancedMesh(outcrop(seed),material,capacity)
+  mesh.name='Скальные выходы'
+  mesh.count=0
+  mesh.visible=false
+  mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(mesh)
+  return mesh
+ })
  const block=new T.Object3D(),normal=new T.Vector3(),up=new T.Vector3(0,1,0)
  const stone=new T.Color(),snow=new T.Color('#dbe3e6')
  let lastX=Infinity,lastZ=Infinity,lastSeason
@@ -67,20 +118,21 @@ export function crags(scene,height,compact=false){
   const {x,y,z}=camera.position
   // In town use only the surveyed cliffs. High views use the original DEM.
   if((x> -12000&&z<7000)||y-height(x,z)>radius){
-   mesh.visible=false
+   for(const mesh of meshes)mesh.visible=false
    return
   }
-  mesh.visible=true
+  for(const mesh of meshes)mesh.visible=true
   if(lastSeason===season&&hypot(x-lastX,z-lastZ)<spacing*2.5)return
   lastX=x;lastZ=z;lastSeason=season
-  mesh.count=0
+  for(const mesh of meshes)mesh.count=0
+  let count=0
   const minX=floor((x-radius)/spacing),maxX=floor((x+radius)/spacing)
   const minZ=floor((z-radius)/spacing),maxZ=floor((z+radius)/spacing)
   for(let i=minX;i<=maxX;i++)for(let j=minZ;j<=maxZ;j++){
    const seed=noise(i,j)
    const u=fround(spacing*(i+.15+.7*seed)),v=fround(spacing*(j+.15+.7*noise(j,i)))
    const distance=hypot(u-x,v-z)
-   if(distance>=radius||seed<.32||mesh.count===capacity)continue
+   if(distance>=radius||seed<.32||count===capacity)continue
    const h=height(u,v)
    if(!Number.isFinite(h)||h<360)continue
    const dx=(height(u+8,v)-height(u-8,v))/16
@@ -98,14 +150,22 @@ export function crags(scene,height,compact=false){
    stone.lerp(snow,smoothstep(h+band*160,snowline,snowline+660)*.74)
    normal.set(-dx,1,-dz).normalize()
    block.quaternion.setFromUnitVectors(up,normal)
-   block.rotateY(Math.atan2(dx,dz)+.64*(seed-.5))
+   // Align the long axis with the contour. The variable dip and direction
+   // keep parallel strata from looking like copies of the same boulder.
+   const direction=noise(i+6,j+39)
+   block.rotateY(Math.atan2(dx,dz)+.54*(direction-.5)+(seed>.72?PI:0))
+   block.rotateX(.18*(noise(i,j+15)-.5))
    block.position.set(u,h-.18,v)
    block.scale.set(width,depth*.94,depth)
    block.updateMatrix()
+   const mesh=meshes[floor(noise(i+17,j-31)*meshes.length)]
    mesh.setMatrixAt(mesh.count,block.matrix)
+   count++
    mesh.setColorAt(mesh.count++,stone)
   }
-  mesh.instanceMatrix.needsUpdate=true
-  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+  for(const mesh of meshes){
+   mesh.instanceMatrix.needsUpdate=true
+   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+  }
  }
 }

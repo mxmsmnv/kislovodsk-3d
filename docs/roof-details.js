@@ -1,0 +1,129 @@
+import * as T from './three.module.min.js'
+import {architectureMaterial} from './architecture-material.js?v=2'
+
+// A folded metal cap follows the ridge. The sides overlap the roof planes
+// at different pitches, so the joint stays closed even on a shallow roof.
+function flashing(){
+ const points=[],colors=[]
+ const profile=[[-.15,-.19],[.012,-.19],[.045,-.125],[.092,0],[.045,.125],[.012,.19],[-.15,.19]]
+ function face(a,b,c,tint){
+  points.push(...a,...b,...c)
+  for(let i=0;i<3;i++)colors.push(tint,tint,tint)
+ }
+ for(let i=1;i<profile.length;i++){
+  const a=[-.5,...profile[i-1]],b=[.5,...profile[i-1]]
+  const c=[.5,...profile[i]],d=[-.5,...profile[i]]
+  const shade=i===1||i===6?.68:1.18
+  face(a,d,b,shade);face(d,c,b,shade)
+  face(a,d,[-.5,0,0],.83);face(b,[.5,0,0],c,.83)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ return geo
+}
+
+// A single instanced profile for the flue, flashing and rain hood.
+function flue(){
+ const parts=[
+  [.78,.28,.83,-.05,0x68635e],
+  [.55,1.32,.59,.44,0xa18269],
+  [.65,.13,.69,1.1,0xc2b8a6],
+  [.35,.18,.37,1.23,0x353537],
+  [.64,.09,.67,1.34,0x535456]
+ ]
+ const points=[],colors=[]
+ for(const [w,h,d,y,tint] of parts){
+  const body=new T.BoxGeometry(w,h,d).translate(0,y,0).toNonIndexed()
+  const color=new T.Color(tint)
+  points.push(...body.attributes.position.array)
+  for(let i=0;i<body.attributes.position.count;i++)colors.push(color.r,color.g,color.b)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ return geo
+}
+
+export function roofDetails(scene,compact){
+ const range=compact?115:220,cellSize=128
+ const layers=['private','apart','spa','hotel','public','other']
+ const cells=new Map(),nearby=[]
+ const key=(x,z)=>Math.floor(x/cellSize)*4096+Math.floor(z/cellSize)
+ const material=architectureMaterial(new T.MeshLambertMaterial({vertexColors:true}))
+ function batch(geometry,capacity){
+  const mesh=new T.InstancedMesh(geometry,material,capacity)
+  mesh.frustumCulled=false
+  mesh.receiveShadow=true
+  mesh.count=0
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(mesh)
+  return mesh
+ }
+ const caps=batch(flashing(),compact?65:200),vents=batch(flue(),compact?18:65)
+ const sphere=new T.Sphere(),matrix=new T.Matrix4(),projected=new T.Matrix4(),last=new T.Matrix4()
+ const frustum=new T.Frustum()
+ let previous
+ function add(a,b,y,kind,id,colors){
+  const length=a.distanceTo(b)
+  if(length<1.4)return
+  const x=(a.x+b.x)/2,z=(a.y+b.y)/2
+  const cell=key(x,z)
+  if(!cells.has(cell))cells.set(cell,[])
+  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors})
+ }
+ function update(camera,on){
+  camera.updateMatrixWorld()
+  projected.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  let mask=0
+  if(on.houses)for(let i=0;i<layers.length;i++)if(on[layers[i]])mask|=1<<i
+  if(mask&&on.real)mask|=64
+  if(previous===mask&&projected.equals(last))return
+  previous=mask
+  last.copy(projected)
+  caps.count=vents.count=0
+  if(!mask)return
+  nearby.length=0
+  frustum.setFromProjectionMatrix(projected)
+  const eye=camera.position
+  for(let x=eye.x-range;x<=eye.x+range+cellSize;x+=cellSize){
+   for(let z=eye.z-range;z<=eye.z+range+cellSize;z+=cellSize){
+    const group=cells.get(key(x,z))
+    if(!group)continue
+    for(const roof of group){
+     if(!on[roof.kind])continue
+     sphere.center.set(roof.x,roof.y,roof.z)
+     sphere.radius=roof.length/2+1.5
+     const distance=eye.distanceTo(sphere.center)
+     if(distance>range||!frustum.intersectsSphere(sphere))continue
+     roof.distance=distance
+     nearby.push(roof)
+    }
+   }
+  }
+  nearby.sort((a,b)=>a.distance-b.distance)
+  for(const {x,y,z,length,angle,id,colors,kind,distance} of nearby){
+   if(caps.count===caps.instanceMatrix.count)break
+   matrix.makeRotationY(angle).scale(sphere.center.set(length,1,1)).setPosition(x,y,z)
+   caps.setColorAt(caps.count,colors[on.real?3:2])
+   caps.setMatrixAt(caps.count++,matrix)
+   if(vents.count===vents.instanceMatrix.count||distance>range*.7||length<4||id%3||kind!=='private')continue
+   const offset=length*.24
+   matrix.makeRotationY(angle).setPosition(x+offset*Math.cos(angle),y,z-offset*Math.sin(angle))
+   vents.setMatrixAt(vents.count++,matrix)
+  }
+  for(const mesh of [caps,vents])if(mesh.count){
+   mesh.instanceMatrix.clearUpdateRanges()
+   mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+   mesh.instanceMatrix.needsUpdate=true
+  }
+  if(caps.count){
+   caps.instanceColor.clearUpdateRanges()
+   caps.instanceColor.addUpdateRange(0,caps.count*3)
+   caps.instanceColor.needsUpdate=true
+  }
+ }
+ return {add,update}
+}

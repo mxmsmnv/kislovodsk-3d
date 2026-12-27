@@ -25,7 +25,7 @@ export function roofPalette(buildings,samples){
  }
 }
 
-export function roofscape(pts,tris,id,kind,floors,emit){
+export function roofscape(pts,tris,id,kind,floors,emit,ridge){
  const n=pts.length
  function slope(a,b,c,d,h){
   emit(a,0);emit(b,0);emit(c,h)
@@ -40,12 +40,15 @@ export function roofscape(pts,tris,id,kind,floors,emit){
   const rise=id===7967?3.45:3.91
   const start=mid(pts[0],pts[1])
   const bend=mid(pts[2],pts[n-1])
+  ridge?.(start,bend,rise)
   end(pts[0],pts[1],start,rise)
   slope(pts[1],pts[2],bend,start,rise)
   slope(pts[n-1],pts[0],start,bend,rise)
   if(id===7967)end(pts[2],pts[3],bend,rise)
   else{
    const turn=mid(pts[3],pts[7]),finish=mid(pts[5],pts[6])
+   ridge?.(bend,turn,rise)
+   ridge?.(turn,finish,rise)
    slope(pts[2],pts[3],turn,bend,rise)
    slope(pts[7],pts[8],bend,turn,rise)
    slope(pts[3],pts[4],finish,turn,rise)
@@ -101,6 +104,7 @@ export function roofscape(pts,tris,id,kind,floors,emit){
    const h=min(3.85,width*(.16+.018*(id%5)))
    const t=id%3?min(.44,width*.42/l.distanceTo(r)):0
    const p=mid(l,r,t),q=mid(r,l,t)
+   ridge?.(p,q,h)
    slope(a,b,q,p,h);end(b,c,q,h);slope(c,d,p,q,h);end(d,a,p,h)
    return t?'hip':'gable'
   }

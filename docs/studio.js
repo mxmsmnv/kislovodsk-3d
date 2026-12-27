@@ -1,7 +1,8 @@
 import * as T from './three.module.min.js'
-import {canopyGeometry,canopyMaterial} from './canopy.js?v=486'
-import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=1'
-import {architectureMaterial} from './architecture-material.js?v=1'
+import {rockMaterial} from './crags.js?v=4'
+import {canopyGeometry,canopyMaterial} from './canopy.js?v=488'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=2'
+import {architectureMaterial} from './architecture-material.js?v=2'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
 const {cos,sin,PI,floor,hypot,max,min}=Math
@@ -68,6 +69,12 @@ export function studio(scene,record,compact=false){
   return {part,box,cyl,rod,frame,world,sign,seat}
  }
  // Reuse the forest geometry for the individually placed boulevard trees.
+ function conifer(p,height,seed){
+  const kind=seed%3?'spruce':'fir'
+  geometries[kind]??=canopyGeometry(kind,false)
+  const radius=height*(.24+.035*sin(seed))
+  p.part(kind,0,0,0,radius,height,radius,seed%2?0xd9e3d1:0xffffff,seed*2.4)
+ }
  function avenueTree(p,seed){
   const kind=seed%3?'ash':'beech'
   geometries[kind]??=canopyGeometry(kind,!compact)
@@ -85,12 +92,14 @@ export function studio(scene,record,compact=false){
   for(let {geo,layer,far,lit,finishPart,matrices,rgb,labels} of batches.values()){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
-   const key=geo==='ash'||geo==='beech'||geo==='outcrop'||geo==='crown'?geo:indoor&&!lit?'walls':indoor?-lit:lit
+   const tree=geo==='ash'||geo==='beech'||geo==='spruce'||geo==='fir'
+   const key=tree||geo.startsWith('outcrop')||geo==='crown'?geo:indoor&&!lit?'walls':indoor?-lit:lit
    if(key==='crown'&&!geometries.crown){
     geometries.crown=gardenCrown()
     materials.set(key,gardenMaterial())
    }
-   if((key==='ash'||key==='beech')&&!materials.has(key))materials.set(key,canopyMaterial())
+   if(tree&&!materials.has(key))materials.set(key,canopyMaterial())
+   if(geo.startsWith('outcrop')&&!materials.has(key))materials.set(key,rockMaterial())
    if(!materials.has(key)){
     const surface=new T.MeshLambertMaterial({color:0xffffff,vertexColors:!!geometries[geo].attributes.color})
     materials.set(key,key==='walls'?architectureMaterial(surface):surface)
@@ -137,7 +146,7 @@ export function studio(scene,record,compact=false){
    m.material.needsUpdate=true
   }
  }
- return {place,level,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
+ return {place,level,conifer,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
   geometry(name,shape){geometries[name]=shape}
  }
 }
