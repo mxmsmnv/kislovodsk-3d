@@ -62,16 +62,10 @@ export function panels($,hide,travel,section,garage){
  function align(){
   const target=menus.get(current)
   if(!target)return
-  const settings=current===$('#settings')
-  const r=(settings?$('#mapActions'):tools).getBoundingClientRect(),w=target.offsetWidth
+  const r=tools.getBoundingClientRect(),w=target.offsetWidth
   const x=r.left>=w+16?r.left-w-10:r.right+10
   const left=clamp(x,6,innerWidth-w-6)
   target.style.left=px(left)
-  if(settings){
-   target.style.maxHeight=Math.max(140,r.top-20)+'px'
-   target.style.top=px(Math.max(6,r.top-target.offsetHeight-10))
-   return
-  }
   if(target===prefs){
    const box=pad.getBoundingClientRect()
    const above=left<box.right&&left+w>box.left&&box.top-r.top>240
@@ -81,19 +75,9 @@ export function panels($,hide,travel,section,garage){
   target.style.top=px(clamp(r.top,6,innerHeight-target.offsetHeight-6))
   if(target===aside)window.dispatchEvent(new Event('panelmove'))
  }
- function cars(show){
-  $('#tripList').hidden=show
-  $('#garage').hidden=!show
-  $('#travel').classList.toggle('choosing',show)
-  $('#travel').scrollTop=0
-  if(!show)selection++
-  align()
- }
- $('#chooseCar').onclick=()=>{cars(true);$('#garageBack').focus({preventScroll:true})}
- $('#garageBack').onclick=()=>{cars(false);$('#chooseCar').focus()}
  function open(button){
-  if(!$('#garage').hidden)cars(false)
-  if(button&&innerWidth<620&&tools.classList.contains("wide"))wide.click()
+  selection++
+  if(button&&(innerWidth<620||button===$('#drone')&&innerWidth<1340)&&tools.classList.contains("wide"))wide.click()
   current=button
   for(const [b,menu] of menus){
    const show=b===button
@@ -111,11 +95,8 @@ export function panels($,hide,travel,section,garage){
  $('#info').addEventListener("click",()=>open(null))
  for(const [b,menu] of menus){
   b.onclick=()=>{
-   if(menu===$('#travel')&&b.getAttribute('aria-pressed')==='true'&&$('#chooseCar').getAttribute('aria-pressed')!=='true'){
-    open(null);travel('map');return
-   }
    open(current===b?null:b)
-   if(current===$('#drone')&&$('#chooseCar').getAttribute('aria-pressed')==='true')cars(true)
+   if(current===$('#drone'))$('#travel').scrollTop=0
    if(current===$('#sights')){
     const search=aside.querySelector('input[type=search]')
     search.focus({preventScroll:true})
@@ -130,9 +111,9 @@ export function panels($,hide,travel,section,garage){
  $('#travel').onclick=async e=>{
   const car=e.target.closest('[data-car]')
   if(car){
-   if(car.getAttribute('aria-pressed')==='true'){open(null);return}
+   if(car.getAttribute('aria-pressed')==='true'){open(null);travel('map');return}
    const request=++selection
-   if(await garage.choose(car.dataset.car)&&request===selection&&!$('#garage').hidden){
+   if(await garage.choose(car.dataset.car)&&request===selection&&!$('#travel').hidden){
     open(null);travel('niva')
    }
    return
@@ -146,6 +127,7 @@ export function panels($,hide,travel,section,garage){
   wide.setAttribute('aria-label',t(expanded?'Свернуть меню':'Развернуть меню'))
   wide.setAttribute('aria-expanded',String(expanded))
  }
+ wide.click()
  document.addEventListener('pointerdown',e=>{
   // iPhone Mirroring sends a mouse press at (-1,-1) before the real touch.
   if(e.pointerType==='mouse'&&e.clientX<0&&e.clientY<0)return
@@ -155,7 +137,6 @@ export function panels($,hide,travel,section,garage){
  window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&current&&!$('dialog[open]')&&!e.target.matches('input[type=search]')){
    e.stopImmediatePropagation()
-   if(!$('#garage').hidden){$('#garageBack').click();return}
    const b=current;open(null);b.focus()
   }
  },true)

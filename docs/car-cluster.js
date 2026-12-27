@@ -60,7 +60,7 @@ export function carCluster(panel,button,focus){
  const storageKey='kislovodsk.speedDisplay'
  const actions={classic:'Показать компактный спидометр',compact:'Показать приборную панель',full:'Скрыть спидометр',off:'Показать скорость'}
  const velocity=panel.querySelector('.velocity')
- let mode='compact'
+ let mode='classic'
  try{
   const saved=localStorage.getItem(storageKey)
   if(Object.hasOwn(actions,saved))mode=saved

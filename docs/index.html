@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://kislovodsk.net/">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="elbrus.svg?v=275" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <meta name="theme-color" content="#234a3e">
 <link rel="manifest" href="site.webmanifest">
@@ -119,52 +120,26 @@
 }
 </script>
 <script>performance.setResourceTimingBufferSize?.(1600)</script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=571">
-<link rel="stylesheet" href="loader/loader.css?v=2">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=576">
 </head>
 <body>
 
 <canvas tabindex="0" aria-label="Карта Кисловодска. Самолёт летит вперёд автоматически, S или ↓ поднимает нос, W или ↑ опускает, A и D меняют курс. На квадрокоптере и вертолёте стрелки или WASD задают движение, R и F или Page Up и Page Down меняют высоту, Q и E меняют курс."></canvas>
-<main id="cityLoad">
-  <div class="landscape" aria-hidden="true"></div>
-  <div class="eagle" aria-hidden="true"></div>
-  <div class="poster">
-   <h2><img id="cityTitle" alt="Карта Кисловодска" src="loader/title-ru.webp" fetchpriority="high"></h2>
-   <p id="citySponsor">Представлена санаторием «Плаза»</p>
-   <img class="plaza" src="plaza-wordmark.svg" alt="Plaza Spa" width="467" height="104">
-   <div id="progress" role="progressbar" aria-label="Создаём объёмную карту…" aria-valuenow="0">
-    <div class="bubbles" aria-hidden="true">
-     <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-    </div>
-    <span id="percent" aria-hidden="true">0%</span>
-   </div>
-  </div>
-  <div id="status" role="alert" hidden></div>
- <section class="keyGuide" aria-labelledby="keyTitle">
-  <div class="keyHead"><strong id="keyTitle">Управление</strong><span>Кисловодск 3D<small>v2.7.0 · <time datetime="2026-12-26">26.12.2026</time></small></span></div>
-  <div class="keyRows">
-   <div><kbd>Q<i>↶</i></kbd><kbd>W<b>↑</b></kbd><kbd>E<i>↷</i></kbd><kbd>R<i>↑</i></kbd><kbd>T</kbd></div>
-   <div><kbd>A<b>←</b></kbd><kbd>S<b>↓</b></kbd><kbd>D<b>→</b></kbd><kbd>F<i>↓</i></kbd></div>
-   <div><kbd>Z<i>−</i></kbd><kbd>X<i>+</i></kbd><kbd>C</kbd></div>
-   <div class="arrows"><kbd><b>↑</b></kbd><kbd><b>←</b></kbd><kbd><b>↓</b></kbd><kbd><b>→</b></kbd></div>
-  </div>
-  <div class="keyLegend">
-   <span><b>W ↑</b>Вперёд</span><span><b>S ↓</b>Назад</span><span><b>A ←</b>Влево</span><span><b>D →</b>Вправо</span>
-   <span><i>Q E</i>Курс</span><span><i>R F</i>Высота</span><span><i>Z X</i>Скорость</span><span><strong>T</strong>Снимок</span>
-  </div>
-  <div class="keyNotes">
-   <p><b>Карта</b> WASD или стрелки перемещают карту.</p>
-   <p><b>Орёл</b> W / ↑ — взлёт и подъём, S / ↓ — снижение, F — пике.</p>
-   <p><b>Су-27</b> S / ↓ — нос вверх, W / ↑ — вниз. Удерживайте S для петли. Z / X — тяга.</p>
-   <p><b>C</b> Сигнал, звонок, крик орла, прожектор или тепловые ловушки.</p>
-   <p><b>Мышь</b> Зажмите кнопку для обзора. Колесо — масштаб и вход в кабину.</p>
-  </div>
-  <div class="loadTrack" aria-hidden="true"><div></div></div>
-  <div id="status" role="status">Создаём объёмную карту…</div>
- </section>
-</main>
+<div id="cityLoad">
+ <img src="kislovodsk-august.jpg" fetchpriority="high" alt="">
+ <div id="cityColor"><img src="kislovodsk-august.jpg" alt=""></div>
+ <svg class="loadTitle" viewBox="0 0 1200 180" role="img" aria-label="Кисловодск">
+  <defs><linearGradient id="sunrise"><stop stop-color="#ffce71"/><stop offset=".45" stop-color="#fff5a2"/><stop offset="1" stop-color="#68ffe0"/></linearGradient></defs>
+  <text x="0" y="146" textLength="1200" lengthAdjust="spacingAndGlyphs" fill="url(#sunrise)">КИСЛОВОДСК</text>
+ </svg>
+ <div class="loadFoot">
+  <div class="loadMeta"><small>v2.7.7 · 28.12.2026</small><span id="loadCount" role="progressbar" aria-label="Загрузка" aria-valuenow="0"><i></i><i>0</i><i>0</i>%</span></div>
+  <div class="loadSteps">СНИМКИ · РЕЛЬЕФ · КАРТА · ЗДАНИЯ · ДОРОГИ · МОДЕЛИ · ТЕКСТУРЫ · ОСВЕЩЕНИЕ · ПЕРВЫЙ КАДР</div>
+ </div>
+ <div id="status" role="status" hidden></div>
+</div>
 <div id="ripple" aria-hidden="true"></div><div id="tags"></div><aside class="hide">
-<header><h1>Кисловодск 3D</h1><button id="resetSight" hidden title="Снять выбор достопримечательности" aria-label="Снять выбор достопримечательности">Сбросить</button><button id="fold" aria-label="Свернуть или развернуть меню" aria-expanded="false" aria-controls="foldArea" data-icon="fold"></button></header>
+<header><h1>3D Kislovodsk</h1><button id="resetSight" hidden title="Снять выбор достопримечательности" aria-label="Снять выбор достопримечательности">Сбросить</button><button id="fold" aria-label="Свернуть или развернуть меню" aria-expanded="false" aria-controls="foldArea" data-icon="fold"></button></header>
 <div id="foldArea" inert><div id="content"><div id="controls">
 <div id="layers"></div>
 <div id="favorites" hidden></div>
@@ -204,8 +179,6 @@
  <label class="toggle">Инверсия по горизонтали<input id="reverseX" type="checkbox" role="switch"></label>
  <label class="toggle">Инверсия по вертикали<input id="reverseY" type="checkbox" role="switch"></label>
  <label class="toggle">Отладочная информация<input id="debugToggle" type="checkbox" role="switch"></label>
-</section>
-<section id="graphics" hidden>
  <label for="quality">Текстуры дорог и рельефа</label>
  <select id="quality"><option value="low">Низкое качество</option><option value="medium">Среднее качество</option><option value="high" selected>Высокое качество</option></select>
  <label class="toggle">Продолжать с последнего места<input type="checkbox" role="switch" id="resumeTrip" checked></label>
@@ -213,6 +186,7 @@
  <label for="viewRange">Дальность обзора <output id="viewValue">100%</output></label>
  <input id="viewRange" type="range" min="25" max="100" step="5" value="100">
 </section>
+
 
 </div><label id="placeSearch"><span data-icon="search-line"></span><input type="search" placeholder="Найти место или улицу" aria-label="Найти место или улицу" aria-controls="results" autocomplete="off"><button id="clearSearch" data-icon="close-line" aria-label="Очистить поиск" type="button" hidden></button></label>
 <section id="results" aria-label="Результаты поиска" hidden></section>
@@ -295,6 +269,8 @@
   <polygon points="10 8 16 12 10 16 10 8" />
   <path class="pause" d="M10 15V9m4 6V9" />
 </svg></button>
+  <button id="info" data-icon="info" aria-label="О проекте" aria-haspopup="dialog"></button>
+  <button id="settings" data-icon="sliders" data-pref="pilot" aria-controls="preferences" aria-expanded="false" aria-label="Настройки"></button>
  </div>
  <div id="cameraPad" role="group" aria-label="Управление камерой">
   <div class="grip"></div>
@@ -316,7 +292,7 @@
   </div>
   <div id="flightGuide">
    <button type="button" id="headlights" data-headlights aria-pressed="false" hidden><kbd>L</kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h3a7 7 0 0 1 0 14h-3zM2 9l6-2M2 13l6-2M2 17l6-2"/></svg></button>
-   <button type="button" id="driverView" aria-pressed="false" aria-label="Сменить вид · V" hidden><kbd>V</kbd><span>Кабина</span></button>
+   <button type="button" id="driverView" aria-pressed="false" aria-label="Сменить вид" hidden><span>Кабина</span></button>
    <button id="walkRun" class="walk-action" aria-pressed="false" aria-label="Бег · R"><kbd>R</kbd> Бег</button>
    <button id="walkJump" class="walk-action" aria-label="Прыжок · Пробел"><kbd>␣</kbd> Прыжок</button>
    <button type="button" data-key="KeyQ" aria-label="Q · Поворот влево"><kbd>Q</kbd><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5.82843 6.99955L8.36396 9.53509L6.94975 10.9493L2 5.99955L6.94975 1.0498L8.36396 2.46402L5.82843 4.99955H13C17.4183 4.99955 21 8.58127 21 12.9996C21 17.4178 17.4183 20.9996 13 20.9996H4V18.9996H13C16.3137 18.9996 19 16.3133 19 12.9996C19 9.68584 16.3137 6.99955 13 6.99955H5.82843Z"/></svg></button>
@@ -341,8 +317,6 @@
  </div>
  <div id="mapActions">
   <button id="speedDisplay" type="button" data-icon="speedometer" aria-controls="carCluster" hidden></button>
-  <button id="info" data-icon="info" aria-label="О проекте" aria-haspopup="dialog"></button>
-  <button id="settings" data-icon="sliders" data-pref="pilot" aria-controls="preferences" aria-expanded="false" aria-label="Настройки"></button>
  </div>
 </nav>
 <section id="touchDrive" hidden>
@@ -452,32 +426,6 @@
   <button type="submit" data-go data-text="go"></button>
  </form>
 </section>
-<dialog id="horseBriefing" aria-labelledby="horseTitle">
- <form>
-  <header><strong id="horseTitle">Конная прогулка</strong><button type="button" data-close aria-label="Закрыть">×</button></header>
-  <label>Маршрут<select name="trail"></select></label>
-  <label>Масть<select name="coat">
-   <option value="0">Гнедая</option><option value="1">Вороная</option><option value="2">Серая</option>
-  </select></label>
-  <h3>Перед посадкой</h3>
-  <ol data-free hidden>
-   <li>Начните с шага. W — вперёд, S — назад. A и D поворачивают коня.</li>
-   <li>Меняйте аллюр клавишами Z и X. Шаг — 6 км/ч, рысь — 18 км/ч, галоп — 30 км/ч.</li>
-   <li>Держитесь подальше от стен и воды. Для завершения прогулки вернитесь к карте.</li>
-  </ol>
-  <ol data-trails>
-   <li>Дождитесь окончания посадки. Начните с шага. Вперёд — W, остановка — S.</li>
-   <li>Держитесь тропы. A и D смещают лошадь влево и вправо. Z и X меняют аллюр.</li>
-   <li>Перед разворотом или спешиванием остановитесь. На экране есть кнопки для обоих действий.</li>
-  </ol>
-  <label class="confirmation"><input type="checkbox" name="confirm" required>Инструктаж пройден</label>
-  <button type="submit" disabled>Сесть в седло</button>
- </form>
-</dialog>
-<section id="horseStatus" hidden>
- <strong></strong><output></output>
- <div><button type="button" data-auto>По тропе</button><button type="button" data-turn>Развернуться</button><button type="button" data-exit>Спешиться</button></div>
-</section>
 <section id="scenicBar" hidden>
  <div><small>Берёзовское ущелье</small><strong></strong></div>
  <button type="button" aria-pressed="true">Вдоль реки</button>
@@ -501,52 +449,59 @@
 </div>
 <section id="travel" aria-label="Передвижение" hidden>
  <div id="tripList">
- <strong>Передвижение</strong>
- <button data-trip="walk">Пешком <small>до 15 км/ч</small></button>
- <details name="travelGroup"><summary>Наземный транспорт</summary>
- <button id="chooseCar" aria-controls="garage"><span id="carLabel">Автомобиль</span><small>Выбрать ›</small></button>
- <button data-trip="bike">Велосипед · горный <small>до 30 км/ч</small></button>
- <button data-trip="moto">Мотоцикл · Эндуро 250 <small>до 100 км/ч</small></button>
+ <details name="mobility" open><summary>Наземный транспорт</summary>
+ <div class="rides">
+ <button data-trip="walk">Пешком</button>
+ <button data-trip="bike">Велосипед · горный</button>
+ <button data-trip="atv">Квадроцикл · 4×4</button>
+ <button data-trip="moto">Мотоцикл · Эндуро 250</button>
+ <div id="carGrid"></div></div>
  </details>
- <details name="travelGroup"><summary>Животные и птицы</summary>
- <button data-trip="eagle">Орёл <small>Лермонтовская площадка</small></button>
- <button data-trip="redEagle">Орёл <small>Красные камни</small></button>
- <button data-trip="woodpecker">Пёстрый дятел <small>до 60 км/ч</small></button>
- <button data-trip="gunn">Вороной конь <small>Гунн · Z/X — аллюр</small></button>
- <button data-trip="horse">Горные прогулки верхом <small>Три маршрута</small></button>
- <button data-trip="dog">Собака <small>до 30 км/ч</small></button>
- <button data-trip="cat">Кошка <small>до 24 км/ч</small></button>
- <button data-trip="squirrel">Рыжая белка <small>до 18 км/ч</small></button>
+ <details name="mobility"><summary>Животные</summary>
+ <div class="rides">
+ <button data-trip="gunn">Конь</button>
+ <button data-trip="dog">Собака</button>
+ <button data-trip="cat">Кошка</button>
+ <button data-trip="squirrel">Белка</button>
+ </div>
  </details>
- <details name="travelGroup"><summary>Авиация</summary>
- <button data-trip="paraglider">Параплан <small>до 60 км/ч</small></button>
- <button data-trip="balloon">Воздушный шар <small>до 24 км/ч</small></button>
+ <details name="mobility"><summary>Птицы</summary>
+ <div class="rides">
+ <button data-trip="eagle">Орёл</button>
+ <button data-trip="redEagle">Беркут</button>
+ <button data-trip="woodpecker">Дятел</button>
+ </div></details>
+ <details name="mobility"><summary>Авиация</summary>
+ <div class="rides">
+ <button data-trip="paraglider">Параплан</button>
+ <button data-trip="balloon">Воздушный шар</button>
 
- <button data-trip="quad">Квадрокоптер <small>до 200 км/ч</small></button>
- <button data-trip="drone">Вертолёт Ка-62 <small>до 300 км/ч</small></button>
- <button data-trip="delorean">DeLorean DMC-12 <small>200 км/ч на земле · 1000 в воздухе</small></button>
- <button data-trip="deloreanPlaza">К входу на крыше Plaza SPA</button>
- <button data-trip="plane">Самолёт Су-27 <small>до 1 235 км/ч</small></button>
+ <button data-trip="quad">Квадрокоптер</button>
+ <button data-trip="drone">Вертолёт Ка-62</button>
+ <button data-trip="delorean">DeLorean DMC-12</button>
+ <button data-trip="plane">Самолёт Су-27</button>
+ </div>
  </details>
  <button data-trip="map">Вернуться к карте</button>
- <p>Параплан и шар летят вдоль Берёзовой. A и D — поворот, R и F — высота, C — автопилот, колесо мыши — смена вида.</p>
- <p>Выберите одну из двух скульптур. После подлёта нажмите клавишу движения, чтобы оживить орла. Без команд он кружит только после взлёта. W / ↑ / R — набор высоты, S / ↓ / Page Down — снижение. Удерживайте F для пике, отпустите для выхода. Колесо меняет дистанцию во всех режимах. Прокрутите вперёд для вида от первого лица. Зажмите кнопку мыши для обзора.</p>
- <p>Вороной конь ждёт у проката «Гунн» по дороге к Медовым водопадам. W — вперёд, S — осадить, A и D — поворот. X повышает аллюр, Z понижает. Шаг — 6 км/ч, рысь — 18, галоп — 30. Пробел — прыжок через ограду, C — ржание. Колесо мыши приближает камеру до вида из седла.</p>
- <p>Пешком A и D — шаг в сторону, на велосипеде, мотоцикле и автомобиле — поворот руля. W — вперёд, S — назад или торможение.</p>
- <p>Z и X меняют скорость. На Су-27 S или ↓ поднимает нос, W или ↑ опускает. Рычаг «Тяга» справа задаёт скорость. Поворот на самолёте — A и D, на квадрокоптере и вертолёте — Q и E.</p>
  </div>
- <div id="garage" hidden>
-  <button id="garageBack">‹ Передвижение</button>
-  <strong>Выберите машину</strong>
-  <div id="carGrid"></div>
- </div>
+ <section class="keyGuide" aria-labelledby="keyTitle">
+  <strong id="keyTitle">Управление</strong>
+  <div class="keyRows">
+   <div><kbd>Q<i>↶</i></kbd><kbd>W<b>↑</b></kbd><kbd>E<i>↷</i></kbd><kbd>R<i>↑</i></kbd><kbd>T</kbd></div>
+   <div><kbd>A<b>←</b></kbd><kbd>S<b>↓</b></kbd><kbd>D<b>→</b></kbd><kbd>F<i>↓</i></kbd></div>
+   <div><kbd>Z<i>−</i></kbd><kbd>X<i>+</i></kbd><kbd>C</kbd></div>
+   <div class="arrows"><kbd><b>↑</b></kbd><kbd><b>←</b></kbd><kbd><b>↓</b></kbd><kbd><b>→</b></kbd></div>
+  </div>
+  <div class="keyLegend"></div>
+  <div class="keyNotes"></div>
+ </section>
 </section>
 <output id="photoStatus" hidden></output><section id="preferences" aria-labelledby="prefTitle" hidden><strong id="prefTitle"></strong></section><div id="sensorNotice" role="status" hidden></div>
 <label id="jetLever" hidden><span>Тяга</span>
  <input id="jetPower" type="range" min="5" max="1235" step="5" value="100" aria-label="Тяга Су-27" orient="vertical">
  <output id="jetSetting" for="jetPower">100</output><small>км/ч</small>
  <span class="pitchGuide"><span><b>S / ↓</b> Нос вверх</span><span><b>W / ↑</b> Нос вниз</span></span></label>
-<span id="fps" hidden></span><div id="bar"></div><div id="tip">Левая кнопка — вращение и наклон · Правая — сдвиг · Колесо — масштаб</div><div id="card" hidden></div>
+<span id="fps" hidden></span><div id="bar"></div><div id="card" hidden></div>
 <div id="resortLinks" hidden>
  <button type="button" data-stop="dombay-8">Дорога на Домбай</button>
  <button type="button" data-stop="arkhyz-9">Дорога на Архыз</button>
@@ -627,8 +582,8 @@
    <p>Лицензии — <a href="three-license.txt">Three.js</a> · <a href="lucide-license.txt">Значки Lucide</a></p>
   </details>
  </div>
- <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/mxmsmnv/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=365"></script><script type="module" src="loader/loader.js?v=2"></script><script type="module" src="scene.js?v=575"></script></body></html>
+ <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/OpenKislovodsk/kislovodsk-3d">Проект на GitHub</a></div>
+</dialog><script src="icons.js?v=365"></script><script type="module" src="scene.js?v=576"></script></body></html>
 
 
 
