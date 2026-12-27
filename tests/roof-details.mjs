@@ -71,3 +71,47 @@ test('Inclined hip caps connect the ridge ends to the four roof corners',()=>{
  }
  for(const p of points)assert.ok(tips.some(q=>p.distanceTo(q)<.0001))
 })
+
+test('Eaves close at hip corners and follow only the two slopes of a gable',()=>{
+ for(const reverse of [false,true])for(const id of [3,4]){
+  const pts=[[0,0],[18,1],[20,9],[1,8]].map(p=>new T.Vector2(...p))
+  if(reverse)pts.reverse()
+  const scene=new T.Scene(),details=roofDetails(scene,false)
+  const palette=[0,0,new T.Color('#a39991'),new T.Color('#77422f')]
+  const camera=new T.PerspectiveCamera(55,1,.1,500)
+  const type=roofscape(pts,T.ShapeUtils.triangulateShape(pts,[]),id,'private',2,()=>{},
+   (a,b,h,hips,corners)=>details.add(a,b,19+h,'private',id,palette,hips,h,corners))
+  camera.position.set(11,38,42)
+  camera.lookAt(11,19,6)
+  const on={houses:true,private:true,real:true}
+  details.update(camera,on)
+  const geo=scene.children[2].geometry
+  const count=type==='hip'?4:2
+  const {position,normal}=geo.attributes
+  const stride=geo.drawRange.count/count/6*4
+  assert.equal(stride,44)
+  for(let i=0;i<count;i++){
+   const v=i*stride
+   const a=new T.Vector3().fromBufferAttribute(position,v)
+   const b=new T.Vector3().fromBufferAttribute(position,v+1)
+   const c=new T.Vector3().fromBufferAttribute(position,v+2)
+   assert.equal(a.y,19)
+   assert.ok(c.y<a.y)
+   assert.ok(pts.some(p=>p.distanceTo(new T.Vector2(a.x,a.z))<.00001))
+   const center=new T.Vector3(10,19,4)
+   assert.ok(c.distanceTo(center)>a.distanceTo(center))
+   if(type==='gable')assert.ok(a.distanceTo(b)>17)
+   for(let k=0;k<stride;k++){
+    const n=new T.Vector3().fromBufferAttribute(normal,v+k)
+    assert.ok(Math.abs(n.length()-1)<.0001)
+    if(type==='hip'){
+     const joint=new T.Vector3().fromBufferAttribute(position,v+k)
+     const next=new T.Vector3().fromBufferAttribute(position,((i+1)%count)*stride+k-1)
+     if(k%2===1)assert.ok(joint.distanceTo(next)<.00001)
+    }
+   }
+  }
+  details.update(camera,{...on,houses:false})
+  assert.equal(geo.drawRange.count,0)
+ }
+})

@@ -147,7 +147,7 @@ export function crags(scene,height,compact=false){
  const chips=batch(rubble(),'Осыпь')
  const meshes=[...beds,chips]
  const block=new T.Object3D(),normal=new T.Vector3(),up=new T.Vector3(0,1,0)
- const stone=new T.Color(),snow=new T.Color('#dbe3e6')
+ const stone=new T.Color(),layer=new T.Color(),snow=new T.Color('#dbe3e6')
  // Give each fragment its own ground contact, including at changes of
  // pitch. A single projection from the parent slab would leave gaps.
  function scatter({i,j,u,v,dx,dz,slope,depth,color},limit){
@@ -172,6 +172,39 @@ export function crags(scene,height,compact=false){
    chips.setMatrixAt(chips.count,block.matrix)
    chips.setColorAt(chips.count++,stone.copy(color).multiplyScalar(.76+.25*noise(i+k,j)))
   }
+ }
+
+ // Extend steep faces laterally along their contour. The outer block has
+ // its own elevation and normal, so a fold in the DEM does not leave it
+ // suspended at the height of the main block.
+ function bed({u,v,h,dx,dz},width,depth,direction,dip,variant,color){
+  normal.set(-dx,1,-dz).normalize()
+  block.quaternion.setFromUnitVectors(up,normal)
+  block.rotateY(Math.atan2(dx,dz)+direction)
+  block.rotateX(dip)
+  block.position.set(u,h-.18,v)
+  block.scale.set(width,depth*.94,depth)
+  block.updateMatrix()
+  const mesh=beds[variant]
+  mesh.setMatrixAt(mesh.count,block.matrix)
+  mesh.setColorAt(mesh.count++,color)
+ }
+
+ function extend({i,j,u,v,dx,dz,h,slope},width,depth,side){
+  const scale=.76+.29*noise(i+side,j+17)
+  const reach=width*(1+scale)*.52
+  const x=fround(u+side*dz*reach/slope),z=fround(v-side*dx*reach/slope)
+  const y=height(x,z)
+  if(!Number.isFinite(y)||Math.abs(y-h)>depth*.52||nearRoad(x,z))return false
+  const gx=(height(x+4,z)-height(x-4,z))*.125,gz=(height(x,z+4)-height(x,z-4))*.125
+  const gradient=hypot(gx,gz)
+  // Reject opposite faces and changes of direction greater than 27 degrees.
+  if(!(gradient>.5&&gradient<3.2&&dx*gx+dz*gz>.89*slope*gradient))return false
+  const dip=.14*(noise(i+side,j+15)-.5)
+  const variant=floor(noise(i+17,j-31+side)*beds.length)
+  layer.copy(stone).multiplyScalar(.93+.12*noise(i+side,j+7))
+  bed({u:x,v:z,h:y,dx:gx,dz:gz},width*scale,depth*scale,0,dip,variant,layer)
+  return true
  }
 
  let lastX=Infinity,lastZ=Infinity,lastSeason
@@ -212,26 +245,32 @@ export function crags(scene,height,compact=false){
   // Select nearest slabs when the view covers an entire steep face. A
   // grid-order cutoff would leave one side of the camera without rocks.
   slopes.sort((a,b)=>a.distance-b.distance)
-  const count=Math.min(bedLimit,slopes.length)
-  for(let k=0;k<count;k++){
+  let count=0
+  // Reserve enough primary sites to keep long faces covered at either LOD.
+  let extensions=bedLimit-Math.min(slopes.length,floor(bedLimit*.57))
+  for(let k=0;k<slopes.length&&count<bedLimit;k++){
    const {i,j,u,v,h,dx,dz,slope,seed,scale,band,distance}=slopes[k]
    const width=scale*(3.2+5.3*seed),depth=width*(.41+.39*noise(i+31,j))
    const snowline=season==='winter'?1050:season==='spring'?2050:2760
    stone.set(h>1850?'#716d6a':'#897962').multiplyScalar(.8+.31*noise(i,j+12))
    stone.lerp(snow,smoothstep(h+band*160,snowline,snowline+660)*.74)
-   normal.set(-dx,1,-dz).normalize()
-   block.quaternion.setFromUnitVectors(up,normal)
-   // Align the long axis with the contour. The variable dip and direction
-   // keep parallel strata from looking like copies of the same boulder.
-   const direction=noise(i+6,j+39)
-   block.rotateY(Math.atan2(dx,dz)+.54*(direction-.5)+(seed>.72?PI:0))
-   block.rotateX(.18*(noise(i,j+15)-.5))
-   block.position.set(u,h-.18,v)
-   block.scale.set(width,depth*.94,depth)
-   block.updateMatrix()
-   const mesh=beds[floor(noise(i+17,j-31)*beds.length)]
-   mesh.setMatrixAt(mesh.count,block.matrix)
-   mesh.setColorAt(mesh.count++,stone)
+   // Slabs with neighbours follow the same stratum more closely.
+   const grouped=slope>.76&&depth>1.45
+   const direction=(grouped?.17:.54)*(noise(i+6,j+39)-.5)+(seed>.72?PI:0)
+   const dip=.18*(noise(i,j+15)-.5)
+   const variant=floor(noise(i+17,j-31)*beds.length)
+   bed(slopes[k],width,depth,direction,dip,variant,stone)
+   count++
+   if(grouped){
+    const side=noise(i-4,j+6)>.5?1:-1
+    const sides=slope>1.15&&noise(i,j+14)>.33?2:1
+    for(let n=0;n<sides&&extensions&&count<bedLimit;n++){
+     if(extend(slopes[k],width,depth,n?-side:side)){
+      count++
+      extensions--
+     }
+    }
+   }
    if(distance<radius*.65&&depth>1.45&&noise(i+3,j-23)>.35){
     fans.push({i,j,u,v,dx,dz,slope,depth,color:stone.clone()})
    }

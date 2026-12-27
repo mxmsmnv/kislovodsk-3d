@@ -47,6 +47,89 @@ function flue(){
  return geo
 }
 
+// A folded eave, from the roof edge through the gutter to the soffit.
+// The same corner bisector on both sides closes the mitred hip joints.
+const section=[
+ [0,0],[.24,-.09],[.24,-.15],[.29,-.21],[.36,-.21],[.41,-.13],
+ [.39,-.13],[.35,-.19],[.30,-.19],[.24,-.11],[.23,-.22],[0,-.22]
+]
+const faces=section.length-1
+function eaves(scene,limit){
+ const geo=new T.BufferGeometry()
+ const position=new T.BufferAttribute(new Float32Array(limit*faces*12),3)
+ const colors=new T.BufferAttribute(new Float32Array(position.array.length),3)
+ const normals=new T.BufferAttribute(new Float32Array(position.array.length),3)
+ const indices=[]
+ for(let i=0;i<limit*faces;i++){
+  const v=4*i
+  indices.push(v,v+1,v+2,v+2,v+1,v+3)
+ }
+ geo.setIndex(indices)
+ geo.setAttribute('position',position)
+ geo.setAttribute('color',colors)
+ geo.setAttribute('normal',normals)
+ geo.setDrawRange(0,0)
+ const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ mesh.frustumCulled=false
+ mesh.receiveShadow=true
+ scene.add(mesh)
+ const metal=new T.Color('#788184'),soffit=new T.Color('#c2bba9')
+ const previous=new T.Vector2(),next=new T.Vector2(),start=new T.Vector2(),end=new T.Vector2()
+ const normal=new T.Vector3(),along=new T.Vector3(),across=new T.Vector3()
+ let count=0
+ function corner(pts,i,out,sign){
+  const p=pts[i]
+  previous.subVectors(p,pts[(i+3)%4]).normalize()
+  next.subVectors(pts[(i+1)%4],p).normalize()
+  const factor=sign/(1+previous.dot(next))
+  return out.set(previous.y+next.y,-previous.x-next.x).multiplyScalar(factor)
+ }
+ function add({corners:pts,hips,y,rise,colors:palette},real){
+  if(!pts||count>=limit)return
+  const tint=palette[real?3:2],base=y-rise,sign=Math.sign(T.ShapeUtils.area(pts))
+  for(let i=0;i<4&&count<limit;i++){
+   if(!hips&&i%2)continue
+   const j=(i+1)%4,a=pts[i],b=pts[j]
+   if(hips){
+    corner(pts,i,start,sign)
+    corner(pts,j,end,sign)
+    if(start.lengthSq()>4||end.lengthSq()>4)continue
+   }else{
+    start.subVectors(b,a).normalize()
+    start.set(start.y,-start.x).multiplyScalar(sign)
+    end.copy(start)
+   }
+   along.set(b.x-a.x,0,b.y-a.y)
+   for(let side=0;side<faces;side++){
+    const depth=section[side+1][0]-section[side][0]
+    across.set(start.x*depth,section[side+1][1]-section[side][1],start.y*depth)
+    normal.crossVectors(along,across).normalize()
+    const color=side===0?tint:side===faces-1?soffit:metal
+    for(let k=0;k<4;k++){
+     const [offset,height]=section[side+(k>>1)]
+     const p=k%2?b:a,dir=k%2?end:start
+     const v=4*(count*faces+side)+k
+     position.setXYZ(v,p.x+offset*dir.x,base+height,p.y+offset*dir.y)
+     colors.setXYZ(v,color.r,color.g,color.b)
+     normals.setXYZ(v,normal.x,normal.y,normal.z)
+    }
+   }
+   count++
+  }
+ }
+ function finish(){
+  geo.setDrawRange(0,count*faces*6)
+  if(!count)return
+  for(const attr of [position,colors,normals]){
+   attr.clearUpdateRanges()
+   attr.addUpdateRange(0,count*faces*12)
+   attr.needsUpdate=true
+  }
+  count=0
+ }
+ return {add,finish}
+}
+
 export function roofDetails(scene,compact){
  const range=compact?115:220,cellSize=128
  const layers=['private','apart','spa','hotel','public','other']
@@ -63,18 +146,19 @@ export function roofDetails(scene,compact){
   return mesh
  }
  const caps=batch(flashing(),compact?65:200),vents=batch(flue(),compact?18:65)
+ const edges=eaves(scene,compact?48:144)
  const sphere=new T.Sphere(),matrix=new T.Matrix4(),projected=new T.Matrix4(),last=new T.Matrix4()
  const pivot=new T.Vector3(),corner=new T.Vector3(),direction=new T.Vector3()
  const side=new T.Vector3(),up=new T.Vector3()
  const frustum=new T.Frustum()
  let previous
- function add(a,b,y,kind,id,colors,hips,rise){
+ function add(a,b,y,kind,id,colors,hips,rise,corners){
   const length=a.distanceTo(b)
   if(length<1.4&&!hips)return
   const x=(a.x+b.x)/2,z=(a.y+b.y)/2
   const cell=key(x,z)
   if(!cells.has(cell))cells.set(cell,[])
-  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors,hips,rise})
+  cells.get(cell).push({x,y,z,length,angle:Math.atan2(a.y-b.y,b.x-a.x),kind,id,colors,hips,rise,corners})
  }
  // Put the four inclined caps along the actual hip edges. The ridge
  // takes priority so the near detail limit cannot remove a main ridge.
@@ -103,7 +187,7 @@ export function roofDetails(scene,compact){
   previous=mask
   last.copy(projected)
   caps.count=vents.count=0
-  if(!mask)return
+  if(!mask){edges.finish();return}
   nearby.length=0
   frustum.setFromProjectionMatrix(projected)
   const eye=camera.position
@@ -138,6 +222,11 @@ export function roofDetails(scene,compact){
    if(caps.count===caps.instanceMatrix.count||roof.distance>range*.65)break
    if(roof.hips)addHips(roof,on.real)
   }
+  for(const roof of nearby){
+   if(roof.distance>range*.65)break
+   edges.add(roof,on.real)
+  }
+  edges.finish()
   for(const mesh of [caps,vents])if(mesh.count){
    mesh.instanceMatrix.clearUpdateRanges()
    mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)

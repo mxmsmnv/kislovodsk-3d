@@ -126,7 +126,10 @@ test('Only unoccupied apartment fronts receive projecting balconies above street
   detail.update(camera,on)
   const balconies=scene.children[4]
   assert.equal(balconies.count,occupied?0:8)
-  if(occupied)assert.equal(scene.children[5].count+scene.children[6].count,0)
+  if(occupied){
+   assert.equal(scene.children[5].count+scene.children[6].count,0)
+   assert.equal(scene.children[0].count,34)
+  }
   const transform=new T.Matrix4()
   for(let i=0;i<balconies.count;i++){
    balconies.getMatrixAt(i,transform)
@@ -240,7 +243,55 @@ test('Entrances wait for the road index and avoid the outer step, steep slopes a
   const count=reason==='clear'?1:0
   assert.equal(doors.count,count)
   assert.equal(stairs.count,count)
-  assert.equal(frames.count,35-count)
+  assert.equal(frames.count,reason==='existing'?34:35-count)
+  if(reason==='existing'){
+   const m=new T.Matrix4()
+   for(let i=0;i<frames.count;i++){
+    frames.getMatrixAt(i,m)
+    assert.ok(m.elements[12]!==12||m.elements[13]>2)
+   }
+  }
   assert.ok(bases.count>=1)
+ }
+})
+
+test('Splayed reveals, drip edges and balcony brackets share the existing geometry budget',()=>{
+ for(const compact of [true,false]){
+  const scene=new T.Scene()
+  facadeRelief(scene,compact)
+  const [frames,,,,balconies]=scene.children
+  for(const [mesh,limit] of [[frames,72],[balconies,150]]){
+   assert.ok(mesh.geometry.index.count/3<=limit)
+   const {position,normal}=mesh.geometry.attributes
+   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3()
+   for(let i=0;i<position.count;i+=4){
+    a.fromBufferAttribute(position,i)
+    b.fromBufferAttribute(position,i+2).sub(a)
+    c.fromBufferAttribute(position,i+1).sub(a)
+    n.fromBufferAttribute(normal,i)
+    assert.ok(b.cross(c).normalize().dot(n)>.999)
+   }
+  }
+  const p=frames.geometry.attributes.position
+  let flange=false
+  for(let i=0;i<p.count;i++){
+   if(p.getY(i)<-.238&&p.getZ(i)>.15&&p.getZ(i)<.175)flange=true
+  }
+  assert.ok(flange)
+  for(const side of [-1,1]){
+   const widths=[0,.132].map(z=>{
+    let inner=Infinity
+    for(let i=0;i<p.count;i++){
+     const x=side*p.getX(i)
+     if(x>.2&&p.getY(i)>.2&&p.getY(i)<.32&&Math.abs(p.getZ(i)-z)<.001)inner=Math.min(inner,x)
+    }
+    return inner
+   })
+   assert.deepEqual(widths,[15/64,17/64])
+  }
+  const q=balconies.geometry.attributes.position
+  const brackets=new Set()
+  for(let i=0;i<q.count;i++)if(q.getY(i)<-.26&&q.getZ(i)<.03)brackets.add(Math.sign(q.getX(i)))
+  assert.deepEqual([...brackets].sort(),[-1,1])
  }
 })

@@ -8,7 +8,7 @@ function profile(build){
  const position=[],normal=[],color=[],index=[]
  const vertices=box.attributes.position,faces=box.attributes.normal
  const normalVector=new T.Vector3()
- function strip(x,y,z,w,h,d,tint,fall=0,visible=31){
+ function strip(x,y,z,w,h,d,tint,fall=0,visible=31,splay=0){
   const shade=new T.Color(tint)
   // The back face is flush with the wall and is never visible.
   for(let side=0;side<5;side++){
@@ -17,11 +17,12 @@ function profile(build){
    for(let j=0;j<4;j++){
     const i=side*4+j
     const depth=vertices.getZ(i)
-    position.push(x+w*vertices.getX(i),y+h*vertices.getY(i)-depth*fall,z+d*depth)
+    position.push(x+w*vertices.getX(i)+depth*splay,y+h*vertices.getY(i)-depth*fall,z+d*depth)
     normalVector.fromBufferAttribute(faces,i)
-    normalVector.z+=normalVector.y*fall/d
+    normalVector.z+=(normalVector.y*fall-normalVector.x*splay)/d
     normal.push(...normalVector.normalize())
-    color.push(shade.r,shade.g,shade.b)
+    const light=splay!==0&&depth<0?.62:1
+    color.push(shade.r*light,shade.g*light,shade.b*light)
    }
    index.push(start,start+2,start+1,start+2,start+3,start+1)
   }
@@ -39,15 +40,18 @@ function windowFrame(strip){
  // Each window occupies a 64 × 64 cell. Atlas rows run down from the top.
  const trim='#e5e2d7'
  for(const side of [-1,1]){
-  strip(side*19/64,2/64,.045,2/64,36/64,.09,trim)
-  strip(side*17.5/64,3/64,.027,1/64,32/64,.054,'#a9a299',0,19)
+  // The opening widens from the glass (34 px) to the outer edge (38 px).
+  // The head and sill cover the ends of each reveal.
+  strip(side*17.5/64,3/64,.066,3/64,34/64,.132,'#c9c2b5',0,19,side*2/64)
+  strip(side*18.5/64,3/64,.141,2/64,34/64,.018,trim,0,19)
  }
- strip(0,21/64,.05,40/64,2/64,.1,trim)
+ strip(0,21/64,.075,40/64,2/64,.15,trim)
  strip(0,3.5/64,.031,2/64,29/64,.062,trim,0,19)
- strip(0,-15/64,.06,44/64,4/64,.12,'#c8c1b2')
- // The sill falls towards the street and has a thin folded edge.
+ strip(0,-15/64,.06,44/64,4/64,.12,'#c8c1b2',0,19)
+ // The sloped sill has a folded front edge and a drip groove underneath.
  strip(0,-14/64,.098,46/64,1.5/64,.196,'#ede7da',.012)
- strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab',0,24)
+ strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab',0,27)
+ strip(0,-15.14/64,.163,45/64,.4/64,.013,'#79766e',0,24)
 }
 
 // The operable casement fills one half of the 64 px window cell. Its
@@ -90,12 +94,15 @@ function glazing(strip){
 function balcony(strip){
  const trim='#dedacf',rail='#696f70'
  strip(0,-.07,.57,.85,.16,1.14,'#afa89c')
- strip(0,.42,1.075,.81,.86,.085,'#c9c4b8')
+ strip(0,.42,1.075,.81,.86,.085,'#c9c4b8',0,27)
  strip(0,.92,1.08,.86,.08,.12,rail)
  for(const side of [-1,1]){
-  strip(side*.4,.46,.54,.038,.93,1.05,trim)
-  strip(side*.4,1.2,1.08,.03,.52,.07,rail)
-  strip(side*.2,.48,1.128,.018,.76,.015,'#b0ada3')
+  strip(side*.4,.46,.54,.038,.93,1.05,trim,0,23)
+  strip(side*.4,1.2,1.08,.03,.52,.07,rail,0,19)
+  strip(side*.2,.48,1.128,.018,.76,.015,'#b0ada3',0,16)
+  // Short brackets meet the underside of the slab outside the window.
+  strip(side*.36,-.23,.26,.036,.12,.48,'#827e77',-.18,27)
+  strip(side*.2,1.2,1.08,.018,.52,.045,rail,0,19)
  }
  strip(0,1.46,1.08,.84,.05,.07,rail)
  strip(0,1.2,1.08,.024,.52,.055,rail,0,19)
@@ -104,7 +111,7 @@ function balcony(strip){
   strip(side*.405,1.21,.064,.026,.51,.058,rail,0,19)
  }
  // Darken the underside and the narrow return at the wall.
- strip(0,-.14,.55,.82,.034,1.09,'#837c72')
+ strip(0,-.14,.55,.82,.034,1.09,'#837c72',0,24)
  strip(0,.12,.056,.83,.26,.112,'#827d73')
 }
 
@@ -251,7 +258,7 @@ export function facadeRelief(scene,compact=false,ground,road){
     const group=fronts.get(cell(x,z))
     if(!group)continue
     for(const wall of group){
-     if(wall.custom||y<wall.base-.5||y>wall.top+.5)continue
+     if(y<wall.base-.5||y>wall.top+.5)continue
      const {dx,dz,length}=wall
      const along=(x-wall.x)*dx+(z-wall.z)*dz
      const offset=(z-wall.z)*dx-(x-wall.x)*dz
@@ -263,6 +270,18 @@ export function facadeRelief(scene,compact=false,ground,road){
      if(lowFixture||(projection>.5&&depth>.18)){
       wall.apartments=false
       wall.custom=true
+      // Only omit the windows that intersect a fixture. Keep the rest
+      // of the elevation detailed, including the floors above an entrance.
+      const span=(Math.abs(m[i]*dx+m[i+2]*dz)+Math.abs(m[i+4]*dx+m[i+6]*dz)+
+       Math.abs(m[i+8]*dx+m[i+10]*dz))*.5
+      const halfHeight=(Math.abs(m[i+1])+Math.abs(m[i+5])+Math.abs(m[i+9]))*.5
+      const width=length/wall.bays,height=(wall.top-wall.base)/wall.floors
+      const centre=(along+length*.5)/width-.5,extent=span/width+.36
+      const first=Math.max(0,Math.ceil(centre-extent)),last=Math.min(wall.bays-1,Math.floor(centre+extent))
+      const low=Math.max(0,Math.ceil((y-halfHeight-wall.base)/height-.85))
+      const high=Math.min(wall.floors-1,Math.floor((y+halfHeight-wall.base)/height-.23))
+      wall.covered??=new Set()
+      for(let j=first;j<=last;j++)for(let k=low;k<=high;k++)wall.covered.add(j*wall.floors+k)
      }
     }
    }
@@ -466,6 +485,7 @@ export function facadeRelief(scene,compact=false,ground,road){
     }
     for(let i=hasDoor?1:0;i<floors;i++){
      if(frames.count>=frames.instanceMatrix.count)break
+     if(wall.covered?.has(j*floors+i))continue
      const y=base+(i+.5)*height
      sphere.center.set(x+offset*dx,y,z+offset*dz)
      sphere.radius=Math.hypot(width,height)*.5

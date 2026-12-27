@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=535'
+import {studio} from './studio.js?v=536'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=18'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=19'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -760,12 +760,12 @@ import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=577'
+import {roadMesh} from './jilyTerrain.js?v=578'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=577'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=578'
 let elbrus,elbrusScene
 let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
@@ -1512,7 +1512,7 @@ import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=7'
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
-import {roofPalette,roofscape} from './roofscape.js?v=6'
+import {roofPalette,roofscape} from './roofscape.js?v=7'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.
 function northernGarages(){
  const roofs=['#a9b3b6','#8d9da5','#b7bab5','#87949f','#a4a6a4']
@@ -1539,9 +1539,9 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=8'
-import {crags} from './crags.js?v=6'
-import {roofDetails} from './roof-details.js?v=3'
+import {facadeRelief} from './facade-relief.js?v=9'
+import {crags} from './crags.js?v=7'
+import {roofDetails} from './roof-details.js?v=4'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
@@ -1764,11 +1764,11 @@ function buildings(){
    for(const tri of tris)for(const j of tri)vertex(pts[j],top,0,0,roof)
   }else{
    roofscape(pts,tris,id,address&&!address.flat?'other':k,address&&!address.flat?3:f,(p,h)=>vertex(p,top+h,0,0,roof),
-    (a,b,h,hips)=>ridges.push([a,b,top+h,hips,h]))
+    (a,b,h,hips,corners)=>ridges.push([a,b,top+h,hips,h,corners]))
   }
   for(let i=begin;i<g.rgb.length;i+=9)g.ids.push(id)
   g.roofs.push([begin,g.rgb.length,roof,new C(localRoof??(id===8659||id===8660||id===8684?'#a4a5a2':id===8617?'#764d3a':id===8561?'#797c7b':id===8556?'#938a7b':id===8831?'#ad4932':id===8832||id===8833?'#979da2':entry?roofs[id]||'#'+entry.roof:roofTone(id,a)))])
-  for(const [a,b,y,hips,rise] of ridges)roofTrim.add(a,b,y,k,id,g.roofs.at(-1),hips,rise)
+  for(const [a,b,y,hips,rise,corners] of ridges)roofTrim.add(a,b,y,k,id,g.roofs.at(-1),hips,rise,corners)
   if(id===2)pobedy124(art,city.b[id],base,top,height)
   const customEdges=district&&id!==2680?districtFront(art,city.b[id],id,base,top):[2581,2679,2680].includes(id)?stoneFront(art,city.b[id],id,base,top):id===3124?greenPark(art,city.b[id],base,top,height)
    :id===3271||id===15652?shaumyanFront(art,city.b[id],base,top)
@@ -1878,7 +1878,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=490'
+import {canopyBatches,speciesAt} from './canopy.js?v=491'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity

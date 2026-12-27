@@ -41,6 +41,7 @@ test('Rock detail is bounded, anchored to the terrain and clear of the mountain 
  const m=new Matrix4(),point=new Vector3()
  const meshes=scene.children
  const scree=scene.getObjectByName('Осыпь')
+ const slabs=[]
  assert.ok(scree.count>0&&scree.geometry.attributes.position.count===60)
  assert.ok(meshes.every(mesh=>mesh.visible&&mesh.count>0))
  assert.ok(meshes.reduce((n,mesh)=>n+mesh.count,0)<=850)
@@ -50,6 +51,10 @@ test('Rock detail is bounded, anchored to the terrain and clear of the mountain 
   assert.ok(m.elements.every(Number.isFinite))
   assert.ok(Math.abs(y+.18-surface(u,v))<.001)
   assert.ok(!roadAt(u,v,18,true))
+  if(mesh!==scree){
+   const width=new Vector3().setFromMatrixColumn(m,0)
+   slabs.push({u,v,y,width:width.length(),axis:width.normalize()})
+  }
   // The base must intersect the sampled slope, including across DEM seams.
   const p=mesh.geometry.attributes.position
   let below=false,above=false
@@ -62,6 +67,16 @@ test('Rock detail is bounded, anchored to the terrain and clear of the mountain 
   }
   assert.ok(below&&above)
  }
+ // Adjacent slabs should share a contour, with overlapping footprints,
+ // rather than merely being close together on opposite sides of a ridge.
+ const along=new Vector3()
+ const linked=slabs.filter(a=>slabs.some(b=>{
+  if(a===b||Math.abs(a.axis.dot(b.axis))<.9)return false
+  along.set(b.u-a.u,b.y-a.y,b.v-a.v)
+  const distance=along.length()
+  return distance<.7*(a.width+b.width)&&Math.abs(a.axis.dot(along))>.88*distance
+ })).length
+ assert.ok(linked>slabs.length*.5)
  assert.deepEqual(geometry.attributes.position.array,before)
  view.position.y+=1100
  update(view,'summer')

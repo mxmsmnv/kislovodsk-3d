@@ -28,6 +28,24 @@ test('Twig faces share the leaf pattern on both sides and stay outside winter wo
  }
 })
 
+test('Spruce and fir have exposed wooden boughs and needle tips without increasing the near budget',()=>{
+ for(const kind of ['spruce','fir']){
+  const {position,color,leafUV}=canopyGeometry(kind,true).attributes
+  assert.ok(position.count<=5420*3,kind)
+  let reach=0,needles=0
+  const directions=new Set()
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),z=position.getZ(i),radius=Math.hypot(x,z)
+   if(leafUV.getY(i)>.5&&radius>.8)needles++
+   if(color.getX(i)<=color.getY(i))continue
+   reach=Math.max(reach,radius)
+   if(radius>.45)directions.add(Math.floor(Math.atan2(z,x)*4/Math.PI))
+  }
+  assert.ok(reach>.75&&directions.size===8,kind)
+  assert.ok(needles>0,kind)
+ }
+})
+
 test('Winter hides the deciduous canopy and summer restores the full geometry',()=>{
  const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
  const {meshes,setWinter}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial())

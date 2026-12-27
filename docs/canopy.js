@@ -47,9 +47,9 @@ export function canopyGeometry(kind,detailed){
   }
  }
  // Local rings follow the bough, including nearly horizontal twigs.
- function stem(a,b,w,d,n=6,color=wood){
+ function stem(a,b,w,d,n=6,color=wood,upright=false){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
-  const yaw=Math.atan2(dz,dx),tilt=Math.atan2(Math.hypot(dx,dz),dy)
+  const yaw=upright?0:Math.atan2(dz,dx),tilt=upright?0:Math.atan2(Math.hypot(dx,dz),dy)
   const co=cos(yaw),si=sin(yaw),rise=cos(tilt),slope=sin(tilt)
   const point=(p,r,t)=>{
    const x=r*cos(t),z=r*sin(t)
@@ -83,12 +83,15 @@ export function canopyGeometry(kind,detailed){
  }
  // Tapered needle sprays. Main boughs droop below their attachment
  // point, while the newest growth at the tips turns back up to the light.
- function spray(a,b,w,depth,tint){
+ function spray(a,b,w,depth,tint,slender=false){
   const angle=Math.atan2(b[2]-a[2],b[0]-a[0])
   const x=a[0]*.52+b[0]*.48,y=a[1]*.52+b[1]*.48,z=a[2]*.52+b[2]*.48
-  const ring=[[x,y+depth,z],[x-sin(angle)*w,y,z+cos(angle)*w],[x,y-depth*.72,z],[x+sin(angle)*w,y,z-cos(angle)*w]]
-  for(let j=0;j<4;j++){
-   const p=ring[j],q=ring[(j+1)%4],s=(j===0||j===3?1.14:.61)*tint
+  const left=[x-sin(angle)*w,y,z+cos(angle)*w],right=[x+sin(angle)*w,y,z-cos(angle)*w]
+  const ring=[[x,y+depth,z],left]
+  if(!slender)ring.push([x,y-depth*.72,z])
+  ring.push(right)
+  for(let j=0;j<ring.length;j++){
+   const p=ring[j],q=ring[(j+1)%ring.length],s=(j===0||j===ring.length-1?1.14:.61)*tint
    face(a,q,p,base,s*.78);face(b,p,q,base,s)
   }
  }
@@ -144,7 +147,7 @@ export function canopyGeometry(kind,detailed){
  if(kind==='spruce'||kind==='fir'){
   const fir=kind==='fir'
   stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5)
-  stem([0,.15,0],[0,1,0],.071,.005,detailed?8:5)
+  stem([0,detailed?.14:.15,0],[0,1,0],.071,.005,detailed?8:5)
   const tiers=detailed?11:5
   // Preserve the span of the lowest boughs when five tiers replace eleven.
   const reach=detailed?1:1.06
@@ -153,26 +156,37 @@ export function canopyGeometry(kind,detailed){
    const count=detailed?(i<7?9:5):5
    const spread=pow(1-f,fir?.68:.88)
    for(let j=0;j<count;j++){
-    const a=tau*j/count+i*2.4+.13*random(),r=reach*spread*(.84+.17*random())
-    const y=level-.011*random(),drop=(fir?.045:.108)*spread
+    const a=tau*j/count+i*2.4+.22*random(),r=reach*spread*(.82+.2*random())
+    const y=level-.019*random(),drop=(fir?.045:.102)*spread*(.8+.32*random())
     const pt=(t,l=0,b=0)=>[r*t*cos(a)-l*sin(a),y-drop*t+b,r*t*sin(a)+l*cos(a)]
     const light=.74+f*.42+.26*random()
-    // A deeper spray fills the space between the fewer distant boughs.
-    const thickness=detailed?.061:.135*spread+.024
-    spray(pt(0,0,.03),pt(1),r*(detailed?.4:.78),thickness,light)
-    if(detailed){
-     for(let k=0;k<3;k++)for(const side of [-1,1]){
-      const u=.14+k*.224,v=(.28-.045*k)*r*side
-      spray(pt(u,0,.009),pt(u+.31,v,(fir?.018:-.032)*spread),r*.133,.026,light*(1+.11*k))
-     }
-     shoot(...pt(.83),a,.034,light*1.28,true,r)
+    if(!detailed){
+     // A deeper spray fills the space between the fewer distant boughs.
+     spray(pt(0,0,.03),pt(1),r*.78,.135*spread+.024,light)
+     continue
     }
+    // The bough hangs beneath its attachment before the new growth
+    // turns up. Two wooden segments replace the solid central wedge.
+    const bend=(fir?.017:.036)*spread
+    const joint=pt(.56,0,-bend)
+    const tip=pt(.86,0,bend*.52)
+    stem(pt(0),joint,.029*r,.016*r,3)
+    stem(joint,tip,.016*r,.005*r,3)
+    for(let k=0;k<3;k++)for(const side of [-1,1]){
+     const t=.11+k*.22
+     const start=pt(t,0,-bend*t/.56)
+     const wing=(.36-.054*k)*r*side
+     const lift=(fir?.014:-.034)*spread+(.022*random()-.011)*spread
+     spray(start,pt(t+.38,wing,lift),r*.19,.051*spread,light*(1+.11*k),true)
+    }
+    shoot(...tip,a,.058,light*1.28,true,r*.84)
+    shoot(...joint,a+.34*sin(i+j),.032,light*1.12,true,r*.84)
    }
   }
   cluster(0,.949,0,.108,.059,1.1,5,3)
  }else if(kind==='thuja'){
   stem(origin,[0,.12,0],rootRadius,.076,detailed?12:6)
-  stem([0,.12,0],[0,.55,0],.076,.018)
+  stem([0,detailed?.11:.12,0],[0,.55,0],.076,.018)
   cluster(0,.476,0,.87,.451,.82,9,6)
   const count=detailed?13:6
   for(let i=0;i<count;i++){
@@ -189,7 +203,11 @@ export function canopyGeometry(kind,detailed){
   const levels=detailed?8:3
   for(let i=0;i<levels;i++){
    const a=i/levels,b=(i+1)/levels
-   stem(i?trunk(a*.89):origin,trunk(b*.89),rootRadius-.053*a,rootRadius-.053*b,detailed?(i?8:12):5)
+   // Horizontal cross-sections share their vertices through a bend.
+   // Sink the first eight-sided section inside the twelve-sided collar.
+   const start=i?trunk(a*.89):origin
+   if(detailed&&i===1)start[1]-=.008
+   stem(start,trunk(b*.89),rootRadius-.053*a,rootRadius-.053*b,detailed?(i?8:12):5,wood,true)
   }
   if(detailed&&birch)for(let i=2;i<10;i++){
    const y=(i+.24)*.05
