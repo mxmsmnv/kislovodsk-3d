@@ -552,7 +552,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=570'
+import {landscape} from './landscape.js?v=581'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=530'
+import {studio} from './studio.js?v=532'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=2'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=13'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=14'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1486,7 +1486,7 @@ import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=7'
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
-import {roofPalette,roofscape} from './roofscape.js?v=4'
+import {roofPalette,roofscape} from './roofscape.js?v=5'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.
 function northernGarages(){
  const roofs=['#a9b3b6','#8d9da5','#b7bab5','#87949f','#a4a6a4']
@@ -1513,7 +1513,7 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=3'
+import {facadeRelief} from './facade-relief.js?v=6'
 import {crags} from './crags.js?v=5'
 import {roofDetails} from './roof-details.js?v=2'
 let facadeDetails,updateCrags,roofTrim
@@ -1846,7 +1846,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=489'
+import {canopyBatches,speciesAt} from './canopy.js?v=490'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity
@@ -3026,6 +3026,7 @@ async function setup(){
  narsana(art,(x,z)=>horseSurface(x,z,(a,b)=>terrainSurface(roadVertex,a,b,20)+.05))
  stable=paddock(scene,traveller,bridgeGround)
  art.finish()
+ facadeDetails.reserveFronts()
  if(streamRoad&&art.eaglePerch){
   const [x,,z]=art.eaglePerch
   for(const span of quality==='low'?[384]:[384,112]){
@@ -3114,7 +3115,7 @@ async function setup(){
  details=seasonalDetails(scene,seasonalRoads,walkways,obstacles.ground,
   (x,z)=>walkers.roads(x,z)||obstacles.blocked(x,z),touchDevice,zebraSites)
  updateBoulevardPair=boulevardPair(scene,height)
- const imagery=landscape([...localSurfaces,...regionalSurfaces],mountains,refresh,touchDevice,airportScene?.land)
+ const imagery=landscape([...localSurfaces,...regionalSurfaces],mountains,refresh,touchDevice,airportScene?.land,elbrusScene?.userData.map)
  routes=parkRoutes(T,d,[ground,near],refresh,touchDevice,view=>fly(...view))
  updateEarth=horizon(scene,cam,refresh,imagery,touchDevice)
  const regions=[airportScene,pass,alpine,maraScene,resortScene].filter(Boolean)

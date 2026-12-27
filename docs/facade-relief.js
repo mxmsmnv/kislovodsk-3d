@@ -48,6 +48,24 @@ function windowFrame(strip){
  strip(0,-15/64,.19,46/64,1.5/64,.012,'#c7bcab')
 }
 
+// A shallow loggia projects from the long faces of generic apartment blocks.
+// The model uses a bay's width, but its depth and guard height stay in metres.
+function balcony(strip){
+ const trim='#dedacf',rail='#696f70'
+ strip(0,-.07,.57,.85,.16,1.14,'#afa89c')
+ strip(0,.42,1.075,.81,.86,.085,'#c9c4b8')
+ strip(0,.92,1.08,.86,.08,.12,rail)
+ for(const side of [-1,1]){
+  strip(side*.4,.46,.54,.038,.93,1.05,trim)
+  strip(side*.4,1.2,1.08,.03,.52,.07,rail)
+  strip(side*.2,.48,1.128,.018,.76,.015,'#b0ada3')
+ }
+ strip(0,1.46,1.08,.84,.05,.07,rail)
+ // Darken the underside and the narrow return at the wall.
+ strip(0,-.14,.55,.82,.034,1.09,'#837c72')
+ strip(0,.12,.056,.83,.26,.112,'#827d73')
+}
+
 function cornice(strip){
  strip(0,-.17,.053,1,.17,.106,'#cac0ac')
  strip(0,-.06,.109,1,.12,.218,'#ece4d4')
@@ -107,7 +125,9 @@ export function facadeRelief(scene,compact=false,ground,road){
  const eaves=batch(profile(cornice),compact?150:400)
  const bases=batch(profile(plinth),compact?36:104)
  const drains=batch(downpipe(),compact?36:104)
- const meshes=[frames,eaves,bases,drains]
+ const balconies=batch(profile(balcony),compact?48:148)
+ balconies.castShadow=true
+ const meshes=[frames,eaves,bases,drains,balconies]
  const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
  const frustum=new T.Frustum(),projection=new T.Matrix4(),last=new T.Matrix4()
@@ -129,7 +149,45 @@ export function facadeRelief(scene,compact=false,ground,road){
   const dx=side*(q.x-p.x)/length,dz=side*(q.y-p.y)/length
   const key=cell(x,z)
   if(!cells.has(key))cells.set(key,[])
-  cells.get(key).push({x,z,dx,dz,length,base,top,floors,bays,kind})
+  const apartments=kind==='apart'&&floors>=4&&bays>=5&&length/bays>2.65
+  cells.get(key).push({x,z,dx,dz,length,base,top,floors,bays,kind,apartments,id})
+ }
+
+ // Several street modules add their own projections after the city shell.
+ // Reserve their walls once, before the first camera update.
+ function reserveFronts(){
+  const fronts=new Map()
+  for(const group of cells.values())for(const wall of group){
+   if(!wall.apartments)continue
+   const {x,z,dx,dz,length}=wall
+   const span=length/2
+   for(let u=x-Math.abs(dx)*span-4;u<=x+Math.abs(dx)*span+4+cellSize;u+=cellSize){
+    for(let v=z-Math.abs(dz)*span-4;v<=z+Math.abs(dz)*span+4+cellSize;v+=cellSize){
+     const key=cell(u,v)
+     if(!fronts.has(key))fronts.set(key,[])
+     fronts.get(key).push(wall)
+    }
+   }
+  }
+  for(const mesh of scene.children){
+   if(!mesh.userData.staticCity||!mesh.isInstancedMesh||mesh.geometry.type!=='BoxGeometry')continue
+   const m=mesh.instanceMatrix.array
+   for(let i=0;i<mesh.count*16;i+=16){
+    const x=m[i+12],y=m[i+13],z=m[i+14]
+    const group=fronts.get(cell(x,z))
+    if(!group)continue
+    for(const wall of group){
+     if(!wall.apartments||y<wall.base+2||y>wall.top+.5)continue
+     const {dx,dz,length}=wall
+     const along=(x-wall.x)*dx+(z-wall.z)*dz
+     const offset=(z-wall.z)*dx-(x-wall.x)*dz
+     if(Math.abs(along)>length*.5||offset<-.14||offset>2.1)continue
+     const depth=Math.abs(m[i+2]*dx-m[i]*dz)+Math.abs(m[i+10]*dx-m[i+8]*dz)
+     // A broad slab, glazed bay or wall screen occupies the balcony space.
+     if(offset+depth*.5>.5&&depth>.18)wall.apartments=false
+    }
+   }
+  }
  }
 
  function place(mesh,wall,x,y,z,width,height,rise=0){
@@ -234,6 +292,18 @@ export function facadeRelief(scene,compact=false,ground,road){
    const width=length/bays,height=(top-base)/floors
    for(let j=0;j<bays;j++){
     const offset=(j+.5-bays/2)*width
+    const loggia=wall.apartments&&(j+wall.id)%3===1&&j>0&&j<bays-1
+    const u=x+offset*dx,v=z+offset*dz
+    if(loggia&&distance<windowRange*.95&&balconies.count<balconies.instanceMatrix.count&&
+       !road?.(u-1.12*dz,v+1.12*dx)){
+     for(let i=1;i<floors;i++){
+      if(balconies.count===balconies.instanceMatrix.count)break
+      sphere.center.set(u,base+i*height,v)
+      sphere.radius=width*.5+1.6
+      if(!frustum.intersectsSphere(sphere))continue
+      place(balconies,wall,u,sphere.center.y,v,width,1)
+     }
+    }
     for(let i=0;i<floors;i++){
      if(frames.count>=frames.instanceMatrix.count)break
      const y=base+(i+.5)*height
@@ -250,5 +320,5 @@ export function facadeRelief(scene,compact=false,ground,road){
    mesh.instanceMatrix.needsUpdate=true
   }
  }
- return {add,update}
+ return {add,reserveFronts,update}
 }

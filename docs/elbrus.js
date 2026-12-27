@@ -38,13 +38,30 @@ export function elbrusPatch(terrain,i0,j0){
  const northEdge=tileStep(i0,j0-100)>stride,southEdge=tileStep(i0,j0+100)>stride
  const pos=[],uv=[],indices=[]
  const n=Math.ceil((i1-i0)/stride),m=Math.ceil((j1-j0)/stride)
+ function vertex(u,v,y){
+  pos.push(west+u*step,y,north+v*step)
+  uv.push(u/(cols-1),1-v/(rows-1))
+ }
  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
   const u=Math.min(i1,i0+i*stride),v=Math.min(j1,j0+j*stride)
-  const x=west+u*step,z=north+v*step
-  pos.push(x,terrain.at(u,v),z)
-  uv.push(u/(cols-1),1-v/(rows-1))
-  const a=j*(n+1)+i
-  if(i&&j)indices.push(a-n-2,a-1,a-n-1,a-n-1,a-1,a)
+  vertex(u,v,terrain.at(u,v))
+ }
+ // The 80 m diagonal can cut across a narrow ridge or span a ravine.
+ // Retain the measured 40 m midpoint only where the diagonal misses
+ // the surface by more than 12 m. All four outer edges stay unchanged.
+ for(let j=1;j<=m;j++)for(let i=1;i<=n;i++){
+  const se=j*(n+1)+i,sw=se-1,ne=se-n-1,nw=ne-1
+  if(stride===4&&i0+i*stride<=i1&&j0+j*stride<=j1){
+   const u=i0+i*stride-2,v=j0+j*stride-2
+   const y=terrain.at(u,v)
+   if(Math.abs(y-(pos[ne*3+1]+pos[sw*3+1])*.5)>12){
+    const center=pos.length/3
+    vertex(u,v,y)
+    indices.push(nw,sw,center,sw,se,center,se,ne,center,ne,nw,center)
+    continue
+   }
+  }
+  indices.push(nw,sw,ne,ne,sw,se)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))

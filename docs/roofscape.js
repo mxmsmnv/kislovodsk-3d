@@ -1,6 +1,6 @@
 // City footprints are closed OSM rings. Emit eaves, pitches and gable ends
 // into the existing facade batch so picking, shadowing and clearance agree.
-import {Vector2} from './three.module.min.js'
+import {Vector2,ShapeUtils} from './three.module.min.js'
 const {min,max,abs,floor}=Math
 const mid=(a,b,t=.5)=>new Vector2().lerpVectors(a,b,t)
 const fallback=['#876457','#757c80','#8d5348','#667579','#8e8b80','#805350','#597171','#977560']
@@ -23,6 +23,102 @@ export function roofPalette(buildings,samples){
   const pool=local?.length>=3&&id%4?local:fallback
   return pool[(Math.imul(id+1,2654435761)>>>8)%pool.length]
  }
+}
+
+// Intersect consecutive parallel offsets. At a re-entrant corner the two
+// inner faces meet at the same vertex, with no overlap across the courtyard.
+function insetRing(pts,side,width){
+ const n=pts.length,dirs=[],normals=[],ring=[]
+ for(let i=0;i<n;i++){
+  const d=pts[(i+1)%n].clone().sub(pts[i])
+  if(d.length()<width*2)return
+  d.normalize()
+  dirs.push(d)
+  normals.push(new Vector2(-d.y*side,d.x*side))
+ }
+ for(let i=0;i<n;i++){
+  const a=normals[(i+n-1)%n],b=normals[i]
+  const divisor=1+a.dot(b)
+  if(divisor<.2)return
+  ring.push(pts[i].clone().addScaledVector(a,width/divisor).addScaledVector(b,width/divisor))
+ }
+ // Very narrow wings can collapse under an offset. Reject a reversed edge
+ // or an inner edge passing too close to a non-adjacent exterior wall.
+ for(let i=0;i<n;i++){
+  const a=ring[i],b=ring[(i+1)%n]
+  if(b.clone().sub(a).dot(dirs[i])<=0)return
+  for(let j=0;j<n;j++){
+   const u=pts[j],v=pts[(j+1)%n],d=dirs[j]
+   const t=max(0,min(u.distanceTo(v),(a.x-u.x)*d.x+(a.y-u.y)*d.y))
+   if(Math.hypot(a.x-u.x-d.x*t,a.y-u.y-d.y*t)<width-.001)return
+   // Check the reverse projection as well, for a corner facing a long wall.
+   const x=b.x-a.x,z=b.y-a.y
+   const f=max(0,min(1,((u.x-a.x)*x+(u.y-a.y)*z)/(x*x+z*z)))
+   if(Math.hypot(u.x-a.x-f*x,u.y-a.y-f*z)<width-.001)return
+  }
+ }
+ return ring
+}
+
+function terrace(pts,tris,emit){
+ const n=pts.length,side=Math.sign(ShapeUtils.area(pts))
+ const width=.18,cap=.38
+ const inside=insetRing(pts,side,width)
+ // A flat deck with a folded coping. Keep both faces inside the surveyed
+ // footprint, and preserve the existing height limit of the parapet.
+ function band(a,b,c,d,low,high){
+  if(side>0)[a,b,c,d]=[b,a,d,c]
+  emit(a,low);emit(b,low);emit(c,high)
+  emit(a,low);emit(c,high);emit(d,high)
+ }
+ let best=0,center
+ for(const [i,j,k] of tris){
+  const a=pts[i],b=pts[j],c=pts[k]
+  emit(a,0);emit(c,0);emit(b,0)
+  const u=b.distanceTo(c),v=a.distanceTo(c),w=a.distanceTo(b)
+  const r=abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))/(u+v+w)
+  if(r>best){
+   center=a.clone().multiplyScalar(u).addScaledVector(b,v).addScaledVector(c,w).divideScalar(u+v+w)
+   best=r
+  }
+ }
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n,a=pts[i],b=pts[j]
+  band(a,b,b,a,0,cap)
+  if(!inside)continue
+  const c=inside[j],d=inside[i]
+  band(a,b,c,d,cap,cap-.025)
+  band(c,d,d,c,0,cap-.025)
+ }
+ if(best<=1.7)return
+ // Keep the stair enclosure and its overhang inside the incircle of the
+ // widest interior triangle, even when the roof has a concave footprint.
+ const dx=pts[1].clone().sub(pts[0]).normalize()
+ const dz=new Vector2(-dx.y,dx.x)
+ function enclosure(offset,halfSpan,halfDepth,height){
+  const corners=scale=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>
+   center.clone().addScaledVector(dx,x*halfSpan*scale).addScaledVector(dz,offset+z*halfDepth*scale))
+  const walls=corners(.91),lid=corners(1),rim=height-.16
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   const a=walls[i],b=walls[j],c=lid[j],d=lid[i]
+   // Enclosure corners have positive winding regardless of the OSM ring.
+   emit(b,0);emit(a,0);emit(a,rim)
+   emit(b,0);emit(a,rim);emit(b,rim)
+   emit(a,rim);emit(c,rim);emit(b,rim)
+   emit(a,rim);emit(d,rim);emit(c,rim)
+   emit(c,rim);emit(d,rim);emit(d,height)
+   emit(c,rim);emit(d,height);emit(c,height)
+  }
+  for(const i of [0,2,1,0,3,2])emit(lid[i],height)
+ }
+ const span=min(2.35,(best-width)*.74)
+ enclosure(0,span,span*.7,1.6)
+ // A vent bank needs a clear gap from the stairwell as well as a margin
+ // at the parapet. Fit its farthest corner in the same inscribed circle.
+ const offset=span*.7+1.1
+ if(Math.hypot(1.24,offset+.42)<best-width)enclosure(offset,1.24,.42,.93)
+
 }
 
 export function roofscape(pts,tris,id,kind,floors,emit,ridge){
@@ -58,35 +154,9 @@ export function roofscape(pts,tris,id,kind,floors,emit,ridge){
   }
   return 'gable'
  }
- // Block roofs keep their flat deck. A shallow raised coping and a
- // stairwell on the widest interior triangle break up the silhouette.
  const flat=id===4275||floors>=5||kind==='apart'&&floors>=4
  if(flat){
-  let best=0,center
-  for(const [i,j,k] of tris){
-   const a=pts[i],b=pts[j],c=pts[k]
-   emit(a,0);emit(b,0);emit(c,0)
-   const u=b.distanceTo(c),v=a.distanceTo(c),w=a.distanceTo(b)
-   const r=abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))/(u+v+w)
-   if(r>best){
-    center=a.clone().multiplyScalar(u).addScaledVector(b,v).addScaledVector(c,w).divideScalar(u+v+w)
-    best=r
-   }
-  }
-  for(let i=0;i<n;i++){
-   const a=pts[i],b=pts[(i+1)%n]
-   slope(a,b,b,a,.38)
-  }
-  if(best>1.7){
-   let dx=pts[1].clone().sub(pts[0]).normalize().multiplyScalar(min(2.35,best*.74))
-   const dz=new Vector2(-dx.y*.7,dx.x*.7)
-   const corners=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([x,z])=>center.clone().addScaledVector(dx,x).addScaledVector(dz,z))
-   for(let i=0;i<4;i++){
-    const a=corners[i],b=corners[(i+1)%4]
-    slope(a,b,b,a,1.6)
-   }
-   for(const i of [0,1,2,0,2,3])emit(corners[i],1.6)
-  }
+  terrace(pts,tris,emit)
   return 'terrace'
  }
  // For the common four-sided footprint run the ridge parallel to the

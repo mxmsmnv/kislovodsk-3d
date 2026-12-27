@@ -104,5 +104,35 @@ test('No foundation or downpipe projects into a road or under a passage',()=>{
  camera.position.set(6,4,20)
  camera.lookAt(6,4,5)
  detail.update(camera,{houses:true,private:true})
- assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0])
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0])
+})
+
+test('Only unoccupied apartment fronts receive projecting balconies above street level',()=>{
+ const camera=new T.PerspectiveCamera(65,1,.1,500)
+ camera.position.set(12,9,50)
+ camera.lookAt(12,8,10)
+ const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+ const on={houses:true,apart:true}
+ for(const occupied of [true,false]){
+  const scene=new T.Scene(),detail=facadeRelief(scene)
+  detail.add(0,'apart',points,2,0,16,5,7)
+  if(occupied){
+   const panel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+   panel.userData.staticCity=true
+   panel.setMatrixAt(0,new T.Matrix4().makeScale(4,2,1.3).setPosition(12,7,10.7))
+   scene.add(panel)
+  }
+  detail.reserveFronts()
+  detail.update(camera,on)
+  const balconies=scene.children[4]
+  assert.equal(balconies.count,occupied?0:8)
+  const transform=new T.Matrix4()
+  for(let i=0;i<balconies.count;i++){
+   balconies.getMatrixAt(i,transform)
+   assert.ok(transform.elements[13]>=3.2)
+   assert.ok(transform.elements[10]>0)
+  }
+  detail.update(camera,{...on,apart:false})
+  assert.equal(balconies.count,0)
+ }
 })

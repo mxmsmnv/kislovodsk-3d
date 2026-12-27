@@ -1,9 +1,10 @@
+import {elbrusBounds} from './elbrus-places.js?v=4'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
 
 // Copernicus Sentinel-2 L2A, S2A_38TLP_20250823_0_L2A. Grid spans 32 by 40 km.
 // Fine-scale albedo from Poly Haven, aerial_grass_rock and rocky_terrain_02.
-export function landscape(surfaces,hills,refresh,compact=false,airport){
+export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap){
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
  function load(name,repeat){
@@ -40,6 +41,40 @@ export function landscape(surfaces,hills,refresh,compact=false,airport){
   mat.onBeforeCompile=(s,renderer)=>{
    before.call(mat,s,renderer)
    Object.assign(s.uniforms,shared,fine)
+   // Continue the outermost texels of the Elbrus survey onto the neighbouring
+   // terrain. Fade back to the regional palette over the first few ridges.
+   if(obj!==hills&&elbrusMap&&obj.material.map===elbrusMap){
+    // The detailed survey shares the outer range's aerial perspective.
+    // Distance fog alone is too weak for the high-angle summit camera.
+    s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`
+     #include <fog_fragment>
+     float air=smoothstep(2600.,19000.,length(vViewPosition));
+     float farTint=smoothstep(6800.,24000.,length(vViewPosition));
+     vec3 iceHaze=mix(fogColor,fogColor*vec3(.67,.85,1.),.54);
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,iceHaze,air*.28+farTint*.26);
+    `)
+   }
+   if(obj===hills&&elbrusMap){
+    const {west,east,north,south}=elbrusBounds
+    s.uniforms.elbrusSurvey={value:elbrusMap}
+    s.fragmentShader='uniform sampler2D elbrusSurvey;\n'+s.fragmentShader.replace(
+     'gl_FragColor.rgb=mix(localSurface,mix(surface*relief,tint,mist),farBlend);',`
+     vec2 surveyMin=vec2(${west}.,54000.);
+     vec2 surveyMax=vec2(${east}.,${south}.);
+     vec2 outside=groundPos.xz-clamp(groundPos.xz,surveyMin,surveyMax);
+     float border=length(outside);
+     if(border<3500.){
+      vec2 uv=(groundPos.xz-vec2(${west}.,${north}.))/vec2(${east-west}.,${south-north}.);
+      vec2 edgeUV=clamp(uv,vec2(.001),vec2(.999));
+      vec3 sampled=texture2D(elbrusSurvey,vec2(edgeUV.x,1.-edgeUV.y)).rgb;
+      float band=1.-smoothstep(20.,3500.,border);
+      float litSlope=clamp(.72+.29*norm.y+.21*norm.x,.55,1.15);
+      vec3 exposed=sampled*litSlope*(1.+.21*crag+.26*fine);
+      surface=mix(surface,exposed,band*.86*day);
+      mist*=1.-band*.58;
+     }
+     gl_FragColor.rgb=mix(localSurface,mix(surface*relief,tint,mist),farBlend);`)
+   }
    s.fragmentShader='uniform sampler2D landGrain,regionMap,turfMap,stoneMap; uniform float regionReady,detailReady;\n'+s.fragmentShader.replace('if(snow>0.){',`
     if(natural>.5){
      vec2 local=groundPos.xz/vec2(32000.,-40000.);

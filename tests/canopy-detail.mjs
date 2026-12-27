@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
 import {canopyGeometry,canopyBatches,species} from '../docs/canopy.js'
+import {crownMesh} from '../docs/foliage.js'
 
 test('Twig faces share the leaf pattern on both sides and stay outside winter wood',()=>{
  for(const kind of species){
@@ -62,6 +63,34 @@ test('Root collars remain connected and embedded on steep ground at both tree LO
     assert.equal(rim.size,12)
     assert.ok([...rim.values()].every(n=>n===6))
    }
+  }
+ }
+})
+
+test('Tree levels retain the same height and crown spread without adding triangles',()=>{
+ const radius=geometry=>{
+  const p=geometry.attributes.position
+  let r=0
+  for(let i=0;i<p.count;i++)r=Math.max(r,Math.hypot(p.getX(i),p.getZ(i)))
+  return r
+ }
+ for(const kind of species){
+  const near=canopyGeometry(kind,true),mid=canopyGeometry(kind,false),far=crownMesh(kind)
+  const maxTriangles=kind==='thuja'?246:kind==='spruce'||kind==='fir'?240:258
+  assert.ok(mid.attributes.position.count<=maxTriangles*3,kind)
+  assert.equal(far.index.count,18)
+  near.computeBoundingBox()
+  for(const g of [mid,far]){
+   g.computeBoundingBox()
+   assert.ok(Math.abs(g.boundingBox.max.y-near.boundingBox.max.y)<.04,kind)
+   assert.ok(radius(g)<=1.34,kind)
+  }
+  assert.ok(Math.abs(radius(near)-radius(mid))<.12,kind)
+  const p=far.attributes.position
+  for(let i=0;i<12;i+=4){
+   // The lower edge of each card crosses the foot of the real trunk.
+   const a=new T.Vector3().fromBufferAttribute(p,i),b=new T.Vector3().fromBufferAttribute(p,i+1)
+   assert.ok(a.add(b).length()<.0001,kind)
   }
  }
 })

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {drone,flightStart,margin,MACH,cloudBand} from '../docs/drone.js'
 import {mist} from '../docs/excursion.js'
-import {Group} from '../docs/three.module.min.js'
+import {Group,Vector3,Raycaster,Mesh,MeshBasicMaterial} from '../docs/three.module.min.js'
 import {studio} from '../docs/studio.js'
 import {elbrusLife} from '../docs/elbrus-life.js'
 import {elbrusTerrain,elbrusPatch} from '../docs/elbrus.js'
-import {inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
+import {elbrusBounds,inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
 import {clampMap,inMap} from '../docs/jily.js'
 import {registerPeaks,kmvBounds} from '../docs/kmv.js'
 import {peakLimit} from '../docs/peak-orbit.js'
@@ -35,7 +35,7 @@ test('Adjacent Elbrus tiles share elevations and normals at both resolutions',()
  const coarse=elbrusPatch(terrain,500,686)
  const fine=elbrusPatch(terrain,600,686)
  const next=elbrusPatch(terrain,700,686)
- assert.equal(coarse.attributes.position.count,26**2)
+ assert.ok(coarse.attributes.position.count>=26**2&&coarse.attributes.position.count<101**2)
  assert.equal(fine.attributes.position.count,101**2)
  for(const key of ['position','normal']){
   const a=coarse.attributes[key],b=fine.attributes[key],c=next.attributes[key]
@@ -53,6 +53,35 @@ test('Adjacent Elbrus tiles share elevations and normals at both resolutions',()
  for(let j=0;j<=100;j++){
   assert.ok(Math.abs(fine.attributes.position.getY(j*101+100)-terrain.at(700,686+j))<.001)
  }
+})
+
+test('Coarse slopes preserve measured ridges and gullies without splitting shared edges',()=>{
+ const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const {west,north}=elbrusBounds
+ const ray=new Raycaster(new Vector3(0,6200,0),new Vector3(0,-1,0))
+ const material=new MeshBasicMaterial()
+ // The two original diagonals miss the ridge by 56 m and the gully by 65 m.
+ for(const [x,z,sign] of [[44,686,1],[400,1098,-1]]){
+  const i=Math.floor(x/100)*100,j=386+Math.floor((z-386)/100)*100
+  const patch=elbrusPatch(terrain,i,j)
+  const midpoint=terrain.at(x+2,z+2)
+  const diagonal=(terrain.at(x+4,z)+terrain.at(x,z+4))*.5
+  assert.ok(sign*(midpoint-diagonal)>50)
+  const mesh=new Mesh(patch,material)
+  ray.ray.origin.set(west+(x+2)*20,6200,north+(z+2)*20)
+  const hit=ray.intersectObject(mesh)[0]
+  assert.ok(Math.abs(hit.point.y-midpoint)<.001)
+  const {position}=patch.attributes
+  for(let k=26**2;k<position.count;k++){
+   const u=(position.getX(k)-west)/20,v=(position.getZ(k)-north)/20
+   assert.ok(u>i&&u<i+100&&v>j&&v<j+100)
+   assert.ok(Math.abs(position.getY(k)-terrain.at(u,v))<.001)
+  }
+ }
+ // A planar patch does not acquire extra triangles.
+ const flat=elbrusPatch({at:(u,v)=>u*2+v},0,686)
+ assert.equal(flat.attributes.position.count,26**2)
+ assert.equal(flat.index.count,25**2*6)
 })
 
 test('A selected peak keeps the orbit inside its survey after a rounded link is restored',()=>{

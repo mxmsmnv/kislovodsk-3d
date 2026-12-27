@@ -1,5 +1,5 @@
 import {reliefNoise} from './relief-noise.js?v=206'
-import {foliage,crownMesh} from './foliage.js?v=206'
+import {foliage,crownMesh} from './foliage.js?v=207'
 // Species mix follows the national park's published flora. These are
 // illustrative communities, not individual tree identifications.
 // https://kispark.ru/upload/iblock/28a/28abb40935b91074a3b8be5347f8b304.pdf
@@ -146,16 +146,20 @@ export function canopyGeometry(kind,detailed){
   stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5)
   stem([0,.15,0],[0,1,0],.071,.005,detailed?8:5)
   const tiers=detailed?11:5
+  // Preserve the span of the lowest boughs when five tiers replace eleven.
+  const reach=detailed?1:1.06
   for(let i=0;i<tiers;i++){
    const f=i/tiers,level=(fir?.19:.225)+f*(fir?.81:.775)
    const count=detailed?(i<7?9:5):5
    const spread=pow(1-f,fir?.68:.88)
    for(let j=0;j<count;j++){
-    const a=tau*j/count+i*2.4+.13*random(),r=spread*(.84+.17*random())
+    const a=tau*j/count+i*2.4+.13*random(),r=reach*spread*(.84+.17*random())
     const y=level-.011*random(),drop=(fir?.045:.108)*spread
     const pt=(t,l=0,b=0)=>[r*t*cos(a)-l*sin(a),y-drop*t+b,r*t*sin(a)+l*cos(a)]
     const light=.74+f*.42+.26*random()
-    spray(pt(0,0,.03),pt(1),r*(detailed?.4:.78),detailed?.061:.126,light)
+    // A deeper spray fills the space between the fewer distant boughs.
+    const thickness=detailed?.061:.135*spread+.024
+    spray(pt(0,0,.03),pt(1),r*(detailed?.4:.78),thickness,light)
     if(detailed){
      for(let k=0;k<3;k++)for(const side of [-1,1]){
       const u=.14+k*.224,v=(.28-.045*k)*r*side
@@ -173,7 +177,7 @@ export function canopyGeometry(kind,detailed){
   const count=detailed?13:6
   for(let i=0;i<count;i++){
    const a=i*2.4,r=.65-i*.44/count
-   cluster(r*cos(a),.32+i*.41/count,r*sin(a),.39,.26+.06*random(),.77+.39*random(),detailed?7:4,detailed?5:3)
+   cluster(r*cos(a),.32+i*.41/count,r*sin(a),detailed?.39:.46,.26+.06*random(),.77+.39*random(),detailed?7:4,detailed?5:3)
   }
   cluster(0,.75,0,.44,.25,1.23,6,4)
  }else{
@@ -218,7 +222,14 @@ export function canopyGeometry(kind,detailed){
    // Use the inner cluster for shaded foliage and spend its outer
    // triangles on lacy sprays at the tips of the secondary branches.
    if(detailed&&!pine)cluster(x,y,z,.336-.081*f,.142,light,6,4)
-   else cluster(x,y,z,.397-.081*f,pine?.103:.17,light,detailed?8:5,detailed?5:3)
+   else if(detailed)cluster(x,y,z,.397-.081*f,.103,light,8,5)
+   else {
+    // The outer leaf sprays disappear at this level. Fold their extent
+    // into the main branch, with a flatter silhouette for the pine.
+    const width=(pine?.52:.58)-.075*f
+    const drop=birch?.058:pine?.025:.045
+    cluster(x,y-drop,z,width,pine?.135:.206,light,5,3)
+   }
    if(detailed)for(const [u,v,w] of leaves){
     if(pine)cluster(u,v,w,.19,.066,light*1.12,4,3)
     else cluster(u,v,w,.14,birch?.105:.084,light*1.12,4,3)
@@ -233,7 +244,7 @@ export function canopyGeometry(kind,detailed){
     }
    }
   }
-  cluster(0,.847,0,detailed&&!pine?.38:.49,.159,1.09,detailed?8:6,detailed?4:3)
+  cluster(0,.847,0,detailed&&!pine?.38:.49,detailed?.159:.192,1.09,detailed?8:6,detailed?4:3)
   if(detailed&&!pine)for(let i=0;i<10;i++){
    const a=i*2.4
    shoot(.19*cos(a),.87+.028*sin(i),.19*sin(a),a,.04*sin(i*3),1.18,false,.92)
@@ -399,12 +410,12 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
   obstacles.crown(x,z,w*1.34,y+h*1.13)
   const [near,medium,distant]=speciesMeshes.get(kind)
   const mesh=range<(mobile?46:68)**2&&near.count<near.instanceMatrix.count?near:medium
+  const tint=new T.Color(real?0xfffcea:0xd9ffff).multiplyScalar(.84+(seed%8)*.054)
   if(range<(mobile?96:138)**2&&mesh.count<mesh.instanceMatrix.count){
-   const tint=new T.Color(real?0xfffcea:0xd9ffff).multiplyScalar(.84+(seed%8)*.054)
    put(mesh,x,y,z,w,h,w,tint,angle)
   }else{
-   const tint=new T.Color(0xffffff).multiplyScalar(1.75+(seed%13)*.065)
-   put(distant,x,y,z,w,h,w,tint,angle)
+   // The painted crown encodes light in sRGB, so it needs a linear gain.
+   put(distant,x,y,z,w,h,w,tint.multiplyScalar(2.07),angle)
   }
  }
  let winter=false

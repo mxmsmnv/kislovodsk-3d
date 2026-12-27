@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {rockMaterial} from './crags.js?v=5'
-import {canopyGeometry,canopyMaterial} from './canopy.js?v=489'
-import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=2'
+import {canopyGeometry,canopyMaterial} from './canopy.js?v=490'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=3'
 import {architectureMaterial} from './architecture-material.js?v=2'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
@@ -18,7 +18,10 @@ export function studio(scene,record,compact=false){
    const px=matrix[12],pz=matrix[14],size=far<=900?465:1180
    if(record)return record.part(geo,geometries[geo],matrix,col,layer,far,lit,detail?.name)
    if(lit&&indoorLayers.has(layer)&&litIndex++%5)lit+=10
-   // Keep flowers, small clipped hedges and non-vegetation props unchanged.
+   const c=new T.Color(col)
+   // Older streets use green dodecahedra for entire crowns. Keep the
+   // placement and size, and leave actual stonework and flowers alone.
+   if(geo==='stone'&&matrix[5]>2&&c.g>c.r*1.24&&c.g>c.b*1.36)geo='foliage'
    if(geo==='hedge'&&matrix[5]>1.55&&matrix[0]**2+matrix[2]**2>2.25)geo='crown'
    let key=[geo,layer,lit,far,floor(px/size),floor(pz/size)].join('/')
    const finishPart=detail&&!lit&&(geo==='box'||geo==='orb')?detail:null
@@ -30,7 +33,6 @@ export function studio(scene,record,compact=false){
     bucket.labels[bucket.matrices.length/16]=label
    }
    bucket.matrices.push(...matrix)
-   const c=new T.Color(col)
    if(compact)bucket.rgb.push(Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255))
    else bucket.rgb.push(c.r,c.g,c.b)
  }
@@ -94,9 +96,9 @@ export function studio(scene,record,compact=false){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
    const tree=!!geometries[geo]?.attributes.leafUV
-   const key=tree||geo.startsWith('outcrop')||geo==='crown'?geo:indoor&&!lit?'walls':indoor?-lit:lit
-   if(key==='crown'&&!geometries.crown){
-    geometries.crown=gardenCrown()
+   const key=tree||geo.startsWith('outcrop')||geo==='crown'||geo==='foliage'?geo:indoor&&!lit?'walls':indoor?-lit:lit
+   if((key==='crown'||key==='foliage')&&!geometries[key]){
+    geometries[key]=gardenCrown(key==='foliage'?1:2)
     materials.set(key,gardenMaterial())
    }
    if(tree&&!materials.has(key))materials.set(key,canopyMaterial())
