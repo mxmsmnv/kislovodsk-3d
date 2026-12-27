@@ -423,7 +423,7 @@ import {marksArcade} from './marksArcade.js?v=2'
 import {narzanBlock,narzanBuildings,prepareNarzanBlock} from './narzanBlock.js?v=4'
 import {narzanHotel} from './narzanHotel.js?v=2'
 import {rebrova,paintRebrova,rebrovaBays} from './rebrova.js?v=350'
-import {kurortBeds,paintKurortBeds} from './kurortBeds.js?v=7'
+import {kurortBeds,paintKurortBeds} from './kurortBeds.js?v=8'
 import {lowerWalk,paintLowerWalk,walkClear,centreWalks} from './lowerWalk.js?v=7'
 import {mainBaths} from './mainBaths.js?v=2'
 import {vysota,vysotaFootprints} from './vysota.js?v=2'
@@ -432,7 +432,7 @@ import {beshtau} from './beshtau.js?v=353'
 import {northExit,paintExit} from './northExit.js?v=1'
 import {fuel1b,paintFuel1b} from './fuel1b.js?v=1'
 import {paintMemorial} from './medicMemorial.js?v=2'
-import {kurortNorth,paintKurortNorth,paintShopSquare} from './kurortNorth.js?v=5'
+import {kurortNorth,paintKurortNorth,paintShopSquare} from './kurortNorth.js?v=6'
 import {venice} from './venice.js?v=6'
 import {entry,paintEntry} from './podkumok.js?v=2'
 import {gate161,paintGate161} from './gate161.js?v=1'
@@ -659,6 +659,7 @@ function renderStreet(){
  const ratio=(flying||groundMode)&&$('#adaptiveTrip').checked?
   min(native,max(.70,Math.sqrt(2150000/(innerWidth*innerHeight)))):native
  if(gl.getPixelRatio()!==ratio)gl.setPixelRatio(ratio)
+ updateCrags?.(cam,season)
  cullLand?.(cam)
  treeView(eagleActive&&on.trees&&!gl.shadowMap.needsUpdate?cam:null)
  overviewCache.draw(dist>=1100&&dist<=6500&&!flying&&!groundMode&&!flight&&!glide&&!lightingChange&&!demo&&!touchDevice)
@@ -690,7 +691,8 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=3'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=521'
+import {studio} from './studio.js?v=524'
+import {architectureMaterial,cityDaylight} from './architecture-material.js?v=1'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
 import {pobedy134} from './pobedy134.js?v=1'
@@ -703,7 +705,7 @@ import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=5'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
-import {ranges,lakeBed,borgustan} from './ranges.js?v=521'
+import {ranges,lakeBed,borgustan} from './ranges.js?v=577'
 import {waterfront} from './waterfront.js?v=38'
 import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=523'
 import {approachView,approachStep} from './map-approach.js?v=2'
@@ -726,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=7'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=8'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -736,7 +738,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=18'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=19'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -749,7 +751,7 @@ import {horseRide,gaits} from './horse.js?v=277'
 import {mountainHerds} from './herds.js?v=4'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
-import {gumTerrain,buildGum,village} from './gum.js?v=12'
+import {gumTerrain,buildGum,village} from './gum.js?v=13'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
 import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=35'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
@@ -758,12 +760,12 @@ import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=521'
+import {roadMesh} from './jilyTerrain.js?v=577'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=521'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=577'
 let elbrus,elbrusScene
 let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
@@ -1073,10 +1075,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=573'
+import {roadPainter} from './road-paint.js?v=577'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=573'
+import {roadStream} from './road-stream.js?v=577'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1221,10 +1223,21 @@ function windows(){
  for(let i=0;i<64;i++){
   let x=i%8*64,y=floor(i/8)*64
   c.fillStyle='#eee8db';c.fillRect(x,y+59,64,5)
-  c.fillStyle='#beb8aa';c.fillRect(x+11,y+10,42,37)
-  c.fillStyle='#fffcf6';c.fillRect(x+13,y+12,38,33)
-  c.fillStyle=i%3?'#54738a':'#708894';c.fillRect(x+15,y+14,34,29)
+  const recess=c.createLinearGradient(x,y+8,x,y+50)
+  recess.addColorStop(0,'#857f73');recess.addColorStop(.7,'#c6bfb1');recess.addColorStop(1,'#a7a097')
+  c.fillStyle=recess;c.fillRect(x+10,y+8,44,42)
+  c.fillStyle='#e6e3dc';c.fillRect(x+12,y+10,40,36)
+  const glass=c.createLinearGradient(x,y+14,x,y+44)
+  glass.addColorStop(0,i%3?'#405767':'#526572')
+  glass.addColorStop(.4,i%3?'#668299':'#8299aa')
+  glass.addColorStop(1,'#3c4b53')
+  c.fillStyle=glass;c.fillRect(x+15,y+14,34,29)
+  c.fillStyle='rgba(235,232,219,.36)'
+  if(i%4===0)c.fillRect(x+16,y+14,8,29)
+  if(i%5===0)c.fillRect(x+42,y+14,7,29)
   c.fillStyle='#edf1e8';c.fillRect(x+31,y+14,2,30);c.fillRect(x+10,y+45,44,4)
+  if(i%3===1)c.fillRect(x+15,y+22,34,2)
+  c.fillStyle='rgba(48,41,30,.23)';c.fillRect(x+10,y+49,44,2)
   if((i*37%61)<32){if((i*37%61)%5!==2)off.push([x,y]);l.fillStyle=i%3?'#ffcd70':'#fff1c8';l.fillRect(x+15,y+14,15,29);l.fillRect(x+33,y+14,16,29)}
  }
  const sunset=l.getImageData(0,0,512,512)
@@ -1237,7 +1250,7 @@ function windows(){
   lit.needsUpdate=true
  }
  for(let t of [tx,lit])t.wrapS=t.wrapT=T.RepeatWrapping
- return new T.MeshLambertMaterial({map:tx,emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,side:T.DoubleSide})
+ return architectureMaterial(new T.MeshLambertMaterial({map:tx,emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,side:T.DoubleSide}))
 }
 function registerHospitals(){
  for(const [code,n,x,z,r,a,alias,ids] of [
@@ -1500,7 +1513,11 @@ function northernGarages(){
  }
  art.level('land')
 }
+import {facadeRelief} from './facade-relief.js?v=1'
+import {crags} from './crags.js?v=1'
+let facadeDetails,updateCrags
 function buildings(){
+ facadeDetails=facadeRelief(scene,touchDevice)
  const roofTone=roofPalette(city.b,roofs)
  facade=windows()
  const groups=new Map()
@@ -1748,6 +1765,7 @@ function buildings(){
    const plain=id===garageId||id===12588||id===1713||id===1715||id===1760||tower||id===2||id===terminalBuilding||customEdges?.has(j)||entry||(id===2775&&(j<=9||j>=20))||rounded||lakeWall[id]||(kolColors[id]&&q.x>p.x&&q.y>=p.y)
    let len=p.distanceTo(q),w=round(len/3.6)/8
    if(!len)continue
+   if(!plain&&!customEdges&&id!==3572&&id!==1655)facadeDetails.add(id,k,pts,j,base,top,f,round(len/3.6))
    for(let [a1,u,y,v] of [[p,0,base,0],[q,w,base,0],[q,w,top,f/8],[q,w,top,f/8],[p,0,top,f/8],[p,0,base,0]])vertex(a1,y,plain?0:seed+u,plain?0:seed+v,color)
    for(let [a1,y] of [[p,low],[q,low],[q,base],[q,base],[p,base],[p,low]])vertex(a1,y,0,0,roof)
    g.ids.push(id,id,id,id)
@@ -1820,7 +1838,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=484'
+import {canopyBatches,speciesAt} from './canopy.js?v=486'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity
@@ -2323,6 +2341,7 @@ function blendLighting(a,b,p){
 }
 function showLighting(state,scrubbing=false){
  exposure=state
+ cityDaylight(state.day,state.snow)
  night=state.night
  sun.position.copy(state.direction).multiplyScalar(1800).add(sun.target.position)
  sun.intensity=state.intensity;sun.color.copy(state.tint)
@@ -2338,6 +2357,8 @@ function showLighting(state,scrubbing=false){
  const minute=scrubbing?round(time*60):round(state.minute)
  clock.value=minute
  $('#clock output').textContent=[floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':')
+ canopy?.setWinter(state.snow>=.5)
+ art?.setWinter(state.snow>=.5)
  weather(state.snow,state.buildingLight,on.real,state.spring,state.fall);pins(on.lights?night:0)
  needsShadow=true
 }
@@ -2584,6 +2605,7 @@ function camera(){
   m.visible=on.houses&&on[m.userData.k]&&(!touchDevice||dist<4800)&&(radiusLimit===Infinity||
    (sphere.center.x-X)**2+(sphere.center.z-Z)**2<(radiusLimit+sphere.radius)**2)
  }
+ facadeDetails?.update(cam,on)
  relays.update(X,Z,max(dist,2850),on,night,exposure?.buildingLight||0,exposure?.late||0,viewRange)
  airRoads(cam,cam.position.y-height(cam.position.x,cam.position.z))
  if(airportScene){
@@ -3082,6 +3104,7 @@ async function setup(){
  updateEarth=horizon(scene,cam,refresh,imagery,touchDevice)
  const regions=[airportScene,pass,alpine,maraScene,resortScene].filter(Boolean)
  cullLand=terrainTiles(scene,[ground,mountains,...regions.map(r=>r.land)],near,regions.map(r=>r.road))
+ updateCrags=crags(scene,height,touchDevice)
  const fixed=[...blocks,...plants,near]
  scene.traverse(o=>{if(o.isMesh&&o.userData.staticCity)fixed.push(o)})
  overviewCache=panorama(gl,scene,cam,fixed)

@@ -53,7 +53,9 @@ function patch(terrain,i0,j0,i1,j1,stride){
  return g
 }
 
+import {outcrop} from './crags.js?v=1'
 function rocks(art,ground){
+ art.geometry('outcrop',outcrop())
  art.level('land',2500)
  art.identify('Скалы Пастухова')
  // The outcrops run up the southern slope in narrow, broken bands.
@@ -67,8 +69,12 @@ function rocks(art,ground){
    const u=x+side*width*.55+k*6,v=z+Math.cos(i*1.13)*3
    const h=3.3+Math.abs(Math.sin(i*1.29))*6
    const q=art.place(u,ground(u,v),v,-.15+Math.sin(i)*.24)
-   q.part('stone',0,.28*h,0,width*1.48,h,12,stone[(i+k+1)%4],.55*Math.sin(i),.12)
-   q.part('stone',1.6,.32*h,1.4,width*.8,h*.68,9.4,stone[(i+2)%4],.14,-.26)
+   // Embed the base in the glacier and vary the fracture direction.
+   q.part('outcrop',0,.12*h,0,width*.91,h,6.4,stone[(i+k+1)%4],.55*Math.sin(i),.12)
+   q.part('outcrop',1.6,.09*h,1.4,width*.55,h*.7,4.5,stone[(i+2)%4],.14,-.26)
+   const scatter=1.4+Math.abs(Math.sin(i*1.63))*2.5
+   const a=u+k*(width+scatter),b=v+Math.cos(i*1.73)*6
+   art.place(a,ground(a,b),b,i*1.23).part('outcrop',0,.18,0,scatter,scatter*.91,scatter*.78,stone[i%4])
   }
  }
  art.identify('Эльбрус · Западная вершина')

@@ -149,6 +149,18 @@ export function relief(scene,cutouts=[]){
    float baseWeight=highland*(1.-rock);
    vec3 meadow=vec3(.17,.22,.095)*(.76+.45*face);
    surface=mix(surface,meadow,.44*baseWeight*day);
+   // Near the camera the large-scale haze must not flatten the rock beds.
+   float closeSlope=1.-smoothstep(550.,2400.,depth);
+   if(closeSlope>.01){
+    float fracture=texture2D(strata,slopeUV/175.).r-.5;
+    float chip=texture2D(strata,slopeUV/43.).r-.5;
+    float beds=groundPos.y*.21+dot(groundPos.xz,vec2(.038,-.024))+fracture*1.7;
+    float joints=1.-smoothstep(.03,.24,abs(fract(beds)-.5));
+    float exposed=smoothstep(.055,.29,1.-abs(norm.y))*(1.-cap);
+    float shading=.58*fracture+.41*chip-.24*exposed*joints*(1.-smoothstep(.15,.55,fwidth(beds)));
+    surface*=1.+closeSlope*mix(.32,1.,day)*shading;
+    surface=mix(surface,surface*vec3(1.12,1.03,.92),exposed*closeSlope*day);
+   }
    mist=mix(mist*(1.-cap*.74),1.,smoothstep(78600.,92500.,depth));
    // Blend in linear colour, then taper the city fog in output colour space.
    float farBlend=smoothstep(0.,3000.,surveyDistance(groundPos.xz));

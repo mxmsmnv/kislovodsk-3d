@@ -1,4 +1,7 @@
 import * as T from './three.module.min.js'
+import {canopyGeometry,canopyMaterial} from './canopy.js?v=486'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=1'
+import {architectureMaterial} from './architecture-material.js?v=1'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
 const {cos,sin,PI,floor,hypot,max,min}=Math
@@ -14,6 +17,8 @@ export function studio(scene,record,compact=false){
    const px=matrix[12],pz=matrix[14],size=far<=900?465:1180
    if(record)return record.part(geo,geometries[geo],matrix,col,layer,far,lit,detail?.name)
    if(lit&&indoorLayers.has(layer)&&litIndex++%5)lit+=10
+   // Keep flowers, small clipped hedges and non-vegetation props unchanged.
+   if(geo==='hedge'&&matrix[5]>1.55&&matrix[0]**2+matrix[2]**2>2.25)geo='crown'
    let key=[geo,layer,lit,far,floor(px/size),floor(pz/size)].join('/')
    const finishPart=detail&&!lit&&(geo==='box'||geo==='orb')?detail:null
    if(finishPart)key+='/'+finishPart.name
@@ -62,13 +67,34 @@ export function studio(scene,record,compact=false){
   }
   return {part,box,cyl,rod,frame,world,sign,seat}
  }
+ // Reuse the forest geometry for the individually placed boulevard trees.
+ function avenueTree(p,seed){
+  const kind=seed%3?'ash':'beech'
+  geometries[kind]??=canopyGeometry(kind,!compact)
+  const h=5.2+.32*sin(seed)
+  p.part(kind,0,0,0,2.14,h,2.06,0xffffff,seed*2.4)
+ }
+ function setWinter(winter){
+  for(const kind of ['ash','beech']){
+   const g=geometries[kind]
+   if(g)g.setDrawRange(0,winter?g.userData.woodCount:g.attributes.position.count)
+  }
+ }
  const groups=[]
  function finish(){
   for(let {geo,layer,far,lit,finishPart,matrices,rgb,labels} of batches.values()){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
-   const key=indoor?-lit:lit
-   if(!materials.has(key))materials.set(key,new T.MeshLambertMaterial({color:0xffffff}))
+   const key=geo==='ash'||geo==='beech'||geo==='outcrop'||geo==='crown'?geo:indoor&&!lit?'walls':indoor?-lit:lit
+   if(key==='crown'&&!geometries.crown){
+    geometries.crown=gardenCrown()
+    materials.set(key,gardenMaterial())
+   }
+   if((key==='ash'||key==='beech')&&!materials.has(key))materials.set(key,canopyMaterial())
+   if(!materials.has(key)){
+    const surface=new T.MeshLambertMaterial({color:0xffffff,vertexColors:!!geometries[geo].attributes.color})
+    materials.set(key,key==='walls'?architectureMaterial(surface):surface)
+   }
    let surface=materials.get(key)
    if(finishPart){surface=surface.clone();finishPart(surface,geo)}
    const m=new T.InstancedMesh(geometries[geo],surface,matrices.length/16)
@@ -90,7 +116,7 @@ export function studio(scene,record,compact=false){
  }
  function update(x,z,d,on,night,buildingLight,late,range=1){
   const show={other:on.houses&&on.other,redEagle:on.redEagle!==false,bronzeEagle:on.bronzeEagle!==false,land:true,water:true,trees:on.trees,lamps:on.lights,apart:on.houses&&on.apart,private:on.houses&&on.private,spa:on.houses&&on.spa,hotel:on.houses&&on.hotel,public:on.houses&&on.public}
-  for(let [key,m] of materials)if(key){
+  for(let [key,m] of materials)if(typeof key==='number'&&key){
    const warm=Math.abs(key)%10===2
    m.emissive.set(warm?'#ffcd70':'#ffe6b4')
    m.emissiveIntensity=(key<0?buildingLight:night)*(key<-10?1-late:1)*(warm?1.5:.85)
@@ -111,7 +137,7 @@ export function studio(scene,record,compact=false){
    m.material.needsUpdate=true
   }
  }
- return {place,level,finish,update,insert,seats,identify(name){label=name},
+ return {place,level,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
   geometry(name,shape){geometries[name]=shape}
  }
 }
