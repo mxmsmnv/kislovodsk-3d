@@ -212,7 +212,7 @@ export function upperKut(art,height,r){
  art.level('trees',860)
  function tree(x,z,size,kind,i){
   const f=at(x,z),bark='#65523e'
-  f.cyl(0,size*.23,0,size*.038,size*.46,bark)
+  f.trunk(0,size*.23,0,size*.038,size*.46,bark)
   if(kind==='fir'){
    for(let j=0;j<5;j++){
     const w=size*(.57-j*.087)
@@ -223,7 +223,7 @@ export function upperKut(art,height,r){
    f.part('spire',0,size*.84,0,size*.21,size*.43,size*.21,'#5c7848')
   }else for(let j=0;j<4;j++){
    const a=i+j*2.4,dx=cos(a)*size*.15,dz=sin(a)*size*.15
-   f.rod(0,size*.26,0,dx,size*(.61+j*.035),dz,.09,bark)
+   f.branch(0,size*.26,0,dx,size*(.61+j*.035),dz,.09,bark)
    f.part('hedge',dx,size*(.65+j*.057),dz,size*.54,size*.43,size*.51,j%2?'#617a41':'#4d693a',a)
   }
  }

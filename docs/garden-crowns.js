@@ -4,23 +4,24 @@ import {reliefNoise} from './relief-noise.js?v=206'
 const {PI,sin,cos,sqrt}=Math
 const size=128,inside=.5/size
 
-// A shared twig with alternating leaves, visible veins and a translucent
-// outline. Use a small linear RGBA atlas so the same texture works for the
-// solid interior and for the cut-out sprays at the edge of the tree.
+// Each spray covers a short branch with three staggered shoots. The leaf
+// size is a fraction of the whole spray, independent of the clump radius.
 let atlas
 function twigTexture(){
  if(atlas)return atlas
  const n=size,data=new Uint8Array(n*n*4)
- const stem=x=>.5+.055*sin(x*6.4)
- const blades=Array.from({length:12},(_,i)=>{
-  const x=.072+i*.067,angle=(i%2?1:-1)*(.76+.37*sin(i*2.3))
-  return {x,y:stem(x),c:cos(angle),s:sin(angle),length:.23+.08*sin(i*1.68),
-   width:.064+.014*cos(i*1.44),tone:.85+.12*sin(i*3.37)}
- })
+ const shoots=[-.27,0,.25]
+ const stem=(x,k)=>.5+k*Math.min(1,x*2.2)+.04*sin(x*(6+k*9))
+ const blades=[]
+ for(const k of shoots)for(let i=0;i<12;i++){
+  const x=.09+i*.069,angle=(i%2?1:-1)*(.94+.32*sin(i*2.3+k*12))
+  const y=stem(x,k)
+  blades.push({x,y,c:cos(angle),s:sin(angle),length:.116+.032*sin(i*1.68+k*8),
+   width:.039+.009*cos(i*1.44+k*18),tone:.85+.12*sin(i*3.37+k*11)})
+ }
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const x=(i+.5)/n,y=(j+.5)/n,k=(j*n+i)*4
-  const along=Math.abs(y-stem(x))
-  let value=along<.012-.006*x?.49:0
+  let value=shoots.some(s=>Math.abs(y-stem(x,s))<.009-.004*x)?.49:0
   for(const leaf of blades){
    const dx=x-leaf.x,dy=y-leaf.y
    const t=(dx*leaf.c+dy*leaf.s)/leaf.length
@@ -34,8 +35,8 @@ function twigTexture(){
   data[k]=data[k+1]=data[k+2]=Math.min(255,Math.round(value*255))
   data[k+3]=value?255:0
  }
- // Constant UVs on the opaque core sample this white texel. The ordinary
- // alpha-tested material also carries the cutout into the shadow pass.
+ // The opaque texel is reserved for the slender wooden supports. Leaf
+ // alpha remains available to the same material during the shadow pass.
  data.fill(255,0,4)
  atlas=new T.DataTexture(data,n,n)
  atlas.generateMipmaps=true
@@ -45,56 +46,54 @@ function twigTexture(){
  return atlas
 }
 
-// Hand-placed clumps already have trunks and branches. Reserve part of the
-// original triangle budget for the sprays, keeping the radius of each clump.
+// The street modules place a clump at each branch tip. Build the clump
+// around a small forked skeleton, leaving gaps all the way to its centre.
 export function gardenCrown(detail=2){
- const shell=new T.IcosahedronGeometry(.42,Math.max(0,detail-1))
- const p=shell.attributes.position
- const sprays=detail<=1?30:50
- const count=p.count+sprays*6
+ const groups=detail<=1?5:9,sprays=detail<=1?6:8
+ const count=groups*(2+sprays)*6
  const position=new Float32Array(3*count),normal=new Float32Array(3*count)
  const color=new Float32Array(3*count),uv=new Float32Array(2*count)
- uv.fill(inside,0,2*p.count)
- const direction=new T.Vector3()
- function radius({x,y,z}){
-  return .42+.044*sin(8*x+2*z)*cos(6*y-4*z)+.024*sin(11*z+6*y)
+ const direction=new T.Vector3(),tangent=new T.Vector3(),axis=new T.Vector3()
+ const base=new T.Vector3(),tip=new T.Vector3(),side=new T.Vector3()
+ const edge=new T.Vector3(),along=new T.Vector3(),out=new T.Vector3()
+ const origin=new T.Vector3(0,-.17,0),fork=new T.Vector3()
+ let at=0
+ function strip(start,end,across,light,wood=false){
+  for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
+   edge.copy(u?end:start).addScaledVector(across,(2*v-1)*(wood&&u?.56:1))
+   if(!wood&&u===v)edge.addScaledVector(direction,.035)
+   edge.toArray(position,3*at)
+   direction.toArray(normal,3*at)
+   color.fill(light,3*at,3*at+3)
+   uv[2*at]=wood?inside:.015+.97*u
+   uv[2*at+1]=wood?inside:.015+.97*v
+   at++
+  }
  }
- for(let i=0;i<p.count;i++){
-  direction.fromBufferAttribute(p,i).normalize()
-  const r=radius(direction)
-  direction.toArray(normal,3*i)
-  const shade=.72+.21*direction.y+.9*(r-.42)
-  color.fill(shade,3*i,3*i+3)
-  direction.multiplyScalar(r).toArray(position,3*i)
- }
- // A golden-angle distribution avoids concentric bands. Each shoot starts
- // inside the clump, curves outwards, and turns up towards the light.
- const tangent=new T.Vector3(),axis=new T.Vector3(),base=new T.Vector3()
- const tip=new T.Vector3(),side=new T.Vector3()
- const edge=new T.Vector3()
- let at=p.count
- for(let i=0;i<sprays;i++){
-  const y=1-(2*i+1)/sprays,a=i*2.4,span=sqrt(1-y*y)
+ for(let i=0;i<groups;i++){
+  const y=1-(2*i+.7)/groups,a=i*2.4,span=sqrt(1-y*y)
   direction.set(span*cos(a),y,span*sin(a))
   tangent.set(-sin(a),0,cos(a))
   axis.crossVectors(direction,tangent)
-  const turn=sin(i*1.7)*1.4
-  tangent.multiplyScalar(cos(turn)).addScaledVector(axis,sin(turn))
-  side.crossVectors(direction,tangent).multiplyScalar(.16+.035*cos(i))
-  const r=radius(direction)
-  base.copy(direction).multiplyScalar(r-.11).addScaledVector(tangent,-.125)
-  tip.copy(direction).multiplyScalar(r+.065).addScaledVector(tangent,.16)
-  tip.y+=.035*cos(i*2.6)
-  const shade=1.02+.2*y+.12*sin(i*1.8)
-  for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
-   edge.copy(u?tip:base).addScaledVector(side,2*v-1)
-   if(u===v)edge.addScaledVector(direction,.04)
-   edge.toArray(position,3*at)
-   direction.toArray(normal,3*at)
-   color.fill(shade,3*at,3*at+3)
-   uv[2*at]=.015+.97*u
-   uv[2*at+1]=.015+.97*v
-   at++
+  const reach=.31+.05*sin(i*2.31)
+  fork.copy(direction).multiplyScalar(reach).addScaledVector(tangent,.035)
+  strip(origin,fork,side.copy(tangent).multiplyScalar(.018),1,true)
+  strip(origin,fork,side.copy(axis).multiplyScalar(.016),1,true)
+  for(let j=0;j<sprays;j++){
+   // Inner sprays overlap at the fork. Outer ones fan out in different
+   // planes and extend beyond the old clump, breaking its outline.
+   const angle=j*2.4+i*.9
+   along.copy(tangent).multiplyScalar(cos(angle)).addScaledVector(axis,sin(angle))
+   const outer=j%2===0
+   const spread=outer?.14:.23
+   base.lerpVectors(origin,fork,outer?.78:.52)
+   tip.copy(fork).multiplyScalar(outer?1.44:1.17).addScaledVector(along,spread)
+   tip.y+=.055*sin(i*1.9+j*2.7)
+   out.subVectors(tip,base).normalize()
+   side.crossVectors(out,along).normalize().multiplyScalar(.17+.035*cos(angle))
+   side.addScaledVector(along,.11*sin(angle*1.7))
+   const shade=.84+.18*y+.12*sin(i*1.8+j)+(outer?.16:0)
+   strip(base,tip,side,shade)
   }
  }
  const geometry=new T.BufferGeometry()
@@ -109,31 +108,24 @@ export function gardenMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:twigTexture(),alphaTest:.25})
  material.onBeforeCompile=shader=>{
   shader.uniforms.gardenNoise={value:reliefNoise()}
-  shader.vertexShader='varying vec3 leafPoint,localPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.vertexShader='varying vec3 leafPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
-   localPoint=position;
    leafPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
   `)
-  shader.fragmentShader=`varying vec3 leafPoint,localPoint;
-   uniform sampler2D gardenNoise;
-  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader='varying vec3 leafPoint; uniform sampler2D gardenNoise;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   // Keep the woody fork brown when the instance colour changes with the season.
+   if(max(vMapUv.x,vMapUv.y)<.005)diffuseColor.rgb=vec3(.12,.075,.046);
+  `).replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   // Both sides of each spray share the outward-facing crown normal.
+   normal*=faceDirection;
+  `).replace('#include <opaque_fragment>',`
    vec2 uv=leafPoint.xz+leafPoint.y*vec2(.57,-.74);
    float bunch=texture2D(gardenNoise,uv*.85).r;
    float leaf=texture2D(gardenNoise,uv*4.2).r;
-   float detail=1.-smoothstep(22.,82.,length(vViewPosition));
-   float edge=1.-abs(dot(normal,normalize(vViewPosition)));
-   float shade=.85+1.1*(bunch-.5)+.45*(leaf-.5);
-   if(max(vMapUv.x,vMapUv.y)<.005){
-    // Project the leaf pattern onto the dominant side of the inner clump.
-    // The outer sprays carry the silhouette, including when seen from below.
-    vec3 axis=abs(localPoint);
-    vec2 projection=axis.y>max(axis.x,axis.z)?localPoint.xz:
-     vec2(axis.x>axis.z?localPoint.z:localPoint.x,localPoint.y);
-    vec4 inner=texture2D(map,fract(projection*3.4+vec2(bunch,leaf)*.12));
-    if(leaf<detail*(.21+.24*edge))discard;
-    shade*=mix(1.,.76+.46*inner.r,detail);
-   }else shade*=1.28;
-   outgoingLight*=clamp(shade,.32,1.65);
+   float shade=.92+.92*(bunch-.5)+.48*(leaf-.5);
+   outgoingLight*=clamp(shade*1.32,.5,1.65);
    #include <opaque_fragment>
   `)
  }

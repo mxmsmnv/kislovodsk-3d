@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {architectureMaterial} from './architecture-material.js?v=4'
 
 // The wall atlas is still the fallback at distance. A single instance covers
 // a whole window, including its reveal, trim, mullion and projecting sill.
@@ -107,6 +108,31 @@ function balcony(strip){
  strip(0,.12,.056,.83,.26,.112,'#827d73')
 }
 
+// One entrance replaces a ground-floor window cell. Keep the canopy
+// and the jambs in metres, independent of the height of the storey.
+function entrance(strip){
+ const trim='#d6ccbb',metal='#4d5857'
+ strip(0,1.13,.08,2.32,2.44,.16,trim)
+ strip(0,1.06,.17,1.68,2.12,.035,'#384342')
+ strip(0,1.68,.191,1.50,.62,.018,'#637c87',0,16)
+ strip(0,1.34,.21,1.55,.055,.085,metal)
+ strip(.35,1.04,.21,.04,2.05,.085,metal)
+ strip(.22,1.03,.252,.038,.31,.06,'#c7c4b9')
+ for(const side of [-1,1]){
+  strip(side*.91,1.09,.16,.13,2.19,.21,'#9e9585')
+  strip(side*.91,2.23,.55,.06,.16,.92,metal)
+ }
+ strip(0,2.36,.57,2.32,.12,1.14,'#626e70',.08)
+ strip(0,2.285,1.14,2.32,.15,.04,'#394749')
+}
+
+// The landing and lower tread share the measured rise. Their buried
+// sides extend past the local grade so no daylight shows below the steps.
+function steps(strip){
+ strip(0,0,.53,2.32,2,1.06,'#aca89e')
+ strip(0,-.25,1.21,2.32,1.5,.30,'#918d84')
+}
+
 function cornice(strip){
  strip(0,-.17,.053,1,.17,.106,'#cac0ac')
  strip(0,-.06,.109,1,.12,.218,'#ece4d4')
@@ -153,8 +179,9 @@ const layers=['private','apart','public','other','hotel','spa']
 export function facadeRelief(scene,compact=false,ground,road){
  const cells=new Map()
  const material=new T.MeshLambertMaterial({vertexColors:true})
- function batch(geometry,capacity){
-  const mesh=new T.InstancedMesh(geometry,material,capacity)
+ const glassMaterial=architectureMaterial(new T.MeshLambertMaterial({vertexColors:true}))
+ function batch(geometry,capacity,surface=material){
+  const mesh=new T.InstancedMesh(geometry,surface,capacity)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0
   mesh.frustumCulled=false
@@ -168,14 +195,18 @@ export function facadeRelief(scene,compact=false,ground,road){
  const drains=batch(downpipe(),compact?36:104)
  const balconies=batch(profile(balcony),compact?48:148)
  balconies.castShadow=true
- const sashes=batch(tiltedSash(),compact?24:72)
- const glass=batch(profile(glazing),compact?18:52)
- const meshes=[frames,eaves,bases,drains,balconies,sashes,glass]
+ const sashes=batch(tiltedSash(),compact?24:72,glassMaterial)
+ const glass=batch(profile(glazing),compact?18:52,glassMaterial)
+ const doors=batch(profile(entrance),compact?18:64)
+ const stairs=batch(profile(steps),doors.instanceMatrix.count)
+ doors.castShadow=true
+ const meshes=[frames,eaves,bases,drains,balconies,sashes,glass,doors,stairs]
+ const frontsByBuilding=new Map()
  const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
  const frustum=new T.Frustum(),projection=new T.Matrix4(),last=new T.Matrix4()
  const sphere=new T.Sphere(),matrix=new T.Matrix4(),walls=[]
- let previous=-1,building=-1,side=1
+ let previous=-1,building=-1,side=1,previousRoads=false
 
  function add(id,kind,points,edge,base,top,floors,bays){
   // The city mesh cuts openings through these buildings. A trim across
@@ -220,19 +251,29 @@ export function facadeRelief(scene,compact=false,ground,road){
     const group=fronts.get(cell(x,z))
     if(!group)continue
     for(const wall of group){
-     if(wall.custom||y<wall.base+2||y>wall.top+.5)continue
+     if(wall.custom||y<wall.base-.5||y>wall.top+.5)continue
      const {dx,dz,length}=wall
      const along=(x-wall.x)*dx+(z-wall.z)*dz
      const offset=(z-wall.z)*dx-(x-wall.x)*dz
      if(Math.abs(along)>length*.5||offset<-.14||offset>2.1)continue
      const depth=Math.abs(m[i+2]*dx-m[i]*dz)+Math.abs(m[i+10]*dx-m[i+8]*dz)
      // A broad slab, glazed bay or wall screen occupies the balcony space.
-     if(offset+depth*.5>.5&&depth>.18){
+     const projection=offset+depth*.5
+     const lowFixture=y<wall.base+2.8&&projection>.1&&depth>.1
+     if(lowFixture||(projection>.5&&depth>.18)){
       wall.apartments=false
       wall.custom=true
      }
     }
    }
+  }
+  // Use a single long elevation per block. A corner or a rear wall
+  // should not get a second row of doors when the camera turns.
+  for(const group of cells.values())for(const wall of group){
+   if(!wall.apartments||wall.length/wall.bays<3.25||wall.length/wall.bays>4||
+      (wall.top-wall.base)/wall.floors<2.85)continue
+   if(!frontsByBuilding.has(wall.id))frontsByBuilding.set(wall.id,{faces:[]})
+   frontsByBuilding.get(wall.id).faces.push(wall)
   }
  }
 
@@ -285,12 +326,68 @@ export function facadeRelief(scene,compact=false,ground,road){
   return strips
  }
 
+ function entryFront(wall){
+  const group=frontsByBuilding.get(wall.id)
+  if(!group)return false
+  if(group.preferred===undefined){
+   const candidates=group.faces
+   // Prefer a long facade with street access. Resolve equal lengths
+   // by position, independently of the order of the footprint points.
+   for(const face of candidates){
+    const {x,z,dx,dz,length}=face
+    const street=[4,8,12].some(depth=>road?.(x-depth*dz,z+depth*dx))
+    face.score=length*(street?1.2:1)
+   }
+   candidates.sort((a,b)=>b.score-a.score||b.z-a.z||b.x-a.x)
+   group.preferred=null
+   for(const face of candidates){
+    const {x,z,dx,dz,length,bays,id}=face
+    face.foundation??=foundation(face)
+    if(!face.foundation.length)continue
+    const count=Math.max(1,Math.round(length/19))
+    for(let k=0;k<count;k++){
+     const centre=Math.floor((k+.5)*bays/count)
+     const j=(centre+id)%3===1?centre-1:centre
+     const offset=(j+.5-bays/2)*length/bays
+     const site=entrySite(face,x+dx*offset,z+dz*offset)
+     if(!site)continue
+     face.sites??=[]
+     face.sites[j]=site
+     group.preferred=face
+    }
+    if(group.preferred)break
+   }
+  }
+  return group.preferred===wall
+ }
+
+ function entrySite(wall,u,v){
+  const {dx,dz,base}=wall
+  let low=Infinity,high=-Infinity
+  // Include both corners of the outer step and the surface under the
+  // canopy. A road can run parallel to the wall beyond the plinth.
+  for(const along of [-1.16,0,1.16])for(const depth of [.1,.75,1.36]){
+   const x=u+along*dx-depth*dz,z=v+along*dz+depth*dx
+   if(road?.(x,z))return null
+   const level=ground?ground(x,z):base
+   if(!Number.isFinite(level))return null
+   low=Math.min(low,level)
+   high=Math.max(high,level)
+  }
+  const y=Math.max(base+.19,high+.12)
+  const rise=y-low
+  if(high-low>.16||rise>.4||y>base+.31)return null
+  return {y,rise}
+ }
+
  function update(camera,on){
   camera.updateMatrixWorld()
   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   let mask=0
   if(on.houses)for(let i=0;i<layers.length;i++)if(on[layers[i]])mask|=1<<i
-  if(previous===mask&&last.equals(projection))return
+  const roadsReady=!road||road(camera.position.x,camera.position.z)!==undefined
+  if(previous===mask&&last.equals(projection)&&roadsReady===previousRoads)return
+  previousRoads=roadsReady
   previous=mask
   last.copy(projection)
   for(const mesh of meshes)mesh.count=0
@@ -321,7 +418,7 @@ export function facadeRelief(scene,compact=false,ground,road){
    const {x,z,dx,dz,base,top,length,floors,bays,kind,distance}=wall
    if(eaves.count>=eaves.instanceMatrix.count)break
    place(eaves,wall,x,top,z,length+.2,1)
-   if(distance<=streetRange&&bases.count<bases.instanceMatrix.count){
+   if(roadsReady&&distance<=streetRange&&bases.count<bases.instanceMatrix.count){
     wall.foundation??=foundation(wall)
     for(const {offset,width,y,rise} of wall.foundation){
      if(bases.count===bases.instanceMatrix.count)break
@@ -336,10 +433,23 @@ export function facadeRelief(scene,compact=false,ground,road){
    }
    if(distance>windowRange)continue
    const width=length/bays,height=(top-base)/floors
+   const sites=roadsReady&&distance<=streetRange&&wall.apartments&&wall.foundation?.length&&entryFront(wall)
+    ?wall.sites:null
    for(let j=0;j<bays;j++){
     const offset=(j+.5-bays/2)*width
     const loggia=wall.apartments&&(j+wall.id)%3===1&&j>0&&j<bays-1
     const u=x+offset*dx,v=z+offset*dz
+    let hasDoor=false
+    const site=sites?.[j]
+    if(site&&doors.count<doors.instanceMatrix.count){
+     sphere.center.set(u,base+1.2,v)
+     sphere.radius=2.3
+     if(frustum.intersectsSphere(sphere)&&eye.distanceTo(sphere.center)<streetRange){
+      place(doors,wall,u,site.y,v,1,1)
+      place(stairs,wall,u,site.y,v,1,site.rise)
+      hasDoor=true
+     }
+    }
     if(loggia&&distance<windowRange*.95&&balconies.count<balconies.instanceMatrix.count&&
        !road?.(u-1.12*dz,v+1.12*dx)){
      for(let i=1;i<floors;i++){
@@ -354,7 +464,7 @@ export function facadeRelief(scene,compact=false,ground,road){
       }
      }
     }
-    for(let i=0;i<floors;i++){
+    for(let i=hasDoor?1:0;i<floors;i++){
      if(frames.count>=frames.instanceMatrix.count)break
      const y=base+(i+.5)*height
      sphere.center.set(x+offset*dx,y,z+offset*dz)

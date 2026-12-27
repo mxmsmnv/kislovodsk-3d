@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {drone,flightStart,margin,MACH,cloudBand} from '../docs/drone.js'
 import {mist} from '../docs/excursion.js'
-import {Group,Vector3,Raycaster,Mesh,MeshBasicMaterial} from '../docs/three.module.min.js'
+import {Group,Matrix4,Vector3,Raycaster,Mesh,MeshBasicMaterial} from '../docs/three.module.min.js'
 import {studio} from '../docs/studio.js'
 import {elbrusLife} from '../docs/elbrus-life.js'
-import {elbrusTerrain,elbrusPatch,glacierDetail} from '../docs/elbrus.js'
+import {elbrusTerrain,elbrusPatch,glacierDetail,pastukhovRocks} from '../docs/elbrus.js'
 import {elbrusBounds,inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
 import {clampMap,inMap} from '../docs/jily.js'
 import {registerPeaks,kmvBounds} from '../docs/kmv.js'
@@ -82,6 +82,47 @@ test('Coarse slopes preserve measured ridges and gullies without splitting share
  const flat=elbrusPatch({at:(u,v)=>u*2+v},0,686)
  assert.equal(flat.attributes.position.count,26**2)
  assert.equal(flat.index.count,25**2*6)
+})
+
+test('Pastukhov rocks and scree intersect the glacier and their snow banks fit the previous triangle budget',()=>{
+ const {surface}=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const group=new Group(),material=new MeshBasicMaterial()
+ const point=new Vector3(),matrix=new Matrix4()
+ let triangles=0,blocks=0,chips=0
+ const art=studio(null,{part(name,geometry,transform){
+  if(!name.startsWith('outcrop'))return
+  if(name==='outcropScree')chips++
+  else blocks++
+  const {position}=geometry.attributes
+  triangles+=position.count/3
+  matrix.fromArray(transform)
+  let low=Infinity,high=-Infinity
+  for(let i=0;i<position.count;i++){
+   point.fromBufferAttribute(position,i).applyMatrix4(matrix)
+   const height=point.y-surface(point.x,point.z)
+   low=Math.min(low,height)
+   high=Math.max(high,height)
+  }
+  assert.ok(low<0&&high>0)
+ }})
+ pastukhovRocks(group,art,surface,material)
+ assert.equal(blocks,456)
+ assert.equal(chips,684)
+ assert.equal(group.children.length,1)
+ const mesh=group.children[0]
+ assert.equal(mesh.material,material)
+ assert.ok(triangles+mesh.geometry.index.count/3<=68400)
+ const {position,uv}=mesh.geometry.attributes
+ assert.equal(position.count,228*25)
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),z=position.getZ(i)
+  const rise=position.getY(i)-surface(x,z)
+  const row=Math.floor(i/5)%5,col=i%5
+  assert.ok(Math.abs(uv.getX(i)-(x+39560)/37200)<.000001)
+  assert.ok(Math.abs(uv.getY(i)-(80380-z)/34100)<.000001)
+  if(!row||!col||row===4||col===4)assert.ok(rise<-.17)
+  if(row===1&&col===2)assert.ok(rise>.4&&rise<1.34)
+ }
 })
 
 test('Glacier ridges follow the sampled slope, keep their rims buried and stay local',()=>{

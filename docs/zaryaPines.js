@@ -68,10 +68,10 @@ export function zaryaPines(art,height,r,p,b,trees){
   }else{
    const h=kind==='low'?9.6+rand()*1.6:10.6+rand()*4.3,birch=kind==='birch'
    const bark=birch?'#d8d4bc':'#69543f'
-   q.cyl(0,h*.33-.28,0,birch?.31:.47,h*.66+.65,bark)
+   q.trunk(0,h*.33-.28,0,birch?.31:.47,h*.66+.65,bark)
    if(birch)for(let i=0;i<4;i++)q.cyl(0,.7+i*1.19+rand()*.4,0,.325,.12,'#635e50')
    for(const s of [-1,1]){
-    q.rod(0,h*.28,0,s*1.29,h*.62,0,.2,bark)
+    q.branch(0,h*.28,0,s*1.29,h*.62,0,.2,bark)
     q.part('hedge',s*1.38,h*.65,0,5.12,h*.54,5.81,s>0?'#537332':'#496828')
    }
    q.part('stone',0,h*.84,0,5.67,h*.5,5.8,birch?'#799b49':'#61873f')

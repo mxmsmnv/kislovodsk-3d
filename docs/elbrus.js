@@ -109,13 +109,30 @@ export function elbrusPatch(terrain,i0,j0){
 
 import {reliefNoise} from './relief-noise.js?v=206'
 import {outcrop} from './crags.js?v=6'
-function rocks(art,ground){
+function scree(){
+ // A chipped slab shares the outcrop material but only needs 20 triangles.
+ const g=new T.IcosahedronGeometry(.5,0)
+ const p=g.attributes.position,colors=[]
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  p.setXYZ(i,x+.32*y,y+.23*x,z*(1+.52*x))
+  const shade=.76+.25*y
+  colors.push(shade,shade,shade)
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.computeVertexNormals()
+ return g
+}
+
+export function pastukhovRocks(group,art,ground,material){
  const rocks=['outcrop','outcrop1','outcrop2']
  for(const [index,key] of rocks.entries())art.geometry(key,outcrop(index))
+ art.geometry('outcropScree',scree())
  art.level('land',2500)
  art.identify('Скалы Пастухова')
  // The outcrops run up the southern slope in narrow, broken bands.
- const stone=['#5b5753','#454443','#766e67','#504d4a']
+ const stone=['#766f68','#53504e','#92887c','#635e58']
+ const snow=[],uv=[],profile=[0,1,.65,.24,0]
  for(let i=0;i<114;i++){
   const f=i/113
   const x=-20982-66*f+Math.sin(i*.46)*6,z=63316-474*f
@@ -123,16 +140,42 @@ function rocks(art,ground){
   const width=5+7*(.5+.5*Math.cos(i*2.42))
   for(const k of [-1,1]){
    const u=x+side*width*.55+k*6,v=z+Math.cos(i*1.13)*3
-   const h=3.3+Math.abs(Math.sin(i*1.29))*6
-   const q=art.place(u,ground(u,v),v,-.15+Math.sin(i)*.24)
-   // Embed the base in the glacier and vary the fracture direction.
-   q.part(rocks[(i+k+1)%3],0,.12*h,0,width*.91,h,6.4,stone[(i+k+1)%4],.55*Math.sin(i),.12)
-   q.part(rocks[(i+k+2)%3],1.6,.09*h,1.4,width*.55,h*.7,4.5,stone[(i+2)%4],.14,-.26)
-   const scatter=1.4+Math.abs(Math.sin(i*1.63))*2.5
-   const a=u+k*(width+scatter),b=v+Math.cos(i*1.73)*6
-   art.place(a,ground(a,b),b,i*1.23).part(rocks[i%3],0,.18,0,scatter,scatter*.91,scatter*.78,stone[i%4])
+   const seed=i*2+k
+   const h=3.3+Math.abs(Math.sin(seed*1.29))*6
+   const dx=(ground(u+3,v)-ground(u-3,v))/6,dz=(ground(u,v+3)-ground(u,v-3))/6
+   const angle=Math.atan2(-dx,dz)+.35*Math.sin(seed*1.39)
+   const q=art.place(u,ground(u,v),v,angle)
+   const roll=.19*Math.sin(seed*2.34),tilt=-Math.atan(Math.hypot(dx,dz))*.65
+   const depth=4.3+2.6*Math.abs(Math.cos(seed*.92))
+   q.part(rocks[(i+k+1)%3],0,.09*h,0,width*.91,h,depth,stone[(i+k+1)%4],0,roll,0,tilt)
+   const [a,,b]=q.world(1.6*k,0,1.4)
+   art.place(a,ground(a,b),b,angle).part(rocks[(i+k+2)%3],0,.09*h,0,width*.55,h*.7,4.5,stone[(i+2)%4],.32*k,-roll,0,tilt)
+   // The apron tapers downhill. Bury each rim independently at survey
+   // height so a change of slope cannot leave a floating edge.
+   const rise=.65+.85*Math.abs(Math.sin(seed*.57))
+   for(let row=0;row<profile.length;row++)for(let col=0;col<profile.length;col++){
+    const t=col*.5-1
+    const [px,,pz]=q.world(t*width*.95,0,-row*depth*.4+Math.sin(t*3+seed))
+    const bank=profile[row]*(1-t*t)
+    snow.push(px,ground(px,pz)+rise*bank-.18,pz)
+    uv.push((px-west)/(east-west),1-(pz-north)/(south-north))
+   }
+   for(let j=0;j<3;j++){
+    const size=(1.6+.9*Math.cos(seed*1.63+j))/(1+j*.47)
+    const [px,,pz]=q.world(k*width*(.7+.17*j),0,-depth*(.5+j*.48)+Math.sin(seed+j)*2)
+    art.place(px,ground(px,pz),pz,seed*1.23+j).part('outcropScree',0,.09*size,0,size,size*.64,size*.77,stone[(i+j)%4],0,roll)
+   }
   }
  }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(snow,3))
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.setIndex(snowIndices(snow.length/(3*profile.length**2),profile.length))
+ geometry.computeVertexNormals()
+ const mesh=new T.Mesh(geometry,material)
+ mesh.name='Эльбрус · Снег у скал Пастухова'
+ mesh.receiveShadow=true
+ group.add(mesh)
  art.identify('Эльбрус · Западная вершина')
  const [x,z]=summit
  const q=art.place(x,ground(x,z),z)
@@ -257,6 +300,15 @@ function valley(group,art,ground){
  }
 }
 
+function snowIndices(capacity,side){
+ const indices=[]
+ for(let k=0;k<capacity;k++)for(let j=1;j<side;j++)for(let i=1;i<side;i++){
+  const a=k*side*side+j*side+i
+  indices.push(a-side-1,a-1,a-side,a-side,a-1,a)
+ }
+ return indices
+}
+
 // Small wind-scoured ridges are local visual detail, never part of the
 // survey used by the altimeter, flight clearance or the pedestrian routes.
 export function glacierDetail(group,ground,material){
@@ -264,15 +316,10 @@ export function glacierDetail(group,ground,material){
  const profile=[0,.43,1,.21,0],side=profile.length
  const positions=new Float32Array(capacity*side*side*3)
  const uv=new Float32Array(capacity*side*side*2)
- const indices=[]
- for(let k=0;k<capacity;k++)for(let j=1;j<side;j++)for(let i=1;i<side;i++){
-  const a=k*side*side+j*side+i
-  indices.push(a-side-1,a-1,a-side,a-side,a-1,a)
- }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage))
  geometry.setAttribute('uv',new T.BufferAttribute(uv,2).setUsage(T.DynamicDrawUsage))
- geometry.setIndex(indices)
+ geometry.setIndex(snowIndices(capacity,side))
  geometry.setDrawRange(0,0)
  const mesh=new T.Mesh(geometry,material??new T.MeshLambertMaterial({color:0xf2f4f6}))
  mesh.name='Эльбрус · Снежные гребни'
@@ -393,7 +440,7 @@ export function buildElbrus(scene,art,terrain,refresh){
   group.add(mesh)
  }
  scene.add(group)
- rocks(art,terrain.surface)
+ pastukhovRocks(group,art,terrain.surface,material)
  valley(group,art,terrain.surface)
  const snow=glacierDetail(group,terrain.surface,material)
  const lifts=cableways(group,art,terrain.surface)

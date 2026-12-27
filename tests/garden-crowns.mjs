@@ -16,7 +16,11 @@ test('Twigs keep the clump centred and do not exceed the previous triangle budge
   for(let i=0;i<position.count;i++){
    point.fromBufferAttribute(position,i)
    assert.ok(point.length()<.68)
-   if(uv.getX(i)<.005)continue
+   if(uv.getX(i)<.005){
+    // Only tapered branches can use the solid texel, never a closed shell.
+    assert.ok(point.length()<.4)
+    continue
+   }
    if(point.length()<.38)internal++
    if(point.length()>.5)external++
   }
@@ -24,7 +28,23 @@ test('Twigs keep the clump centred and do not exceed the previous triangle budge
  }
 })
 
-test('The shared atlas has an opaque core, vein shading and transparent gaps',()=>{
+test('The interior consists of narrow supports with open space between them',()=>{
+ for(const detail of [1,2]){
+  const {position,uv}=gardenCrown(detail).attributes
+  const triangle=new T.Triangle()
+  let wood=0
+  for(let i=0;i<position.count;i+=3){
+   if(uv.getX(i)>=.005)continue
+   triangle.a.fromBufferAttribute(position,i)
+   triangle.b.fromBufferAttribute(position,i+1)
+   triangle.c.fromBufferAttribute(position,i+2)
+   wood+=triangle.getArea()
+  }
+  assert.ok(wood>0&&wood<.5)
+ }
+})
+
+test('The shared atlas has an opaque support texel, vein shading and transparent gaps',()=>{
  const material=gardenMaterial(),{data}=material.map.image
  assert.equal(gardenMaterial().map,material.map)
  assert.ok(material.alphaTest>0)

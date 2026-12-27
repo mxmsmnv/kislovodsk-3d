@@ -20,7 +20,7 @@ import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
-import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=11'
+import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=12'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=1'
 let troutLife,slopes
@@ -45,7 +45,7 @@ import {vashWest} from './vashWest.js?v=2'
 import {vashEast} from './vashEast.js?v=2'
 import {veselayaNorth} from './veselayaNorth.js?v=1'
 import {krasnogvardeyskaya} from './krasnogvardeyskaya.js?v=1'
-import {revolyutsiiEast} from './revolyutsiiEast.js?v=1'
+import {revolyutsiiEast} from './revolyutsiiEast.js?v=2'
 import {revolyutsiiHomes} from './revolyutsiiHomes.js?v=1'
 import {revolyutsiiCemetery} from './revolyutsiiCemetery.js?v=1'
 import {nelyubinaEast} from './nelyubinaEast.js?v=1'
@@ -72,7 +72,7 @@ import {forestWall} from './forestWall.js?v=1'
 import {forestLot,forestBays} from './forestLot.js?v=1'
 import {zaryaRoad,zaryaLights} from './zaryaRoad.js?v=1'
 import {zaryaEdge} from './zaryaEdge.js?v=1'
-import {zaryaPines} from './zaryaPines.js?v=1'
+import {zaryaPines} from './zaryaPines.js?v=2'
 import {prudPost} from './prudPost.js?v=1'
 import {birchRavine,ravineBays} from './birchRavine.js?v=2'
 import {birchSpan} from './birchSpan.js?v=1'
@@ -88,11 +88,11 @@ import {volodCourt} from './volodCourt.js?v=1'
 import {parkClimb,climbWalks,climbBays,prepareClimb} from './parkClimb.js?v=1'
 import {parkCrest} from './parkCrest.js?v=1'
 import {parkBend} from './parkBend.js?v=1'
-import {parkChestnuts} from './parkChestnuts.js?v=1'
+import {parkChestnuts} from './parkChestnuts.js?v=2'
 import {valleyLane,valleyWalks,prepareValley,paintValley,valleyLaneTrees} from './valleyLane.js?v=2'
 import {valleySouth,paintValleySouth} from './valleySouth.js?v=1'
 import {roseKiosk,paintRoseKiosk} from './roseKiosk.js?v=1'
-import {roseBirch} from './roseBirch.js?v=1'
+import {roseBirch} from './roseBirch.js?v=2'
 import {sanTrail,sanTrailWalks} from './sanTrail.js?v=1'
 import {sanPines} from './sanPines.js?v=1'
 import {sanRed} from './sanRed.js?v=1'
@@ -206,7 +206,7 @@ import {olBays,olWalks,olStreet} from './olStreet.js?v=1'
 import {olNorth} from './olNorth.js?v=1'
 import {olHomes} from './olHomes.js?v=1'
 import {olRiver} from './olRiver.js?v=1'
-import {preparePik,pikBays,pikWalks,pikStreet} from './pikStreet.js?v=1'
+import {preparePik,pikBays,pikWalks,pikStreet} from './pikStreet.js?v=2'
 import {pikSpa} from './pikSpa.js?v=1'
 import {pikMid} from './pikMid.js?v=1'
 import {pikWest} from './pikWest.js?v=1'
@@ -250,7 +250,7 @@ import {telStreet,telBays,telWalks} from './telStreet.js?v=1'
 import {telEdge} from './telEdge.js?v=1'
 import {telBlock} from './telBlock.js?v=1'
 import {kutEdge} from './kutEdge.js?v=1'
-import {gradeVardan,upperKut,upperKutBays,upperKutFinishes,upperKutWalks} from './kutuzovaUpper.js?v=4'
+import {gradeVardan,upperKut,upperKutBays,upperKutFinishes,upperKutWalks} from './kutuzovaUpper.js?v=5'
 import {drawHospitalCampus,gradeHospital,hospitalBays,prepareHospitalPaths,registerHospitalCampus} from './hospitalCampus.js?v=1'
 import {krupStreet,krupBays,krupWalks} from './krupStreet.js?v=1'
 import {krupWest} from './krupWest.js?v=1'
@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=534'
+import {studio} from './studio.js?v=535'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=17'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=18'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1075,10 +1075,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=577'
+import {roadPainter} from './road-paint.js?v=578'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=577'
+import {roadStream} from './road-stream.js?v=578'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1539,7 +1539,7 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=7'
+import {facadeRelief} from './facade-relief.js?v=8'
 import {crags} from './crags.js?v=6'
 import {roofDetails} from './roof-details.js?v=3'
 let facadeDetails,updateCrags,roofTrim
@@ -1686,6 +1686,12 @@ function buildings(){
   // The rendered city surface is piecewise planar. On steep streets it can
   // sit below the height sampled at the corners of an individual building.
   for(const p of pts)low=min(low,terrainSurface(roadVertex,p.x,p.y,20)-.45)
+  // Kuibysheva 53 has a single floor line across a 3.5 m grade change.
+  // Reference the uphill corner and expose the foundation downhill.
+  if(id===127){
+   base=max(...heights)+.05
+   top=base+h
+  }
   if(entry?.campus){
    const datum=entry.campus.datum??entry.campus
    base=height(datum.x,datum.z);top=base+h;low=min(low,base-1)
@@ -1766,7 +1772,7 @@ function buildings(){
   if(id===2)pobedy124(art,city.b[id],base,top,height)
   const customEdges=district&&id!==2680?districtFront(art,city.b[id],id,base,top):[2581,2679,2680].includes(id)?stoneFront(art,city.b[id],id,base,top):id===3124?greenPark(art,city.b[id],base,top,height)
    :id===3271||id===15652?shaumyanFront(art,city.b[id],base,top)
-   :industry?industrialFront(art,city.b[id],id,base,top,industry):id===3666?sevenStars(art,base,a):address?addressFront(art,id,city.b[id],base,top):block?blockDetails(art,city.b[id],base,top,block):id===9?pobedy134(art,a,base,top,height)
+   :industry?industrialFront(art,city.b[id],id,base,top,industry):id===3666?sevenStars(art,base,a):address?addressFront(art,id,city.b[id],base,top,bridgeGround):block?blockDetails(art,city.b[id],base,top,block):id===9?pobedy134(art,a,base,top,height)
    :pobedyStyle?pobedy157Front(art,id,a,base,top,height)
    :engelsStyle?engelsFront(art,id,a,base,top):osipStyle?osipFront(art,id,a,base,top,height):null
   const wallStart=g.rgb.length

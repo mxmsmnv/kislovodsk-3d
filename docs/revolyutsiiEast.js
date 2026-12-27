@@ -27,12 +27,12 @@ export function revolyutsiiEast(art,height,roads){
  for(const [i,[x,offset,kind]] of trees.entries()){
   const p=at(x,offset,i*.91)
   const poplar=kind==='poplar',h=poplar?13.7:7.2+(i*7%9)*.48,bark='#6b5847'
-  p.cyl(0,h*.359,0,poplar?.29:.38,h*.718,bark)
+  p.trunk(0,h*.359,0,poplar?.29:.38,h*.718,bark)
   if(poplar){
    for(let j=0;j<3;j++)p.part('hedge',0,6.2+j*2.15,0,2.45-j*.24,5.2,2.25-j*.19,j%2?'#59793f':'#4e713d')
   }else{
    for(const s of [-1,1]){
-    p.rod(0,h*.33,0,s*.94,h*.68,s*.37,.145,bark)
+    p.branch(0,h*.33,0,s*.94,h*.68,s*.37,.145,bark)
     p.part('hedge',s*1.13,h*.72,s*.4,3.72,h*.47,4.03,s<0?'#496b3d':'#5d7b43')
    }
    p.part('stone',.06,h*.86,-.11,4.47,h*.38,4.59,'#527845')

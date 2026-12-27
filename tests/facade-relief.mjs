@@ -104,7 +104,7 @@ test('No foundation or downpipe projects into a road or under a passage',()=>{
  camera.position.set(6,4,20)
  camera.lookAt(6,4,5)
  detail.update(camera,{houses:true,private:true})
- assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0])
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0,0,0])
 })
 
 test('Only unoccupied apartment fronts receive projecting balconies above street level',()=>{
@@ -167,5 +167,80 @@ test('Tilting sashes and glazed sections stay within existing bay and floor clea
   camera.position.z=126
   detail.update(camera,on)
   assert.equal(sashes.count+glass.count,0)
+ }
+})
+
+test('An entrance moves to the usable face when the street side is too steep',()=>{
+ for(const reverse of [true,false]){
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,500)
+  const ground=(x,z)=>z<0?-.8:-.1+.02*(z-10)
+  const detail=facadeRelief(scene,false,ground,(x,z)=>z< -3)
+  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+  if(reverse)points.reverse()
+  for(let i=0;i<4;i++)detail.add(0,'apart',points,i,0,16,5,i%2?3:7)
+  detail.reserveFronts()
+  camera.position.set(12,6,32)
+  camera.lookAt(12,6,10)
+  const on={houses:true,apart:true}
+  detail.update(camera,on)
+  const [frames,,,,balconies,,,doors,stairs]=scene.children
+  assert.equal(doors.count,1)
+  assert.equal(stairs.count,1)
+  assert.equal(frames.count,34)
+  const matrix=new T.Matrix4()
+  doors.getMatrixAt(0,matrix)
+  const [x,y,z]=matrix.elements.slice(12,15)
+  assert.equal(x,12)
+  assert.equal(z,10)
+  assert.equal(matrix.elements[10],1)
+  const vertices=doors.geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+   const p=new T.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(matrix)
+   assert.ok(p.y<3.2&&p.z>=10&&p.z<11.2&&Math.abs(p.x-12)<1.17)
+  }
+  stairs.getMatrixAt(0,matrix)
+  assert.ok(Math.abs(y-matrix.elements[5]-ground(x,z+.1))<.001)
+  assert.ok(y-matrix.elements[5]/2>ground(x,z+1.36))
+  for(const mesh of [frames,balconies])for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,matrix)
+   if(matrix.elements[12]===x)assert.ok(matrix.elements[13]>3.2)
+  }
+  camera.position.z=-22
+  camera.lookAt(12,6,0)
+  detail.update(camera,on)
+  assert.equal(doors.count+stairs.count,0)
+  assert.equal(frames.count,35)
+ }
+})
+
+test('Entrances wait for the road index and avoid the outer step, steep slopes and existing doorways',()=>{
+ const camera=new T.PerspectiveCamera(65,1,.1,500)
+ camera.position.set(12,6,32)
+ camera.lookAt(12,6,10)
+ const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+ const on={houses:true,apart:true}
+ for(const reason of ['road','slope','existing','clear']){
+  const scene=new T.Scene()
+  let ready=false
+  const detail=facadeRelief(scene,false,x=>reason==='slope'?(x-12)*.2:0,
+   (x,z)=>ready?reason==='road'&&x>13&&z>11.2:undefined)
+  detail.add(0,'apart',points,2,0,16,5,7)
+  if(reason==='existing'){
+   const panel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+   panel.userData.staticCity=true
+   panel.setMatrixAt(0,new T.Matrix4().makeScale(2,2,.32).setPosition(12,1,10.16))
+   scene.add(panel)
+  }
+  detail.reserveFronts()
+  detail.update(camera,on)
+  const [frames,,bases,,,,,doors,stairs]=scene.children
+  assert.equal(doors.count+stairs.count,0)
+  ready=true
+  detail.update(camera,on)
+  const count=reason==='clear'?1:0
+  assert.equal(doors.count,count)
+  assert.equal(stairs.count,count)
+  assert.equal(frames.count,35-count)
+  assert.ok(bases.count>=1)
  }
 })
