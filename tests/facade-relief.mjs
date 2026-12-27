@@ -67,3 +67,42 @@ test('Close detail stays within the mobile budget and leaves narrow window bays 
  assert.equal(drains.count,35)
  assert.ok(scene.children.every(mesh=>mesh.count<=mesh.instanceMatrix.count))
 })
+
+test('Plinths follow a change of grade while the drains stay vertical and reach the surface',()=>{
+ const scene=new T.Scene()
+ const ground=(x,z)=>-.5+Math.abs(x-6)*.1+(z-10)*.1
+ const detail=facadeRelief(scene,false,ground)
+ const camera=new T.PerspectiveCamera(55,1,.1,5000)
+ const points=[[0,0],[12,0],[12,10],[0,10]].map(([x,z])=>new T.Vector2(x,z))
+ detail.add(0,'private',points,2,0,8,2,3)
+ camera.position.set(6,4,20)
+ camera.lookAt(6,4,5)
+ detail.update(camera,{houses:true,private:true})
+ const [frames,,bases,drains]=scene.children
+ assert.equal(frames.count,6)
+ assert.equal(bases.count,2)
+ const m=new T.Matrix4()
+ for(let i=0;i<bases.count;i++){
+  bases.getMatrixAt(i,m)
+  for(const edge of [-.5,.5]){
+   const p=new T.Vector3(edge,0,.08).applyMatrix4(m)
+   assert.ok(Math.abs(p.y-ground(p.x,p.z))<.001)
+  }
+ }
+ drains.getMatrixAt(0,m)
+ assert.ok(Math.abs(m.elements[13]-ground(.23,10.15))<.001)
+ assert.ok(Math.abs(m.elements[13]+m.elements[5]-8)<.001)
+ assert.equal(m.elements[1],0)
+})
+
+test('No foundation or downpipe projects into a road or under a passage',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.1,5000)
+ const points=[[0,0],[12,0],[12,10],[0,10]].map(([x,z])=>new T.Vector2(x,z))
+ const detail=facadeRelief(scene,false,()=>0,(x,z)=>x>2&&x<4&&z>10.08)
+ for(const id of [0,1655,3572])detail.add(id,'private',points,2,0,8,2,3)
+ detail.add(2684,'private',[...points,points[0],points[2],points[3]],5,0,8,2,3)
+ camera.position.set(6,4,20)
+ camera.lookAt(6,4,5)
+ detail.update(camera,{houses:true,private:true})
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0])
+})

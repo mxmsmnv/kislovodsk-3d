@@ -63,6 +63,23 @@ export function outcrop(seed=0){
  return g
 }
 
+// Fragments are much smaller than the exposed beds. A flattened, chipped
+// profile keeps the additional instances to twenty faces per stone.
+function rubble(){
+ const geometry=new T.IcosahedronGeometry(1)
+ const p=geometry.attributes.position
+ const colors=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const cut=1+.18*sin(7*x+3*z+4*y)
+  p.setXYZ(i,x*cut+.18*y,y*.81,z*cut)
+  colors.fill(.81+.23*y,3*i,3*i+3)
+ }
+ geometry.setAttribute('color',new T.BufferAttribute(colors,3))
+ geometry.computeVertexNormals()
+ return geometry
+}
+
 export function rockMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true})
  material.onBeforeCompile=shader=>{
@@ -101,18 +118,47 @@ function nearRoad(x,z){
 export function crags(scene,height,compact=false){
  const spacing=compact?34:23,radius=compact?450:680,capacity=compact?220:850
  const material=rockMaterial()
- const meshes=[0,1,2].map(seed=>{
-  const mesh=new T.InstancedMesh(outcrop(seed),material,capacity)
-  mesh.name='Скальные выходы'
+ function batch(geometry,name){
+  const mesh=new T.InstancedMesh(geometry,material,capacity)
+  mesh.name=name
   mesh.count=0
   mesh.visible=false
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
   return mesh
- })
+ }
+ const beds=[0,1,2].map(seed=>batch(outcrop(seed),'Скальные выходы'))
+ const chips=batch(rubble(),'Осыпь')
+ const meshes=[...beds,chips]
  const block=new T.Object3D(),normal=new T.Vector3(),up=new T.Vector3(0,1,0)
  const stone=new T.Color(),snow=new T.Color('#dbe3e6')
+ // Give each fragment its own ground contact, including at changes of
+ // pitch. A single projection from the parent slab would leave gaps.
+ function scatter({i,j,u,v,dx,dz,slope,depth,color},limit){
+  const n=3+floor(noise(i-2,j+6)*4)
+  const reach=depth/Math.sqrt(1+slope*slope)
+  for(let k=0;k<n&&chips.count<limit;k++){
+   const t=(k+1)/n
+   const run=reach*(.64+t*.68)+depth*.34*t
+   const side=(noise(i+7*k,j+4)-.5)*depth*(.83+t)
+   const x=fround(u-(dx*run+dz*side)/slope),z=fround(v-(dz*run-dx*side)/slope)
+   const y=height(x,z)
+   if(!Number.isFinite(y)||nearRoad(x,z))continue
+   const gx=(height(x+1,z)-height(x-1,z))*.5,gz=(height(x,z+1)-height(x,z-1))*.5
+   if(!Number.isFinite(gx+gz))continue
+   const size=Math.max(.49,Math.min(1.65,depth*(.35-.19*t)*(.68+.55*noise(i,j+k))))
+   normal.set(-gx,1,-gz).normalize()
+   block.quaternion.setFromUnitVectors(up,normal)
+   block.rotateY(PI*noise(j-k,i))
+   block.position.set(x,y-.18,z)
+   block.scale.set(size,size*.79,size*.71)
+   block.updateMatrix()
+   chips.setMatrixAt(chips.count,block.matrix)
+   chips.setColorAt(chips.count++,stone.copy(color).multiplyScalar(.76+.25*noise(i+k,j)))
+  }
+ }
+
  let lastX=Infinity,lastZ=Infinity,lastSeason
  return (camera,season)=>{
   const {x,y,z}=camera.position
@@ -125,14 +171,16 @@ export function crags(scene,height,compact=false){
   if(lastSeason===season&&hypot(x-lastX,z-lastZ)<spacing*2.5)return
   lastX=x;lastZ=z;lastSeason=season
   for(const mesh of meshes)mesh.count=0
-  let count=0
+  const slopes=[],fans=[]
+  // Reserve part of the shared budget for the closest scree fans.
+  const bedLimit=Math.floor(capacity*.78)
   const minX=floor((x-radius)/spacing),maxX=floor((x+radius)/spacing)
   const minZ=floor((z-radius)/spacing),maxZ=floor((z+radius)/spacing)
   for(let i=minX;i<=maxX;i++)for(let j=minZ;j<=maxZ;j++){
    const seed=noise(i,j)
    const u=fround(spacing*(i+.15+.7*seed)),v=fround(spacing*(j+.15+.7*noise(j,i)))
    const distance=hypot(u-x,v-z)
-   if(distance>=radius||seed<.32||count===capacity)continue
+   if(distance>=radius||seed<.32)continue
    const h=height(u,v)
    if(!Number.isFinite(h)||h<360)continue
    const dx=(height(u+8,v)-height(u-8,v))/16
@@ -144,6 +192,14 @@ export function crags(scene,height,compact=false){
    if(band<-.25&&slope<1.1)continue
    const scale=(1-smoothstep(distance,radius*.68,radius))*(.65+.35*smoothstep(slope,.56,1.2))
    if(scale<.12)continue
+   slopes.push({i,j,u,v,h,dx,dz,slope,seed,scale,band,distance})
+  }
+  // Select nearest slabs when the view covers an entire steep face. A
+  // grid-order cutoff would leave one side of the camera without rocks.
+  slopes.sort((a,b)=>a.distance-b.distance)
+  const count=Math.min(bedLimit,slopes.length)
+  for(let k=0;k<count;k++){
+   const {i,j,u,v,h,dx,dz,slope,seed,scale,band,distance}=slopes[k]
    const width=scale*(3.2+5.3*seed),depth=width*(.41+.39*noise(i+31,j))
    const snowline=season==='winter'?1050:season==='spring'?2050:2760
    stone.set(h>1850?'#716d6a':'#897962').multiplyScalar(.8+.31*noise(i,j+12))
@@ -158,14 +214,25 @@ export function crags(scene,height,compact=false){
    block.position.set(u,h-.18,v)
    block.scale.set(width,depth*.94,depth)
    block.updateMatrix()
-   const mesh=meshes[floor(noise(i+17,j-31)*meshes.length)]
+   const mesh=beds[floor(noise(i+17,j-31)*beds.length)]
    mesh.setMatrixAt(mesh.count,block.matrix)
-   count++
    mesh.setColorAt(mesh.count++,stone)
+   if(distance<radius*.65&&depth>1.45&&noise(i+3,j-23)>.35){
+    fans.push({i,j,u,v,dx,dz,slope,depth,color:stone.clone()})
+   }
+  }
+  for(const fan of fans){
+   if(chips.count>=capacity-count)break
+   scatter(fan,capacity-count)
   }
   for(const mesh of meshes){
+   if(!mesh.count)continue
+   mesh.instanceMatrix.clearUpdateRanges()
+   mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
    mesh.instanceMatrix.needsUpdate=true
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+   mesh.instanceColor.clearUpdateRanges()
+   mesh.instanceColor.addUpdateRange(0,mesh.count*3)
+   mesh.instanceColor.needsUpdate=true
   }
  }
 }

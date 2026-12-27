@@ -688,10 +688,10 @@ import {pioneersBuilding,pioneersHouse} from './pioneers.js?v=1'
 import {octoberSix} from './october-six.js?v=116'
 import {pumpRoomGrade} from './pumpRooms.js?v=3'
 import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
-import {kurortEast,paintKurortEast} from './kurortEast.js?v=3'
+import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=527'
+import {studio} from './studio.js?v=530'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=2'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -707,7 +707,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=577'
 import {waterfront} from './waterfront.js?v=38'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=523'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=525'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -720,7 +720,7 @@ import {readAsset,readImage} from './asset-store.js?v=20'
 import {cableway} from './cableway.js?v=1'
 let updateCable
 import {ringClearing} from './ringMountain.js?v=2'
-import {gorgeCliffs} from './gorgeRelief.js?v=2'
+import {gorgeCliffs} from './gorgeRelief.js?v=4'
 import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
 import {buildKhasaut} from './khasaut.js?v=7'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=11'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=13'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1151,7 +1151,7 @@ function roadDetail(mat){
  }
 }
 let routes,paint,baseX=Infinity,baseZ=Infinity
-import {citySurface,parkGrid} from './city-surface.js?v=521'
+import {citySurface} from './city-surface.js?v=521'
 function terrain(){
  roadHeights.fill(NaN)
  const source={city,d,honeyData,roadTags,zebraSites,survey}
@@ -1513,12 +1513,12 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=2'
-import {crags} from './crags.js?v=4'
+import {facadeRelief} from './facade-relief.js?v=3'
+import {crags} from './crags.js?v=5'
 import {roofDetails} from './roof-details.js?v=2'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
- facadeDetails=facadeRelief(scene,touchDevice)
+ facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
  roofTrim=roofDetails(scene,touchDevice)
  const roofTone=roofPalette(city.b,roofs)
  facade=windows()
@@ -1657,6 +1657,9 @@ function buildings(){
    roofs:[],ids:new PackedValues(Uint32Array,1024)
   }:{k,p:[],uv:[],rgb:[],roofs:[],ids:[]})
   let heights=pts.map(p=>height(p.x,p.y)),base=heights.reduce((s,v)=>s+v,0)/pts.length,top=max(base+h,max(...heights)+1),low=min(...heights)-2
+  // The rendered city surface is piecewise planar. On steep streets it can
+  // sit below the height sampled at the corners of an individual building.
+  for(const p of pts)low=min(low,terrainSurface(roadVertex,p.x,p.y,20)-.45)
   if(entry?.campus){
    const datum=entry.campus.datum??entry.campus
    base=height(datum.x,datum.z);top=base+h;low=min(low,base-1)
@@ -1843,10 +1846,10 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=488'
+import {canopyBatches,speciesAt} from './canopy.js?v=489'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
-let treeView,showFences,canopy,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity
+let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity
 function forest(){
  showFences=fences(scene,touchDevice)
  canopy=canopyBatches(batch,touchDevice)
@@ -1988,7 +1991,8 @@ function grow(X,Z){
   const local=x>-275&&x<146&&z>205&&z<895?lowerParkCanopy(x,z,s):null
   const kind=local?.kind??speciesAt(x,z,s),h=local?.height??6+(s%31)*.32
   const range=dist>560?r:min(r,(x-ex)**2+(z-ez)**2)
-  const y=parkGrid(x,z)?terrainSurface(roadVertex,x,z,20):height(x,z)
+  const y=gorgeRocks.userData.treeGround(x,z,terrainSurface(roadVertex,x,z,20)+.05)
+  if(y===undefined)continue
   canopy.draw(put,obstacles,x,y,z,kind,s,h,range,on.real)
   details?.tree(x,y,z,h,kind,s,range)
  }
@@ -2634,6 +2638,11 @@ function camera(){
  let r=clamp(dist*.95,exposure?.morning&&exposure.solar.y<.24?300:180,1850),sc=sun.shadow.camera
  if(hypot(sun.target.position.x-X,sun.target.position.z-Z)>r*.22||abs(sc.right-r)>r*.2){
   sun.position.sub(sun.target.position);sun.target.position.set(X,h,Z);sun.position.add(sun.target.position)
+  // Scale the shadow offset with the projected texel size. A fixed offset
+  // separates the shadow from the feet of small props in a street view.
+  const texel=2*r/sun.shadow.mapSize.x
+  sun.shadow.normalBias=texel*.88
+  sun.shadow.bias=-min(.00015,texel*.62/4200)
   Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:4200});sc.updateProjectionMatrix();needsShadow=true
  }
  $('#north svg').style.transform='rotate('+yaw+'rad)'
@@ -2752,7 +2761,7 @@ async function setup(){
  waters=waterfront(scene,art,lake);ringCliff=landmarks(art,atlas,height,scene,await models);trackwork()
  updateCable=cableway(scene,art,height)
  const alikonovkaCliff=castleCliff(scene,height)
- const gorgeRocks=gorgeCliffs(scene,height,alikonovkaCliff.material)
+ gorgeRocks=gorgeCliffs(scene,height,alikonovkaCliff.material)
  art.identify(atlas.keys.get('castle').n)
  castleComplex(art,height)
  art.identify(null)

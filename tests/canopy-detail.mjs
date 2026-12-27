@@ -36,3 +36,32 @@ test('Winter hides the deciduous canopy and summer restores the full geometry',(
  setWinter(false)
  for(const {geometry:g} of crowns)assert.equal(g.drawRange.count,g.userData.woodCount?g.attributes.position.count:Infinity)
 })
+
+test('Root collars remain connected and embedded on steep ground at both tree LODs',()=>{
+ for(const kind of species){
+  for(const detailed of [true,false]){
+   const geometry=canopyGeometry(kind,detailed)
+   const {position,leafUV}=geometry.attributes
+   const basal=[],trunk=[]
+   const limit=geometry.userData.woodCount??position.count
+   for(let i=0;i<limit;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    if(y<0){
+     assert.equal(leafUV.getY(i),0)
+     basal.push(y+.42*Math.hypot(x,z))
+    }
+    if(Math.abs(y-.082)<.00001)trunk.push([x,z])
+   }
+   assert.ok(basal.length>0&&basal.every(y=>y<0),kind)
+   if(detailed){
+    const rim=new Map()
+    for(const [x,z] of trunk){
+     const key=[Math.round(x*1e5),Math.round(z*1e5)].join(',')
+     rim.set(key,(rim.get(key)??0)+1)
+    }
+    assert.equal(rim.size,12)
+    assert.ok([...rim.values()].every(n=>n===6))
+   }
+  }
+ }
+})

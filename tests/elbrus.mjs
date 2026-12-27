@@ -6,7 +6,7 @@ import {mist} from '../docs/excursion.js'
 import {Group} from '../docs/three.module.min.js'
 import {studio} from '../docs/studio.js'
 import {elbrusLife} from '../docs/elbrus-life.js'
-import {elbrusTerrain} from '../docs/elbrus.js'
+import {elbrusTerrain,elbrusPatch} from '../docs/elbrus.js'
 import {inElbrus,summit,onSummit,registerElbrus} from '../docs/elbrus-places.js'
 import {clampMap,inMap} from '../docs/jily.js'
 import {registerPeaks,kmvBounds} from '../docs/kmv.js'
@@ -28,6 +28,31 @@ test('Elbrus survey includes both summits, the Pastukhov rocks and the Baksan va
  assert.equal(surface(-21340,61480)+880,5621)
  assert.ok(Math.abs(surface(-20958,63220)+880-4650)<30)
  assert.ok(!onSummit(summit[0]+33,summit[1]))
+})
+
+test('Adjacent Elbrus tiles share elevations and normals at both resolutions',()=>{
+ const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const coarse=elbrusPatch(terrain,500,686)
+ const fine=elbrusPatch(terrain,600,686)
+ const next=elbrusPatch(terrain,700,686)
+ assert.equal(coarse.attributes.position.count,26**2)
+ assert.equal(fine.attributes.position.count,101**2)
+ for(const key of ['position','normal']){
+  const a=coarse.attributes[key],b=fine.attributes[key],c=next.attributes[key]
+  for(let j=0;j<=100;j++){
+   const q=Math.floor(j/4),t=j/4-q
+   for(let k=0;k<3;k++){
+    const first=a.array[(q*26+25)*3+k]
+    const second=t?a.array[((q+1)*26+25)*3+k]:first
+    const expected=first+(second-first)*t
+    assert.ok(Math.abs(b.array[j*101*3+k]-expected)<.001)
+    assert.equal(b.array[(j*101+100)*3+k],c.array[j*101*3+k])
+   }
+  }
+ }
+ for(let j=0;j<=100;j++){
+  assert.ok(Math.abs(fine.attributes.position.getY(j*101+100)-terrain.at(700,686+j))<.001)
+ }
 })
 
 test('A selected peak keeps the orbit inside its survey after a rounded link is restored',()=>{

@@ -115,16 +115,40 @@ export function canopyGeometry(kind,detailed){
   }
   smooth.push([from,pos.length,x,y,z,r,h])
  }
- const origin=[0,-.06,0]
+ // A flared root collar replaces the straight cylinder at ground level.
+ // The irregular ridges taper into the soil, retaining contact even when
+ // the ground falls away from one side of a vertical trunk.
+ function roots(radius){
+  const count=12,ring=[],middle=[],base=[]
+  const phase=species.indexOf(kind)*.83
+  for(let i=0;i<count;i++){
+   const a=tau*i/count,radial=(r,y)=>[r*cos(a),y,r*sin(a)]
+   const ridge=i%2===0
+   const spread=1+.18*sin(i*1.63+phase)
+   ring.push(radial(radius,.082))
+   middle.push(radial(radius*(ridge?1.92*spread:1.16),ridge?.016:.029))
+   base.push(radial(radius*(ridge?2.8*spread:1.02),ridge?-.16:-.095))
+  }
+  for(let i=0;i<count;i++){
+   const j=(i+1)%count,shade=.84+.11*sin(i*1.31+phase)
+   face(ring[i],ring[j],middle[i],wood,shade)
+   face(middle[i],ring[j],middle[j],wood,shade)
+   face(middle[i],middle[j],base[i],wood,shade*.8)
+   face(base[i],middle[j],base[j],wood,shade*.8)
+  }
+ }
+ const origin=[0,detailed?.082:-.095,0]
+ const rootRadius=kind==='thuja'?.119:kind==='spruce'||kind==='fir'?.106:.064
+ if(detailed)roots(rootRadius)
  let woodCount=0
  if(kind==='spruce'||kind==='fir'){
   const fir=kind==='fir'
-  stem(origin,[0,.15,0],.106,.071,detailed?8:5)
+  stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5)
   stem([0,.15,0],[0,1,0],.071,.005,detailed?8:5)
   const tiers=detailed?11:5
   for(let i=0;i<tiers;i++){
    const f=i/tiers,level=(fir?.19:.225)+f*(fir?.81:.775)
-   const count=detailed?(i<7?9:6):5
+   const count=detailed?(i<7?9:5):5
    const spread=pow(1-f,fir?.68:.88)
    for(let j=0;j<count;j++){
     const a=tau*j/count+i*2.4+.13*random(),r=spread*(.84+.17*random())
@@ -143,10 +167,10 @@ export function canopyGeometry(kind,detailed){
   }
   cluster(0,.949,0,.108,.059,1.1,5,3)
  }else if(kind==='thuja'){
-  stem(origin,[0,.09,0],.119,.076)
-  stem([0,.09,0],[0,.55,0],.076,.018)
+  stem(origin,[0,.12,0],rootRadius,.076,detailed?12:6)
+  stem([0,.12,0],[0,.55,0],.076,.018)
   cluster(0,.476,0,.87,.451,.82,9,6)
-  const count=detailed?15:6
+  const count=detailed?13:6
   for(let i=0;i<count;i++){
    const a=i*2.4,r=.65-i*.44/count
    cluster(r*cos(a),.32+i*.41/count,r*sin(a),.39,.26+.06*random(),.77+.39*random(),detailed?7:4,detailed?5:3)
@@ -154,21 +178,18 @@ export function canopyGeometry(kind,detailed){
   cluster(0,.75,0,.44,.25,1.23,6,4)
  }else{
   const pine=kind==='pine',birch=kind==='birch'
-  const trunk=y=>[.075*y+.032*sin(y*10),y,-.047*y+.025*sin(y*8)]
+  const trunk=y=>{
+   const bend=Math.min(1,Math.max(0,(y-.115)/.16))
+   return [bend*(.075*y+.032*sin(y*10)),y,bend*(-.047*y+.025*sin(y*8))]
+  }
   const levels=detailed?8:3
   for(let i=0;i<levels;i++){
    const a=i/levels,b=(i+1)/levels
-   stem(i?trunk(a*.89):origin,trunk(b*.89),.064-.053*a,.064-.053*b,detailed?8:5)
+   stem(i?trunk(a*.89):origin,trunk(b*.89),rootRadius-.053*a,rootRadius-.053*b,detailed?(i?8:12):5)
   }
-  if(detailed){
-   for(let i=0;i<5;i++){
-    const a=i*2.4
-    stem([0,.078,0],[.17*cos(a),-.023,.17*sin(a)],.043,.008,5)
-   }
-   if(birch)for(let i=0;i<10;i++){
-    const y=(i+.24)*.05
-    stem(trunk(y),trunk(y+.004),.069-.055*y,.069-.055*y,7,new T.Color(0x574b42))
-   }
+  if(detailed&&birch)for(let i=2;i<10;i++){
+   const y=(i+.24)*.05
+   stem(trunk(y),trunk(y+.004),.069-.055*y,.069-.055*y,7,new T.Color(0x574b42))
   }
   const count=detailed?10:6,limbs=[]
   for(let i=0;i<count;i++){
@@ -194,9 +215,13 @@ export function canopyGeometry(kind,detailed){
   }
   woodCount=pos.length/3
   for(const {x,y,z,f,leaves,light} of limbs){
-   cluster(x,y,z,.397-.081*f,pine?.103:.17,light,detailed?8:5,detailed?5:3)
+   // Use the inner cluster for shaded foliage and spend its outer
+   // triangles on lacy sprays at the tips of the secondary branches.
+   if(detailed&&!pine)cluster(x,y,z,.336-.081*f,.142,light,6,4)
+   else cluster(x,y,z,.397-.081*f,pine?.103:.17,light,detailed?8:5,detailed?5:3)
    if(detailed)for(const [u,v,w] of leaves){
-    cluster(u,v,w,.198,pine?.066:birch?.145:.112,light*1.12,5,3)
+    if(pine)cluster(u,v,w,.19,.066,light*1.12,4,3)
+    else cluster(u,v,w,.14,birch?.105:.084,light*1.12,4,3)
     const angle=Math.atan2(w,u)+.24*sin(13*u+7*w)
     const droop=birch?-.115:pine?.025:.038*sin(8*v+angle)
     shoot(u,v,w,angle,droop,light*1.2,pine)
@@ -204,10 +229,15 @@ export function canopyGeometry(kind,detailed){
      const cross=angle+1.25*sin(11*w+13*v)
      shoot(u,v+.052,w,cross,.082*cos(19*u),light*1.02,false,.91)
      shoot(u,v-.053,w,angle-.92,-.068,light*.94,false,.84)
+     shoot(u,v,w,angle+1.6,.05*sin(angle*2),light*1.12,false,.89)
     }
    }
   }
-  cluster(0,.847,0,.49,.159,1.09,detailed?8:6,detailed?4:3)
+  cluster(0,.847,0,detailed&&!pine?.38:.49,.159,1.09,detailed?8:6,detailed?4:3)
+  if(detailed&&!pine)for(let i=0;i<10;i++){
+   const a=i*2.4
+   shoot(.19*cos(a),.87+.028*sin(i),.19*sin(a),a,.04*sin(i*3),1.18,false,.92)
+  }
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))

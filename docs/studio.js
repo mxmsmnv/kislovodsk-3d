@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {rockMaterial} from './crags.js?v=4'
-import {canopyGeometry,canopyMaterial} from './canopy.js?v=488'
+import {rockMaterial} from './crags.js?v=5'
+import {canopyGeometry,canopyMaterial} from './canopy.js?v=489'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=2'
 import {architectureMaterial} from './architecture-material.js?v=2'
 import {cityParts} from './tiles.js?v=521'
@@ -69,11 +69,12 @@ export function studio(scene,record,compact=false){
   return {part,box,cyl,rod,frame,world,sign,seat}
  }
  // Reuse the forest geometry for the individually placed boulevard trees.
- function conifer(p,height,seed){
+ function conifer(p,height,seed,detail=false){
   const kind=seed%3?'spruce':'fir'
-  geometries[kind]??=canopyGeometry(kind,false)
-  const radius=height*(.24+.035*sin(seed))
-  p.part(kind,0,0,0,radius,height,radius,seed%2?0xd9e3d1:0xffffff,seed*2.4)
+  const key=detail&&!compact?kind+'Near':kind
+  geometries[key]??=canopyGeometry(kind,detail&&!compact)
+  const radius=height*((detail?.21:.24)+.035*sin(seed))
+  p.part(key,0,0,0,radius,height,radius,seed%2?0xd9e3d1:0xffffff,seed*2.4)
  }
  function avenueTree(p,seed){
   const kind=seed%3?'ash':'beech'
@@ -92,7 +93,7 @@ export function studio(scene,record,compact=false){
   for(let {geo,layer,far,lit,finishPart,matrices,rgb,labels} of batches.values()){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
-   const tree=geo==='ash'||geo==='beech'||geo==='spruce'||geo==='fir'
+   const tree=!!geometries[geo]?.attributes.leafUV
    const key=tree||geo.startsWith('outcrop')||geo==='crown'?geo:indoor&&!lit?'walls':indoor?-lit:lit
    if(key==='crown'&&!geometries.crown){
     geometries.crown=gardenCrown()
@@ -116,7 +117,7 @@ export function studio(scene,record,compact=false){
    }
    if(geo==='box'&&indoorLayers.has(layer))m.userData.buildingParts=true
    if(labels)m.userData.labels=labels
-   m.castShadow=far>900&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
+   m.castShadow=(far>900||layer==='trees')&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
    const parts=cityParts(m)
    for(const part of parts){part.userData.staticCity=true;part.matrixAutoUpdate=false;scene.add(part)}
    groups.push({parts,layer,far,bounds:m.boundingSphere})

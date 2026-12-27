@@ -91,7 +91,7 @@ const cellSize=96
 const cell=(x,z)=>Math.floor(x/cellSize)*4096+Math.floor(z/cellSize)
 const layers=['private','apart','public','other','hotel','spa']
 
-export function facadeRelief(scene,compact=false){
+export function facadeRelief(scene,compact=false,ground,road){
  const cells=new Map()
  const material=new T.MeshLambertMaterial({vertexColors:true})
  function batch(geometry,capacity){
@@ -115,6 +115,9 @@ export function facadeRelief(scene,compact=false){
  let previous=-1,building=-1,side=1
 
  function add(id,kind,points,edge,base,top,floors,bays){
+  // The city mesh cuts openings through these buildings. A trim across
+  // the entire edge would close a passage under the upper floors.
+  if(id===1655||id===3572||id===2684&&edge>=5&&edge<=11&&edge!==8)return
   if(!bays||floors<1||kind==='other'&&floors<2)return
   if(id!==building){
    building=id
@@ -122,16 +125,60 @@ export function facadeRelief(scene,compact=false){
   }
   const p=points[edge],q=points[(edge+1)%points.length]
   const x=(p.x+q.x)/2,z=(p.y+q.y)/2,length=p.distanceTo(q)
+  if(!length)return
   const dx=side*(q.x-p.x)/length,dz=side*(q.y-p.y)/length
   const key=cell(x,z)
   if(!cells.has(key))cells.set(key,[])
   cells.get(key).push({x,z,dx,dz,length,base,top,floors,bays,kind})
  }
 
- function place(mesh,wall,x,y,z,width,height){
+ function place(mesh,wall,x,y,z,width,height,rise=0){
   const {dx,dz}=wall
-  matrix.set(dx*width,0,-dz,x,0,height,0,y,dz*width,0,dx,z,0,0,0,1)
+  matrix.set(dx*width,0,-dz,x,rise,height,0,y,dz*width,0,dx,z,0,0,0,1)
   mesh.setMatrixAt(mesh.count++,matrix)
+ }
+
+ // Sample the actual triangulated surface only when an edge first comes
+ // into view. The same samples can be reused throughout the walk.
+ function foundation(wall){
+  const {x,z,dx,dz,length,base,top,floors}=wall
+  const count=Math.ceil(length),step=length/count
+  const samples=[]
+  // Never cover the bottom of the first window on the uphill side.
+  const limit=base+(top-base)*.15/floors-.26
+  for(let i=0;i<=count;i++){
+   const offset=i*step-length/2
+   const u=x+offset*dx,v=z+offset*dz
+   // The carriageway index already includes a shoulder. Test the outer
+   // face as well, including the outlet of the pipe, not just the centre.
+   if(road?.(u,v)||road?.(u-.22*dz,v+.22*dx))return []
+   const grade=ground?ground(u-.08*dz,v+.08*dx):base
+   if(!Number.isFinite(grade))return []
+   samples.push(Math.min(grade,limit))
+  }
+  // Keep one strip on a straight grade. Break it at changes of slope so
+  // the cap follows the ground and the lower edge stays embedded.
+  const strips=[]
+  let start=0
+  function addStrip(end){
+   strips.push({
+    offset:(start+end)*step/2-length/2,
+    width:(end-start)*step,
+    y:(samples[start]+samples[end])/2,
+    rise:samples[end]-samples[start]
+   })
+   start=end
+  }
+  for(let end=2;end<=count;end++){
+   const pitch=(samples[end]-samples[start])/(end-start)
+   for(let i=start+1;i<end;i++){
+    if(Math.abs(samples[i]-samples[start]-pitch*(i-start))<=.07)continue
+    addStrip(end-1)
+    break
+   }
+  }
+  addStrip(count)
+  return strips
  }
 
  function update(camera,on){
@@ -171,11 +218,16 @@ export function facadeRelief(scene,compact=false){
    if(eaves.count>=eaves.instanceMatrix.count)break
    place(eaves,wall,x,top,z,length+.2,1)
    if(distance<=streetRange&&bases.count<bases.instanceMatrix.count){
-    place(bases,wall,x,base,z,length+.08,1)
+    wall.foundation??=foundation(wall)
+    for(const {offset,width,y,rise} of wall.foundation){
+     if(bases.count===bases.instanceMatrix.count)break
+     place(bases,wall,x+dx*offset,y,z+dz*offset,width,1,rise)
+    }
     // Keep the pipe inside the space between the corner and the first jamb.
-    if(length/bays>=2.6&&top-base<=15){
-     const offset=.23-length/2
-     place(drains,wall,x+dx*offset,base,z+dz*offset,1,top-base)
+    if(wall.foundation.length&&length/bays>=2.6&&top-base<=15){
+     const offset=.23-length/2,u=x+dx*offset,v=z+dz*offset
+     const y=ground?ground(u-.15*dz,v+.15*dx):base
+     if(Number.isFinite(y)&&top-y>.3)place(drains,wall,u,y,v,1,top-y)
     }
    }
    if(distance>windowRange)continue

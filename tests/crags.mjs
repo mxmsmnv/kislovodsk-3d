@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera,Matrix4,Vector3} from '../docs/three.module.min.js'
 import {crags,outcrop} from '../docs/crags.js'
 import {mountainTerrain} from '../docs/jilyTerrain.js'
-import {roadAt} from '../docs/jily.js'
+import {roadAt,indexRoad} from '../docs/jily.js?v=35'
 import {bermamytLine} from '../docs/bermamyt-road.js'
 
 test('The broken profiles are distinct, repeatable and closed along every seam',()=>{
@@ -40,6 +40,8 @@ test('Rock detail is bounded, anchored to the terrain and clear of the mountain 
  update(view,'summer')
  const m=new Matrix4(),point=new Vector3()
  const meshes=scene.children
+ const scree=scene.getObjectByName('Осыпь')
+ assert.ok(scree.count>0&&scree.geometry.attributes.position.count===60)
  assert.ok(meshes.every(mesh=>mesh.visible&&mesh.count>0))
  assert.ok(meshes.reduce((n,mesh)=>n+mesh.count,0)<=850)
  for(const mesh of meshes)for(let i=0;i<mesh.count;i++){
@@ -69,7 +71,7 @@ test('Rock detail is bounded, anchored to the terrain and clear of the mountain 
  assert.ok(meshes.every(mesh=>!mesh.visible))
 })
 
-test('Three profiles share a single desktop or mobile budget on long slopes',()=>{
+test('Beds and scree share one desktop or mobile budget on long slopes',()=>{
  const view=new PerspectiveCamera()
  view.position.set(-42000,2100,35000)
  for(const compact of [true,false]){
@@ -78,10 +80,39 @@ test('Three profiles share a single desktop or mobile budget on long slopes',()=
   update(view,'summer')
   const count=scene.children.reduce((n,mesh)=>n+mesh.count,0)
   assert.equal(count,compact?220:850)
+  const scree=scene.getObjectByName('Осыпь')
+  assert.ok(scree.count>0)
   const versions=scene.children.map(mesh=>mesh.instanceMatrix.version)
   update(view,'summer')
   assert.deepEqual(scene.children.map(mesh=>mesh.instanceMatrix.version),versions)
   update(view,'winter')
   assert.ok(scene.children.every((mesh,i)=>mesh.instanceMatrix.version>versions[i]))
  }
+})
+
+test('Scree forms downhill groups and avoids roads and footpaths across cell boundaries',()=>{
+ const x=-42000,z=35000,ground=u=>2000+1.4*(u-x)
+ const view=new PerspectiveCamera(),scene=new Scene()
+ view.position.set(x,2100,z)
+ indexRoad([[x,z-800],[x,z+800]])
+ indexRoad([[x-800,z],[x+800,z]],true)
+ const update=crags(scene,ground)
+ update(view,'summer')
+ const matrix=new Matrix4(),beds=[],fragments=[]
+ for(const mesh of scene.children)for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,matrix)
+  const [u,y,v]=matrix.elements.slice(12,15)
+  assert.ok(Math.abs(u-x)>18&&Math.abs(v-z)>18)
+  assert.ok(Math.abs(y+.18-ground(u))<.001)
+  if(mesh.name==='Осыпь')fragments.push([u,v])
+  else beds.push([u,v])
+ }
+ assert.ok(fragments.length>0&&beds.some(([u])=>u>x)&&beds.some(([u])=>u<x))
+ const groups=new Map()
+ for(const [u,v] of fragments){
+  const parent=beds.findIndex(([a,b])=>a>u&&Math.hypot(a-u,b-v)<13)
+  assert.notEqual(parent,-1)
+  groups.set(parent,(groups.get(parent)??0)+1)
+ }
+ assert.ok([...groups.values()].some(count=>count>=3))
 })

@@ -23,24 +23,25 @@ export function elbrusTerrain(bytes){
  return {surface,at}
 }
 
-// A common edge on all patches prevents cracks when the more detailed
-// summit patches come into view. Only the interior changes sampling density.
-function patch(terrain,i0,j0,i1,j1,stride){
+// Use the full 20 m survey across the caldera, the main glacier and the
+// inhabited valleys. Only the edges that meet an 80 m tile need stitching.
+function tileStep(i,j){
+ const x=west+(i+50)*step,z=north+(j+50)*step
+ const summitArea=Math.hypot(x-summit[0],z-summit[1])<5800
+ return summitArea||Math.hypot(x+18700,z-69000)<6500||Math.hypot(x+15000,z-72300)<5100?1:4
+}
+
+export function elbrusPatch(terrain,i0,j0){
+ const i1=Math.min(cols-1,i0+100),j1=Math.min(rows-1,j0+100)
+ const stride=tileStep(i0,j0)
+ const left=tileStep(i0-100,j0)>stride,right=tileStep(i0+100,j0)>stride
+ const northEdge=tileStep(i0,j0-100)>stride,southEdge=tileStep(i0,j0+100)>stride
  const pos=[],uv=[],indices=[]
  const n=Math.ceil((i1-i0)/stride),m=Math.ceil((j1-j0)/stride)
  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
   const u=Math.min(i1,i0+i*stride),v=Math.min(j1,j0+j*stride)
   const x=west+u*step,z=north+v*step
-  let height=terrain.at(u,v)
-  // Interpolate only at shared borders, using the same edge vertices
-  // on the 20 m and 80 m grids. Interior samples preserve the full DEM.
-  if(stride===1&&(i===0||i===n)&&j%4){
-   height=T.MathUtils.lerp(terrain.at(u,v-j%4),terrain.at(u,Math.min(j1,v-j%4+4)),j%4/4)
-  }
-  if(stride===1&&(j===0||j===m)&&i%4){
-   height=T.MathUtils.lerp(terrain.at(u-i%4,v),terrain.at(Math.min(i1,u-i%4+4),v),i%4/4)
-  }
-  pos.push(x,height,z)
+  pos.push(x,terrain.at(u,v),z)
   uv.push(u/(cols-1),1-v/(rows-1))
   const a=j*(n+1)+i
   if(i&&j)indices.push(a-n-2,a-1,a-n-1,a-n-1,a-1,a)
@@ -49,12 +50,48 @@ function patch(terrain,i0,j0,i1,j1,stride){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setIndex(indices)
+ // Only the fine edge abutting a coarse tile is adjusted. Use the last
+ // actual vertex of the tile for the short final row of the survey.
+ function stitch(attribute,start,count,delta){
+  const a=new T.Vector3(),b=new T.Vector3(),value=new T.Vector3()
+  for(let i=0;i<count;i+=4){
+   const end=Math.min(i+4,count)
+   a.fromBufferAttribute(attribute,start+i*delta)
+   b.fromBufferAttribute(attribute,start+end*delta)
+   for(let j=i+1;j<end;j++){
+    value.lerpVectors(a,b,(j-i)/(end-i))
+    attribute.setXYZ(start+j*delta,value.x,value.y,value.z)
+   }
+  }
+ }
+ function matchEdges(attribute){
+  if(left)stitch(attribute,0,m,n+1)
+  if(right)stitch(attribute,n,m,n+1)
+  if(northEdge)stitch(attribute,0,n,1)
+  if(southEdge)stitch(attribute,m*(n+1),n,1)
+ }
+ matchEdges(g.attributes.position)
  g.computeVertexNormals()
+ // On shared vertices use the gradient on both sides of the boundary.
+ // This avoids a lighting seam when the neighbouring tiles differ in size.
+ const normal=g.attributes.normal
+ function smoothEdge(i,j){
+  const u=Math.min(i1,i0+i*stride),v=Math.min(j1,j0+j*stride)
+  const l=Math.max(0,u-1),r=Math.min(cols-1,u+1)
+  const a=Math.max(0,v-1),b=Math.min(rows-1,v+1)
+  const dx=(terrain.at(l,v)-terrain.at(r,v))/((r-l)*step)
+  const dz=(terrain.at(u,a)-terrain.at(u,b))/((b-a)*step)
+  const inv=1/Math.hypot(dx,1,dz)
+  normal.setXYZ(j*(n+1)+i,dx*inv,inv,dz*inv)
+ }
+ for(let i=0;i<=n;i++){smoothEdge(i,0);smoothEdge(i,m)}
+ for(let j=1;j<m;j++){smoothEdge(0,j);smoothEdge(n,j)}
+ matchEdges(normal)
  return g
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=4'
+import {outcrop} from './crags.js?v=5'
 function rocks(art,ground){
  const rocks=['outcrop','outcrop1','outcrop2']
  for(const [index,key] of rocks.entries())art.geometry(key,outcrop(index))
@@ -237,11 +274,9 @@ export function buildElbrus(scene,art,terrain,refresh){
  // Use 20 m detail across the caldera and the upper glacier, with wider
  // sampling on the distant valleys. Match the outermost grid at the seams.
  for(let j=(54000-north)/step;j<rows-1;j+=100)for(let i=0;i<cols-1;i+=100){
-  const x=west+(i+50)*step,z=north+(j+50)*step
-  const summitArea=Math.hypot(x-summit[0],z-summit[1])<5800
-  const stride=summitArea||Math.hypot(x+18700,z-69000)<6500||Math.hypot(x+15000,z-72300)<5100?1:4
-  const mesh=new T.Mesh(patch(terrain,i,j,Math.min(cols-1,i+100),Math.min(rows-1,j+100),stride),material)
+  const mesh=new T.Mesh(elbrusPatch(terrain,i,j),material)
   mesh.name='Эльбрус'
+  mesh.receiveShadow=true
   group.add(mesh)
  }
  scene.add(group)
