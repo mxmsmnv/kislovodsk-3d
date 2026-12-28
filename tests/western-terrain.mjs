@@ -53,5 +53,12 @@ test('All western ground materials share one satellite image and retain seasonal
   assert.match(shader.vertexShader,/groundPos=.*modelMatrix/)
   assert.match(shader.fragmentShader,/texture2D\(regionMap/)
   assert.match(shader.fragmentShader,/if\(snow>0\.\)/)
+  if(tile===hills){
+   assert.equal(shader.uniforms.cliffColor.value.colorSpace,T.SRGBColorSpace)
+   assert.equal(shader.uniforms.cliffNormal.value.colorSpace,T.NoColorSpace)
+   assert.match(shader.fragmentShader,/mountainSurface\(surface\*relief/)
+   assert.match(shader.fragmentShader,/texture2D\(cliffColor,q\.zy\)/)
+   assert.match(shader.fragmentShader,/texture2D\(cliffColor,q\.xy\)/)
+  }else assert.equal(shader.uniforms.cliffColor,undefined)
  }
 })

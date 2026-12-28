@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
-import {rockMaterial} from './crags.js?v=12'
+import {rockMaterial} from './crags.js?v=13'
 import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=501'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
 import {architectureMaterial} from './architecture-material.js?v=5'
@@ -213,6 +213,9 @@ export function studio(scene,record,compact=false){
   }
  }
  return {place,level,conifer,tree,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
-  geometry(name,shape){geometries[name]=shape}
+  geometry(name,shape,material){
+   geometries[name]=shape
+   if(material)materials.set(name,material)
+  }
  }
 }

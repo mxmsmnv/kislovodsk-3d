@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resortTerrain,resortRiver} from '../docs/resort-terrain.js'
 import {Group} from '../docs/three.module.min.js'
-import {hillsideFir} from '../docs/resort-life.js'
+import {hillsideFir,hillsideFirMaterial} from '../docs/resort-life.js'
 import {resortWater,resortLakes,dombayLine,arkhyzLine,resortStreets} from '../docs/resort-data.js'
 import {elbrusTerrain,valleyRibbon} from '../docs/elbrus.js'
 import {elbrusBounds,registerElbrus} from '../docs/elbrus-places.js'
@@ -354,36 +354,42 @@ test('The mountain fir has staggered branch tips and a buried trunk within the c
  assert.ok(Math.max(...tips)-Math.min(...tips)>.05)
 })
 
-test('Mountain fir boughs have separate hanging tips, paired shoots and enclosed undersides',()=>{
- const {attributes:{position:p},index}=hillsideFir()
- const radius=i=>Math.hypot(p.getX(i),p.getZ(i))
- const edges=new Map(),roots=new Set()
- let tops=0,undersides=0
- for(let i=0;i<index.count;i+=3){
-  const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
-  for(const [u,v] of [[a,b],[b,c],[c,a]]){
-   const key=Math.min(u,v)*p.count+Math.max(u,v)
-   edges.set(key,(edges.get(key)??0)+1)
-  }
-  if(Math.max(radius(a),radius(b),radius(c))<.02)continue
-  const up=(p.getX(a)-p.getX(b))*(p.getZ(c)-p.getZ(b))-(p.getZ(a)-p.getZ(b))*(p.getX(c)-p.getX(b))
-  assert.notEqual(up,0)
-  if(up>0)tops++
-  else undersides++
-  for(const j of [a,b,c])if(radius(j)===0&&p.getY(j)<1)roots.add(j)
+test('Mountain fir sprays taper and hang at different angles around the stem',()=>{
+ const {attributes:{position:p,normal,uv},index}=hillsideFir()
+ const roots=new Set(),angles=new Set()
+ let hanging=0,sloping=0
+ for(let i=0;i<index.count;i+=6){
+  const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2),d=index.getX(i+5)
+  if(uv.getX(a)===uv.getX(c))continue
+  const y=(p.getY(a)+p.getY(b))*.5
+  const tip=(p.getY(c)+p.getY(d))*.5
+  const x=(p.getX(c)+p.getX(d))*.5,z=(p.getZ(c)+p.getZ(d))*.5
+  assert.ok(Math.abs(p.getX(a)+p.getX(b))+Math.abs(p.getZ(a)+p.getZ(b))<.0001)
+  assert.ok(Math.abs(p.getY(a)-p.getY(b))<.2)
+  if(tip===1)continue
+  assert.ok(tip<y)
+  roots.add(y.toFixed(2))
+  angles.add(Math.atan2(z,x).toFixed(1))
+  if(normal.getY(a)<.3)hanging++
+  else sloping++
  }
- assert.equal(tops,undersides)
- assert.ok([...edges.values()].every(n=>n===1||n===2))
- assert.equal([...edges.values()].filter(n=>n===1).length,12)
- assert.ok(roots.size>=24)
- for(const root of roots){
-  const tip=root+2
-  assert.ok(p.getY(tip)<p.getY(root))
-  assert.ok(p.getY(root+4)>p.getY(root))
-  assert.ok(p.getY(root+5)<p.getY(root))
-  for(const wing of [root+1,root+3]){
-   assert.ok(radius(wing)<radius(tip))
-   assert.ok(p.getY(wing)>p.getY(tip))
-  }
+ assert.ok(roots.size>24&&angles.size>30)
+ assert.ok(hanging>=24&&sloping>=72)
+})
+
+test('The transparent needle cutout leaves gaps and preserves the solid trunk at all distances',()=>{
+ const material=hillsideFirMaterial()
+ assert.equal(material.map,hillsideFirMaterial().map)
+ assert.ok(material.vertexColors&&material.alphaTest>0&&material.map.generateMipmaps)
+ const {data,width,height}=material.map.image
+ const {uv}=hillsideFir().attributes
+ const alpha=(x,y)=>data[4*(x+y*width)+3]
+ assert.equal(alpha(Math.floor(uv.getX(0)*width),Math.floor(uv.getY(0)*height)),255)
+ let opaque=0
+ for(let x=16;x<width;x++){
+  assert.equal(alpha(x,0),0)
+  assert.equal(alpha(x,height-1),0)
+  for(let y=0;y<height;y++)if(alpha(x,y))opaque++
  }
+ assert.ok(opaque>width*height*.25&&opaque<width*height*.6)
 })

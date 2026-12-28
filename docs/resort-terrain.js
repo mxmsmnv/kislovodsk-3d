@@ -12,7 +12,7 @@ import {sofiaFalls,sofiaPoint} from './sofia.js?v=1'
 import {resortActivity} from './resort-activity.js?v=1'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
-import {resortLife} from './resort-life.js?v=11'
+import {resortLife} from './resort-life.js?v=12'
 import {village} from './gum.js?v=15'
 
 const {hypot,atan2,PI}=Math
@@ -421,8 +421,8 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
   ...dombayActivity(height),...arkhyzActivity(height)
  ])
  const falls=sofiaFalls(road,height)
- return {land,road,activity,update(time,cam,enabled,day,season){
-  life(time,cam,enabled,day,season)
+ return {land,road,activity,treeNearby:life.treeNearby,update(time,cam,enabled,day,season){
+  life.update(time,cam,enabled,day,season)
   falls(time,cam,season,day)
  },lifts,lakes:resortLakes.map(([, ,ring])=>ring.flat())}
 }

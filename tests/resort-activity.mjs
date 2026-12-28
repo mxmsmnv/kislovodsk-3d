@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Group,Vector3} from '../docs/three.module.min.js'
 import {slopeLife} from '../docs/slope-life.js'
+import {roadAt} from '../docs/jily.js?v=35'
 import {resortPlantBlocked} from '../docs/resort-life.js'
 import {resortPlaces} from '../docs/dombay-places.js'
 import {studio} from '../docs/studio.js'
@@ -94,6 +95,57 @@ test('Slope trees keep one rooted instance per site and snow clears in spring',(
  update(cam,'spring',true)
  assert.deepEqual(color.array,summer)
  update(cam,'spring',false)
+ assert.ok(root.children.every(mesh=>!mesh.visible))
+})
+
+test('Mountain undergrowth follows the terrain, clears roads and returns after winter',()=>{
+ const root=new Group(),update=slopeLife(root,ground,false)
+ const cam={position:new Vector3(-87961,757,67480)}
+ update(cam,'summer',true,5)
+ const [,shrubs,flowers,grass]=root.children
+ assert.ok(shrubs.geometry.attributes.uv&&shrubs.material.map)
+ const petals=flowers.geometry.attributes.position
+ assert.ok(petals.getY(1)<0&&petals.getY(3)>.8)
+ assert.equal(flowers.geometry.index.count,42)
+ assert.ok(flowers.geometry.attributes.color.getY(1)>flowers.geometry.attributes.color.getX(1))
+ assert.ok(grass.count>100&&grass.count<=grass.instanceMatrix.count)
+ const mask=grass.material.map.image
+ for(let i=0;i<mask.width;i++)assert.equal(mask.data[i*4+3],0)
+ assert.ok(mask.data.some((v,i)=>i%4===3&&v>225))
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <normal_fragment_begin>'}
+ grass.material.onBeforeCompile(shader)
+ assert.match(shader.fragmentShader,/normal\*faceDirection/)
+ assert.equal(shader.uniforms.meadowTime.value,5)
+ for(const mesh of [shrubs,flowers,grass]){
+  assert.ok(mesh.visible)
+  const data=mesh.instanceMatrix.array
+  for(let i=0;i<mesh.count;i++){
+   const [x,y,z]=data.subarray(16*i+12,16*i+15)
+   assert.ok(Math.abs(y-ground(x,z))<.05)
+   assert.equal(resortPlantBlocked(x,z),false)
+   assert.equal(roadAt(x,z,7.9,true),undefined)
+  }
+ }
+ const patches=grass.instanceMatrix.array.slice(0,grass.count*16)
+ const summer=grass.instanceColor.array.slice(0,grass.count*3)
+ update(cam,'winter',true)
+ assert.ok(!grass.visible&&!flowers.visible&&shrubs.visible)
+ update(cam,'fall',true)
+ assert.ok(grass.visible&&!flowers.visible)
+ assert.notDeepEqual(grass.instanceColor.array.slice(0,grass.count*3),summer)
+ update(cam,'spring',true)
+ assert.ok(grass.visible&&flowers.visible)
+ update(cam,'summer',true,8)
+ assert.deepEqual(grass.instanceMatrix.array.slice(0,grass.count*16),patches)
+ assert.deepEqual(grass.instanceColor.array.slice(0,grass.count*3),summer)
+ assert.equal(shader.uniforms.meadowTime.value,8)
+ cam.position.y+=200
+ update(cam,'summer',true)
+ assert.ok(!grass.visible&&shrubs.visible)
+ cam.position.y-=200
+ update(cam,'summer',true)
+ assert.ok(grass.visible)
+ update(cam,'summer',false)
  assert.ok(root.children.every(mesh=>!mesh.visible))
 })
 

@@ -2,14 +2,74 @@ import {elbrusBounds} from './elbrus-places.js?v=4'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
 
+// The same rock material as Sulak Canyon. Project it on both vertical
+// faces and the ground plane so the texture does not stretch up a cliff.
+const mountainSurface=`
+ uniform sampler2D cliffColor,cliffNormal;
+ uniform float cliffReady;
+ vec3 mountainSurface(vec3 base,vec3 light,vec3 n,float rangeM){
+  if(rangeM>3400.||natural<.5||cliffReady<1.||detailReady<1.)return base;
+  vec3 p=groundPos;
+  float fade=1.-smoothstep(1000.,3400.,rangeM);
+  float nearWeight=1.-smoothstep(60.,420.,rangeM);
+  vec2 xy=p.xz+p.y*vec2(.41,-.34);
+  float broad=texture2D(landGrain,xy/1080.).r-.5;
+  float variation=texture2D(landGrain,(xy+vec2(21.,-17.)*broad)/190.).r-.5;
+  float grain=texture2D(landGrain,xy/46.).r-.5;
+  vec2 fieldUV=mat2(.78,.63,-.63,.78)*(p.xz+vec2(9.,-6.)*variation);
+  vec3 pasture=texture2D(turfMap,fieldUV/76.).rgb;
+  vec3 turf=texture2D(turfMap,p.xz/11.).rgb;
+  vec3 grass=mix(pasture,turf,.18+.45*nearWeight);
+  // Northern exposures and hollows retain greener grass. Thin cover
+  // on the ridges opens up into scree and bare rock.
+  float moisture=clamp(.47+.32*n.z+.54*broad+.46*variation+.27*grain,0.,1.);
+  vec3 meadow=mix(vec3(.285,.226,.102),vec3(.095,.187,.057),moisture);
+  meadow=mix(meadow,vec3(.044,.112,.039),smoothstep(.61,.92,moisture+.21*grain));
+  float lightness=clamp(.55+3.4*dot(grass,vec3(.24,.69,.07)),.48,1.47);
+  meadow*=lightness*mix(.81,1.16,smoothstep(-.32,.33,broad+.55*variation));
+  meadow*=mix(vec3(1.),vec3(.84,1.25,1.08),spring);
+  meadow=mix(meadow,vec3(.292,.152,.043)*lightness,fall*.76);
+  vec3 weights=pow(abs(n),vec3(4.));
+  weights/=max(.001,dot(weights,vec3(1.)));
+  vec3 q=p/21.;
+  q.xz+=vec2(.52,-.42)*variation;
+  q.y+=.082*q.x-.037*q.z+.27*broad+.13*variation;
+  vec3 face=texture2D(cliffColor,q.zy).rgb*weights.x+
+            texture2D(cliffColor,q.xz).rgb*weights.y+
+            texture2D(cliffColor,q.xy).rgb*weights.z;
+  vec3 scree=texture2D(stoneMap,fieldUV/39.).rgb;
+  vec3 stone=mix(scree,face,.59+.27*nearWeight);
+  // Cooler limestone in the Caucasus, with a little warm staining.
+  float luma=dot(stone,vec3(.22,.69,.09));
+  stone=mix(stone,vec3(luma)*vec3(.94,.99,1.10),.59);
+  vec2 ripple=texture2D(cliffNormal,q.zy).xy*weights.x+
+              texture2D(cliffNormal,q.xy).xy*weights.z+
+              texture2D(cliffNormal,q.xz).xy*weights.y-.5;
+  float pores=dot(ripple,vec2(-.42,.57));
+  stone*=clamp(1.14+.49*broad+.27*variation+pores*nearWeight,.62,1.6);
+  float roughness=1.-abs(n.y)+.18*variation+.08*grain+.08*(face.r-.34);
+  float bare=smoothstep(.075,.38,roughness);
+  bare=max(bare,smoothstep(1190.,1940.,p.y+140.*broad+83.*variation));
+  vec3 colour=mix(meadow,stone,bare);
+  float drift=smoothstep(.25,.83,n.y+.21*variation+.13*grain);
+  float ice=smoothstep(1980.,2660.,p.y+220.*broad+140.*variation);
+  vec3 frost=vec3(.73,.82,.9)*(.88+.17*grain+.13*variation);
+  colour=mix(colour,frost,max(ice,snow)*drift);
+  vec3 sun=clamp(light,vec3(.025),vec3(1.13));
+  return mix(base,colour*sun,fade*.94);
+ }
+`
+
 // Copernicus Sentinel-2 L2A, S2A_38TLP_20250823_0_L2A. Grid spans 32 by 40 km.
-// Fine-scale albedo from Poly Haven, aerial_grass_rock and rocky_terrain_02.
-export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap){
+// Fine-scale albedo and normals from Poly Haven.
+export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap,regional=[]){
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
- function load(name,repeat){
+ const cliffReady={value:0}
+ function load(name,repeat,cliff=false,linear=false){
   const tx=loader.load(name+'.jpg',()=>{
-   if(repeat)detailReady.value+=.5
+   if(cliff)cliffReady.value+=.5
+   else if(repeat)detailReady.value+=.5
    else{
     if(compact){
      // One texel per 20 m for the regional layer. The nearby terrain uses
@@ -26,21 +86,40 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
    }
    refresh()
   })
-  tx.colorSpace=T.SRGBColorSpace
+  if(!linear)tx.colorSpace=T.SRGBColorSpace
   if(repeat)tx.wrapS=tx.wrapT=T.RepeatWrapping
   tx.anisotropy=4
   return {value:tx}
  }
  const shared={landGrain:{value:reliefNoise()},regionReady,regionMap:load('kislovodsk-august',false)}
  const fine={detailReady,turfMap:load('aerial_grass_rock',true),stoneMap:load('rocky_terrain_02',true)}
+ const cliffs={cliffReady,cliffColor:load('cliff_side_diff_1k',true,true),
+  cliffNormal:load('cliff_side_nor_gl_1k',true,true,true)}
  for(const obj of [...surfaces,hills]){
   if(!obj)continue
   const mat=obj.material,before=mat.onBeforeCompile
   const key=mat.customProgramCacheKey()
-  mat.customProgramCacheKey=()=>key+'landscape113'
+  mat.customProgramCacheKey=()=>key+'landscape114'
   mat.onBeforeCompile=(s,renderer)=>{
    before.call(mat,s,renderer)
    Object.assign(s.uniforms,shared,fine)
+   if(s.uniforms.strata||regional.includes(obj)){
+    Object.assign(s.uniforms,cliffs)
+    s.fragmentShader=s.fragmentShader.replace('void main() {',mountainSurface+'\nvoid main() {')
+    // Use the incident light before seasonal colour replaces the ground.
+    // Dividing the finished snow by the underlying grass clips the highlights.
+    const light='(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)/max(diffuseColor.rgb,vec3(.045))'
+    if(s.uniforms.strata){
+     s.fragmentShader=s.fragmentShader.replace('mist=mix(mist*(1.-cap*.74)',`
+      vec3 naturalSlope=mountainSurface(surface*relief,${light},norm,depth);
+      surface=naturalSlope/max(relief,.01);
+      mist=mix(mist*(1.-cap*.74)`)
+    }else{
+     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight=mountainSurface(outgoingLight,${light},inverseTransformDirection(normal,viewMatrix),length(vViewPosition));
+      #include <opaque_fragment>`)
+    }
+   }
    // Continue the outermost texels of the Elbrus survey onto the neighbouring
    // terrain. Fade back to the regional palette over the first few ridges.
    if(obj!==hills&&elbrusMap&&obj.material.map===elbrusMap){

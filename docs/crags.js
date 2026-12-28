@@ -78,6 +78,7 @@ export function outcrop(seed=0){
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  g.computeVertexNormals()
+ g.userData.seam=bed
  return g
 }
 
@@ -108,9 +109,17 @@ export function rockMaterial(coverage){
    // Distant beds recede into their anchor points instead of disappearing
    // at a hard altitude threshold. Static outcrops use the unscaled material.
    shader.uniforms.bedCoverage=coverage
-   shader.vertexShader='uniform vec2 bedCoverage;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   shader.vertexShader='uniform vec2 bedCoverage;\nattribute float bedInset;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     #ifdef USE_INSTANCING
+     // Lower the skirt vertically, without moving the exposed crest
+     // sideways when the slope changes abruptly under the slab.
+     if(bedInset>0. && position.y<.16){
+      mat3 axes=mat3(instanceMatrix);
+      vec3 lengths=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+      vec3 vertical=vec3(axes[0].y,axes[1].y,axes[2].y)/lengths;
+      transformed-=vertical*(bedInset*(1.-smoothstep(.03,.16,position.y)));
+     }
      float rangeToBed=length(cameraPosition.xz-instanceMatrix[3].xz);
      transformed*=bedCoverage.x*(1.-smoothstep(.72*bedCoverage.y,bedCoverage.y,rangeToBed));
     #endif
@@ -168,6 +177,7 @@ export function crags(scene,height,compact=false){
  const material=rockMaterial(coverage)
  function batch(geometry,name){
   const mesh=new T.InstancedMesh(geometry,material,capacity)
+  geometry.setAttribute('bedInset',new T.InstancedBufferAttribute(new Float32Array(capacity),1))
   mesh.name=name
   mesh.count=0
   mesh.visible=false
@@ -182,6 +192,7 @@ export function crags(scene,height,compact=false){
  const block=new T.Object3D(),normal=new T.Vector3(),up=new T.Vector3(0,1,0)
  const stone=new T.Color(),layer=new T.Color(),snow=new T.Color('#dbe3e6')
  const maxScreeSlope=1.65
+ const support=new T.Vector3()
  // Give each fragment its own ground contact, including at changes of
  // pitch. A single projection from the parent slab would leave gaps.
  function scatter({i,j,u,v,dx,dz,slope,depth,color},limit){
@@ -223,11 +234,20 @@ export function crags(scene,height,compact=false){
   block.scale.set(width,depth*relief,depth)
   block.updateMatrix()
   const mesh=beds[variant]
+  // A broad slope normal can span two different terrain triangles.
+  // Sample the lower seam so the exposed ledge meets the ground.
+  let inset=0
+  for(const p of mesh.geometry.userData.seam){
+   support.fromArray(p).applyMatrix4(block.matrix)
+   const ground=height(support.x,support.z)
+   if(Number.isFinite(ground))inset=Math.max(inset,support.y-ground+.15)
+  }
+  mesh.geometry.attributes.bedInset.setX(mesh.count,Math.min(inset,depth*.8))
   mesh.setMatrixAt(mesh.count,block.matrix)
   mesh.setColorAt(mesh.count++,color)
  }
 
- function extend({i,j,u,v,dx,dz,h,slope,width,depth,variant},side){
+ function extend({i,j,u,v,dx,dz,h,slope,width,depth,variant,direction,dip},side){
   const scale=.8+.23*noise(i+side,j+17)
   // Deeply fractured slabs have narrow tips. Increase the overlap on
   // cliffs so a change in pitch does not expose a gap between them.
@@ -242,14 +262,15 @@ export function crags(scene,height,compact=false){
   const gradient=hypot(gx,gz)
   // Reject opposite faces and changes of direction greater than 27 degrees.
   if(!(gradient>.5&&gradient<3.2&&dx*gx+dz*gz>.89*slope*gradient))return false
-  const dip=.14*(noise(i+side,j+15)-.5)
   // Adjacent blocks must not repeat the same fracture pattern.
   const nextVariant=(variant+1+floor(noise(i+17,j-31+side)*(beds.length-1)))%beds.length
   layer.copy(stone).multiplyScalar(.93+.12*noise(i+side,j+7))
-  const angle=.34*(noise(i+side,j-18)-.5)
+  // Keep the same bedding direction across the fracture. A small change
+  // in tilt breaks the surface without turning the next slab end over end.
   const next={i:i+side*11,j:j+7,u:x,v:z,h:y,dx:gx,dz:gz,slope:gradient,
-   width:width*scale,depth:depth*scale,variant:nextVariant}
-  bed(next,next.width,next.depth,angle,dip,nextVariant,layer)
+   width:width*scale,depth:depth*scale,variant:nextVariant,
+   direction:direction+.12*(noise(i+side,j-18)-.5),dip:dip+.08*(noise(i+side,j+15)-.5)}
+  bed(next,next.width,next.depth,next.direction,next.dip,nextVariant,layer)
   return next
  }
 
@@ -317,9 +338,9 @@ export function crags(scene,height,compact=false){
     const side=noise(i-4,j+6)>.5?1:-1
     // Trace the contour in both directions. Re-sample the slope at
     // each step so a broken ridge can turn or terminate naturally.
-    const span=1+floor(3*noise(i,j+14))
+    const span=1+floor(3*noise(i,j+14))+Math.round(2*smoothstep(slope,1.2,2.4))
     for(const sign of [side,-side]){
-     let site={...slopes[k],width,depth,variant}
+     let site={...slopes[k],width,depth,variant,direction,dip}
      for(let n=0;n<span&&extensions&&count<bedLimit;n++){
       site=extend(site,sign)
       if(!site)break
@@ -339,6 +360,10 @@ export function crags(scene,height,compact=false){
   }
   for(const mesh of meshes){
    if(!mesh.count)continue
+   const inset=mesh.geometry.attributes.bedInset
+   inset.clearUpdateRanges()
+   inset.addUpdateRange(0,mesh.count)
+   inset.needsUpdate=true
    mesh.instanceMatrix.clearUpdateRanges()
    mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
    mesh.instanceMatrix.needsUpdate=true

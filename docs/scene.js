@@ -22,7 +22,7 @@ import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=12'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
-import {slopeLife} from './slope-life.js?v=2'
+import {slopeLife} from './slope-life.js?v=3'
 let troutLife,slopes
 import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=5'
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
@@ -473,7 +473,7 @@ import {parkRoutes} from './terrenkur.js?v=355'
 import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
-import {updateBoulevard,boulevardClear} from './boulevard.js?v=353'
+import {updateBoulevard,boulevardClear} from './boulevard.js?v=354'
 import {garage,cars,preview} from './garage.js?v=2751'
 import {mapSession} from './map-session.js?v=277'
 import {driverLights} from './driver-lights.js?v=6'
@@ -552,7 +552,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=582'
+import {landscape} from './landscape.js?v=583'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -692,7 +692,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=548'
+import {studio} from './studio.js?v=549'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -708,7 +708,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=579'
 import {waterfront} from './waterfront.js?v=38'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=527'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=528'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -729,7 +729,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=25'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=26'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -739,12 +739,12 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=32'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=33'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=6'
 import {liftPanel} from './dombay-panel.js?v=5'
 import {resortRoads,resortRivers} from './resort-roads.js?v=5'
 import {resortTrees} from './resort-data.js?v=4'
-import {resortPlantBlocked} from './resort-life.js?v=11'
+import {resortPlantBlocked} from './resort-life.js?v=12'
 import {maraTerrain,buildMara} from './mara-terrain.js?v=10'
 import {maraRoads,maraWater} from './mara.js?v=7'
 import {maraTrees} from './mara-data.js?v=3'
@@ -1542,7 +1542,7 @@ function northernGarages(){
  art.level('land')
 }
 import {facadeRelief,hillsideGrade} from './facade-relief.js?v=18'
-import {crags} from './crags.js?v=12'
+import {crags} from './crags.js?v=13'
 import {roofDetails} from './roof-details.js?v=9'
 let facadeDetails,updateCrags,roofTrim,approaches
 function buildings(){
@@ -2811,7 +2811,7 @@ async function setup(){
  renderYarEstate(art,height,city.b,atlas)
  renderChurches(art,height,atlas)
  troutLife=lakeside(art,(x,z)=>terrainSurface(roadVertex,x,z,20),d.lake,scene)
- slopes=slopeLife(scene,height,touchDevice)
+ slopes=slopeLife(scene,height,touchDevice,resortScene?.treeNearby)
  raduga(art,height,atlas.keys.get('r38').n)
  busDistrict(scene,art,height)
  drawTerminal(scene,art,height,city)
@@ -3177,7 +3177,7 @@ async function setup(){
  details=seasonalDetails(scene,seasonalRoads,walkways,obstacles.ground,
   (x,z)=>walkers.roads(x,z)||obstacles.blocked(x,z),touchDevice,zebraSites)
  updateBoulevardPair=boulevardPair(scene,height)
- const imagery=landscape([...localSurfaces,...regionalSurfaces],mountains,refresh,touchDevice,airportScene?.land,elbrusScene?.userData.map)
+ const imagery=landscape([...localSurfaces,...regionalSurfaces],mountains,refresh,touchDevice,airportScene?.land,elbrusScene?.userData.map,regionalSurfaces)
  routes=parkRoutes(T,d,[ground,near],refresh,touchDevice,view=>fly(...view))
  updateEarth=horizon(scene,cam,refresh,imagery,touchDevice)
  const regions=[airportScene,pass,alpine,maraScene,resortScene].filter(Boolean)
@@ -3355,7 +3355,7 @@ function frame(t){
  fountainAmbience?.update(cam.position,yaw,winter)
  updateBoulevardPair(t*.001,cam,walkers.enabled,sound.audible)
  troutLife(t*.001,cam,season)
- slopes(cam,season,on.trees)
+ slopes(cam,season,on.trees,t*.001)
  details.update(t*.001,cam,season,exposure.day,on.trees,walkers.enabled)
  if(carTrip||groundMode==='moto')roadLights.update(night,carControls.braking||keyboard.braking)
  if(on.cars)drive(t*.001)

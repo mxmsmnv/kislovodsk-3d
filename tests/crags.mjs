@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera,Matrix4,Vector3} from '../docs/three.module.min.js'
 import {crags,outcrop,rockMaterial} from '../docs/crags.js'
 import {mountainTerrain} from '../docs/jilyTerrain.js'
+import {resortTerrain} from '../docs/resort-terrain.js'
 import {roadAt,indexRoad} from '../docs/jily.js?v=35'
 import {bermamytLine} from '../docs/bermamyt-road.js'
 
@@ -222,6 +223,41 @@ test('Cliff strata stay shallow and loose rubble does not cling to a steep wall'
   }
  }
  assert.ok(slabs>0)
+})
+
+test('Fractured beds in the Dombay gorge tuck their lower seams into the slope',()=>{
+ const bytes=readFileSync(new URL('../docs/resort-relief.bin',import.meta.url))
+ const {surface}=resortTerrain(Uint8Array.from(bytes).buffer)
+ const scene=new Scene(),view=new PerspectiveCamera()
+ const x=-87502,z=68002
+ view.position.set(x,surface(x,z)+120,z)
+ crags(scene,surface)(view,'summer')
+ const matrix=new Matrix4(),point=new Vector3()
+ let slabs=0,open=0,seated=0
+ for(const mesh of scene.children){
+  if(mesh.name==='Осыпь')continue
+  const {bedInset}=mesh.geometry.attributes
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,matrix)
+   const [u,,v]=matrix.elements.slice(12,15)
+   if(Math.hypot(u-x,v-z)>140)continue
+   slabs++
+   const inset=bedInset.getX(i)
+   assert.ok(Number.isFinite(inset)&&inset>=0)
+   let gap=-Infinity
+   for(const p of mesh.geometry.userData.seam){
+    // The entire lower ring lies below the shader's transition band.
+    assert.ok(p[1]<=.03)
+    point.fromArray(p).applyMatrix4(matrix)
+    const y=surface(point.x,point.z)
+    gap=Math.max(gap,point.y-y)
+   }
+   if(gap>0)open++
+   if(gap-inset<=0)seated++
+  }
+ }
+ assert.ok(slabs>50&&open>20)
+ assert.ok(seated/slabs>.97)
 })
 
 test('Steep faces form continuous bands of overlapping rock along the contour',()=>{
