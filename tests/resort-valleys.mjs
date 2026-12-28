@@ -13,11 +13,12 @@ const bytes=name=>Uint8Array.from(readFileSync(new URL('../docs/'+name,import.me
 const resort=resortTerrain(bytes('resort-relief.bin'))
 const elbrus=elbrusTerrain(bytes('elbrus-height.bin'))
 
-test('Ridge diagonals follow the surrounding survey without adding vertices or faces',()=>{
+test('Ridge diagonals follow the surrounding survey across the refined slopes',()=>{
  const {geometry}=resort
  const {position}=geometry.attributes
- assert.equal(position.count,258332)
- assert.equal(geometry.index.count/3,513721)
+ const extra=position.count-258332
+ assert.ok(extra>0&&extra<=.02*258332)
+ assert.equal(geometry.index.count/3,513721+extra*2)
  for(const [x,z,expected] of [[-93800,69000,2293.35],[-76600,56600,2347.3],[-126600,33800,2062.55]]){
   assert.ok(Math.abs(resort.surface(x,z,true)-expected)<.001)
   const corners=[]
@@ -25,23 +26,74 @@ test('Ridge diagonals follow the surrounding survey without adding vertices or f
    if(Math.abs(position.getX(i)-x)===200&&Math.abs(position.getZ(i)-z)===200)corners.push(i)
   }
   assert.equal(corners.length,4)
-  const faces=[]
-  for(let i=0;i<geometry.index.count;i+=3){
-   const tri=geometry.index.array.subarray(i,i+3)
-   if(tri.every(j=>corners.includes(j)))faces.push(tri)
+  // A split perimeter edge leaves the original diagonal intact.
+  const shared=[],indices=geometry.index.array
+  for(let i=0;i<indices.length;i+=3){
+   for(let j=0;j<3;j++){
+    const u=indices[i+j],v=indices[i+(j+1)%3]
+    if(!corners.includes(u)||!corners.includes(v))continue
+    if(position.getX(u)+position.getX(v)===2*x&&position.getZ(u)+position.getZ(v)===2*z)shared.push(u,v)
+   }
   }
-  assert.equal(faces.length,2)
-  const shared=faces[0].filter(i=>faces[1].includes(i))
-  assert.equal(shared.length,2)
+  assert.equal(shared.length,4)
+  assert.equal(shared[0],shared[3])
+  assert.equal(shared[1],shared[2])
   assert.ok(Math.abs((position.getY(shared[0])+position.getY(shared[1]))/2-expected)<.001)
-  // The two triangles must remain consistently wound after the flip.
-  for(const [a,b,c] of faces){
-   const dx=position.getX(b)-position.getX(a),dz=position.getZ(b)-position.getZ(a)
-   assert.ok(dz*(position.getX(c)-position.getX(a))-dx*(position.getZ(c)-position.getZ(a))>0)
-  }
  }
  for(const line of [dombayLine,arkhyzLine,...resortStreets.map(([, ,line])=>line)]){
   assert.ok(line.every(([, ,h])=>h<2380))
+ }
+})
+
+test('The high ridge uses a shared, bounded midpoint on both sides of each split',()=>{
+ const {geometry}=resort
+ const {position:p}=geometry.attributes
+ const raw=bytes('resort-relief.bin')
+ const count=new Uint32Array(raw,0,2)[0]
+ const survey=new Uint16Array(raw,8,count*3)
+ for(let i=0;i<count;i++){
+  assert.equal(p.getX(i),survey[3*i]*1.25-136000)
+  assert.equal(p.getZ(i),survey[3*i+1]*1.25-5200)
+ }
+ const samples=new Map()
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i)
+  if(x%200===0&&z%200===0)samples.set(x*100000+z,i)
+ }
+ const get=(x,z)=>samples.get(x*100000+z)
+ const extra=p.count-258332
+ const uses=new Uint8Array(extra*2)
+ const edges=new Map(),halves=new Map()
+ for(let i=0;i<extra;i++){
+  const mid=count+i,x=p.getX(mid),z=p.getZ(mid)
+  const dx=x%400?200:0,dz=z%400?200:0
+  assert.equal(dx+dz,200)
+  assert.equal(get(x,z),mid)
+  const a=get(x-dx,z-dz),b=get(x+dx,z+dz)
+  assert.ok(a<count&&b<count)
+  assert.ok(Math.abs(p.getY(mid)-(p.getY(a)+p.getY(b))*.5)<=48.001)
+  edges.set(a*count+b,i)
+  edges.set(b*count+a,i)
+  halves.set(mid*count+a,2*i)
+  halves.set(mid*count+b,2*i+1)
+ }
+ const index=geometry.index.array
+ for(let i=0;i<index.length;i+=3){
+  for(let j=0;j<3;j++){
+   const a=index[i+j],b=index[i+(j+1)%3]
+   if(a<count&&b<count)assert.ok(!edges.has(a*count+b),'An unsplit edge crosses the midpoint')
+   if(a<count||a>=count+extra||b>=count)continue
+   const part=halves.get(a*count+b)
+   if(part!==undefined)uses[part]++
+  }
+ }
+ assert.ok(uses.every(n=>n===1),'Both half edges must be used in opposite directions')
+ for(const [x,z,dx,dz] of [[-93400,68800,200,0],[-93200,69400,0,200]]){
+  const a=get(x-dx,z-dz),b=get(x+dx,z+dz),mid=get(x,z)
+  const before=p.getY(get(x-3*dx,z-3*dz)),after=p.getY(get(x+3*dx,z+3*dz))
+  const expected=(9*(p.getY(a)+p.getY(b))-before-after)/16
+  assert.ok(Math.abs(p.getY(mid)-expected)<.001)
+  assert.ok(Math.abs(resort.surface(x,z,true)-expected)<.001)
  }
 })
 

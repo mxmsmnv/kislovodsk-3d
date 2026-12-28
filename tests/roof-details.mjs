@@ -161,3 +161,56 @@ test('Dormers face downhill, intersect the roof and stay below its ridge',()=>{
   assert.equal(windows.count,0)
  }
 })
+
+test('Chimney aprons meet both pitches and their hoods cover a clear flue',()=>{
+ for(const id of [3,9,21])for(const reverse of [false,true]){
+  const pts=[[0,0],[19,1],[20,15],[1,14]].map(p=>new T.Vector2(...p))
+  if(reverse)pts.reverse()
+  const scene=new T.Scene(),details=roofDetails(scene,true)
+  const palette=[0,0,new T.Color('#a39991'),new T.Color('#77422f')]
+  const camera=new T.PerspectiveCamera(55,1,.1,500)
+  const roof=[]
+  let ridge
+  roofscape(pts,T.ShapeUtils.triangulateShape(pts,[]),id,'private',2,
+   (p,h)=>roof.push(new T.Vector3(p.x,11+h,p.y)),(a,b,h,hips,corners)=>{
+    ridge=11+h
+    details.add(a,b,ridge,'private',id,palette,hips,h,corners)
+   })
+  camera.position.set(11,27,37)
+  camera.lookAt(11,11,6)
+  details.update(camera,{houses:true,private:true})
+  const [caps,vents]=scene.children
+  assert.equal(vents.count,1)
+  const matrix=new T.Matrix4()
+  vents.getMatrixAt(0,matrix)
+  const {position,normal}=vents.geometry.attributes
+  assert.ok(position.count<=60*3)
+  assert.ok(caps.geometry.attributes.position.count<=24*3)
+  const point=new T.Vector3()
+  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(let i=0;i<position.count;i++){
+   assert.ok(Math.abs(point.fromBufferAttribute(normal,i).length()-1)<1e-5)
+   point.fromBufferAttribute(position,i)
+   if(point.y>-.3)continue
+   ray.origin.copy(point.applyMatrix4(matrix))
+   ray.origin.y=ridge+2
+   let surface
+   for(let j=0;j<roof.length;j+=3){
+    const hit=ray.intersectTriangle(roof[j],roof[j+1],roof[j+2],false,new T.Vector3())
+    if(hit)surface=hit.y
+   }
+   assert.ok(surface>point.y&&surface<ridge)
+  }
+  // The top is a pitched shelter, not a solid block filling the channel.
+  ray.origin.set(0,2,0)
+  let hits=0
+  for(let i=0;i<position.count;i+=3){
+   const vertices=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(position,i+k))
+   if(ray.intersectTriangle(...vertices,false,point)){
+    assert.ok(point.y>1.3&&point.y<=1.41)
+    hits++
+   }
+  }
+  assert.ok(hits>0)
+ }
+})

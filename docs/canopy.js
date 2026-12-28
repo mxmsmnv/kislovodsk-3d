@@ -296,9 +296,11 @@ export function canopyGeometry(kind,detailed){
     // is open to the sky, made of intersecting, alpha-cut leaf sprays.
     const [x,y,z]=tip
     if(!detailed){
-     const width=birch?.46:.47
-     cluster(x,y-(birch?.058:.045),z,width,birch?.21:.19,light,3,3)
-     shoot(x,y,z,a,birch?-.11:.065,light*1.2,false,1.58)
+     // Spend the same triangle budget on overlapping branches rather
+     // than the triangular sides of a solid clump at each branch tip.
+     const drop=birch?-.11:.065
+     shoot(x,y,z,a,drop,light*1.2,false,1.55)
+     shoot(x,y,z,a+1.76,drop*.75,light*.96,false,1.31)
      continue
     }
     cluster(x,y,z,.22,.122,light*.86,4,3)
@@ -321,7 +323,10 @@ export function canopyGeometry(kind,detailed){
     const a=i*2.4
     shoot(.16*cos(a),.89+.022*sin(i),.16*sin(a),a,.06+.084*sin(i*3),1.18,false,.86)
    }
-   else cluster(0,.847,0,.49,.192,1.09,6,3)
+   else for(let i=0;i<3;i++){
+    const a=i*2.4
+    shoot(0,.865,0,a,.102,1.09,false,1.57)
+   }
   }
  }
  const geometry=new T.BufferGeometry()
@@ -477,6 +482,14 @@ export function canopyMaterial(){
  return material
 }
 
+// A tree keeps its proportions and lean as its geometry changes. Mix
+// position into the seed because neighbouring stands reuse species seeds.
+export function treeVariation(x,z,seed){
+ let mix=Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663)^seed
+ mix=Math.imul(mix^(mix>>>16),0x45d9f3b)
+ return mix^(mix>>>16)
+}
+
 export function canopyBatches(batch,mobile,leafMaterial=foliage){
  const meshes=[],speciesMeshes=new Map(),seasonal=[]
  const material=canopyMaterial()
@@ -494,21 +507,35 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
  }
  for(const mesh of meshes)mesh.castShadow=mesh.receiveShadow=true
  function draw(put,obstacles,x,y,z,kind,seed,h,range,real){
-  h*=tall[kind]
-  const w=radius[kind]*h,angle=seed*2.4
-  obstacles.crown(x,z,w*1.34,y+h*1.13)
+  const variation=treeVariation(x,z,seed)
+  const height=(variation&255)/255-.5
+  const spread=((variation>>>8)&255)/255-.5
+  const aspect=((variation>>>16)&255)/255-.5
+  const lean=(variation>>>24)/255-.5
+  // The planted thuja rows grow more uniformly than the woodland.
+  const growth=kind==='thuja'?.35:1
+  h*=tall[kind]*(1+.14*growth*height)
+  const radiusScale=radius[kind]*h*(1+.18*growth*spread)
+  const w=radiusScale*(1+.28*growth*aspect),d=radiusScale*(1-.28*growth*aspect)
+  const angle=seed*2.4
+  const bend=deciduous(kind)||kind==='pine'?.15:.08
+  const slope=lean*growth*bend
+  // The shared foot remains at ground level. Include the projected
+  // displacement of the upper crown in camera clearance.
+  const reach=Math.max(w,d)*1.34,tilt=Math.abs(sin(slope))
+  obstacles.crown(x,z,reach+1.13*h*tilt,y+1.13*h+reach*tilt)
   const [near,medium,distant]=speciesMeshes.get(kind)
   // Stagger transitions among neighbouring trees so a whole stand
   // does not switch silhouette on the same frame.
   const blend=.88+.24*((seed*37)%101)/100
-  const mesh=range<(mobile?46:68)**2*blend&&near.count<near.instanceMatrix.count?near:medium
+  let mesh=range<(mobile?46:68)**2*blend&&near.count<near.instanceMatrix.count?near:medium
   const tint=new T.Color(real?0xfffcea:0xd9ffff).multiplyScalar(.84+(seed%8)*.054)
-  if(range<(mobile?96:138)**2*blend&&mesh.count<mesh.instanceMatrix.count){
-   put(mesh,x,y,z,w,h,w,tint,angle)
-  }else{
+  if(range>=(mobile?96:138)**2*blend||mesh.count>=mesh.instanceMatrix.count){
    // The painted crown encodes light in sRGB, so it needs a linear gain.
-   put(distant,x,y,z,w,h,w,tint.multiplyScalar(2.07),angle)
+   mesh=distant
+   tint.multiplyScalar(2.07)
   }
+  put(mesh,x,y,z,w,h,d,tint,angle,slope)
  }
  let winter=false
  function setWinter(next){

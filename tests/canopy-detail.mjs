@@ -175,3 +175,54 @@ test('Deciduous trees retain the same principal limbs and leaf detail across bot
   assert.ok(medium.attributes.position.count/3<=258,kind)
  }
 })
+
+test('Individual growth varies within each species but stays aligned across LODs and seasons',()=>{
+ for(const mobile of [true,false]){
+  const batch=(g,m,n)=>{
+   const mesh=new T.InstancedMesh(g,m,n)
+   mesh.count=0
+   return mesh
+  }
+  const {draw,setWinter}=canopyBatches(batch,mobile,()=>new T.MeshLambertMaterial())
+  let clearance,transform,geometry
+  const obstacles={crown(x,z,r,top){clearance={x,z,r,top}}}
+  function put(mesh,x,y,z,w,h,d,tint,angle,slope){
+   geometry=mesh.geometry
+   const orientation=new T.Quaternion().setFromEuler(new T.Euler(-slope,angle,0,'YXZ'))
+   transform=new T.Matrix4().compose(new T.Vector3(x,y,z),orientation,new T.Vector3(w,h,d))
+  }
+  for(const kind of species){
+   const heights=new Set(),widths=new Set(),leans=new Set()
+   for(let x=1;x<=12;x++){
+    draw(put,obstacles,x,8,35,kind,13,10,1,true)
+    const original=transform.clone()
+    const near=geometry
+    const top=new T.Vector3(0,1,0).applyMatrix4(transform)
+    heights.add(top.y)
+    widths.add(transform.elements[0])
+    leans.add(top.z)
+    assert.ok(new T.Vector3().applyMatrix4(transform).equals(new T.Vector3(x,8,35)))
+    for(const distance of [80,250]){
+     draw(put,obstacles,x,8,35,kind,13,10,distance**2,true)
+     assert.ok(transform.equals(original),kind)
+     assert.notEqual(geometry,near)
+     assert.equal(geometry.index!==null,distance===250)
+    }
+    // Both the tilted peak and the outermost limbs fit the collision envelope.
+    const point=new T.Vector3()
+    for(const g of [near,geometry]){
+     const position=g.attributes.position
+     for(let j=0;j<position.count;j++){
+      point.fromBufferAttribute(position,j).applyMatrix4(transform)
+      assert.ok(point.y<=clearance.top&&Math.hypot(point.x-x,point.z-35)<=clearance.r,kind)
+     }
+    }
+    setWinter(true)
+    draw(put,obstacles,x,8,35,kind,13,10,1,true)
+    assert.ok(transform.equals(original),kind)
+    setWinter(false)
+   }
+   for(const unique of [heights,widths,leans])assert.ok(unique.size>=10,kind)
+  }
+ }
+})

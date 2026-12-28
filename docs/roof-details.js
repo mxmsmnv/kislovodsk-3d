@@ -5,7 +5,7 @@ import {architectureMaterial} from './architecture-material.js?v=4'
 // at different pitches, so the joint stays closed even on a shallow roof.
 function flashing(){
  const points=[],colors=[]
- const profile=[[-.15,-.19],[.012,-.19],[.045,-.125],[.092,0],[.045,.125],[.012,.19],[-.15,.19]]
+ const profile=[[-.22,-.19],[-.035,-.19],[.045,-.125],[.092,0],[.045,.125],[-.035,.19],[-.22,.19]]
  function face(a,b,c,tint){
   points.push(...a,...b,...c)
   for(let i=0;i<3;i++)colors.push(tint,tint,tint)
@@ -24,21 +24,44 @@ function flashing(){
  return geo
 }
 
-// A single instanced profile for the flue, flashing and rain hood.
+// One profile shared by all the chimneys. The lead apron straddles the
+// ridge and extends below both pitches. Its opening sits inside the shaft.
 function flue(){
- const parts=[
-  [.78,.28,.83,-.05,0x68635e],
-  [.55,1.32,.59,.44,0xa18269],
-  [.65,.13,.69,1.1,0xc2b8a6],
-  [.35,.18,.37,1.23,0x353537],
-  [.64,.09,.67,1.34,0x535456]
- ]
  const points=[],colors=[]
- for(const [w,h,d,y,tint] of parts){
-  const body=new T.BoxGeometry(w,h,d).translate(0,y,0).toNonIndexed()
-  const color=new T.Color(tint)
-  points.push(...body.attributes.position.array)
-  for(let i=0;i<body.attributes.position.count;i++)colors.push(color.r,color.g,color.b)
+ function triangle(a,b,c,tint){
+  points.push(...a,...b,...c)
+  for(let i=0;i<3;i++)colors.push(tint.r,tint.g,tint.b)
+ }
+ function panel(a,b,c,d,tint){
+  triangle(a,b,c,tint)
+  triangle(a,c,d,tint)
+ }
+ const rings=[
+  [.42,.44,-.36,0x51555a],
+  [.42,.44,-.18,0x7d8384],
+  [.275,.295,.018,0x9d735c],
+  [.275,.295,1.02,0x6a5950],
+  [.34,.36,1.03,0xc3b7a3],
+  [.34,.36,1.13,0x817b72],
+  [.23,.25,1.13,0x423e39]
+ ]
+ const ring=rings.map(([x,z,y])=>[[-x,y,-z],[x,y,-z],[x,y,z],[-x,y,z]])
+ const iron=new T.Color('#535655'),hood=new T.Color('#676e70')
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4
+  for(let k=1;k<ring.length;k++){
+   const lower=ring[k-1],upper=ring[k]
+   const tint=new T.Color(rings[k-1][3])
+   // Soot collects below the weather hood, especially on the leeward side.
+   if(k===3)tint.multiplyScalar(i%2?.89:1)
+   panel(lower[i],lower[j],upper[j],upper[i],tint)
+  }
+  // The corner tabs touch the hood and the coping along the same edges.
+  const [x,,z]=ring[4][i]
+  const sx=Math.sign(x),sz=Math.sign(z)
+  panel([x-.05*sx,1.13,z],[x,1.13,z-.05*sz],[x,1.32,z-.05*sz],[x-.05*sx,1.32,z],iron)
+  const [w,,d]=ring[4][j]
+  triangle([x,1.32,z],[0,1.4,0],[w,1.32,d],hood)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -66,7 +89,8 @@ function dormer(){
   panel([x,-.78,front],[x,-.78,back],[x,.48,back],[x,.48,front],plaster)
   panel([0,.94,.8],[edge,.45,.8],[edge,.45,-.8],[0,.94,-.8],metal)
   panel([0,.94,.8],[edge,.45,.8],[edge,.39,.8],[0,.88,.8],frame)
-  panel([edge,.45,.8],[edge,.45,-.8],[edge,.39,-.8],[edge,.39,.8],metal)
+  // Close the rear gable where it meets a shallow roof.
+  panel([x,-.78,back],[0,-.78,back],[0,.91,back],[x,.48,back],plaster)
  }
  // Recessed glazing and a sill with a lip beyond the front wall.
  function pane(x,y,w,h,z,tint){

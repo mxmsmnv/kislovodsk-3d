@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {rockMaterial} from './crags.js?v=7'
-import {canopyGeometry,canopyMaterial} from './canopy.js?v=493'
+import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=494'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
 import {architectureMaterial} from './architecture-material.js?v=4'
 import {cityParts} from './tiles.js?v=521'
@@ -127,19 +127,28 @@ export function studio(scene,record,compact=false){
  // Reuse the forest geometry for the individually placed boulevard trees.
  function conifer(p,height,seed,detail=false){
   const kind=seed%3?'spruce':'fir'
-  const key=detail&&!compact?kind+'Near':kind
-  geometries[key]??=canopyGeometry(kind,detail&&!compact)
   const radius=height*((detail?.21:.24)+.035*sin(seed))
-  p.part(key,0,0,0,radius,height,radius,seed%2?0xd9e3d1:0xffffff,seed*2.4)
+  tree(p,kind,height,radius,seed,detail)
+ }
+ // Planted rows keep the surveyed foot position and the available
+ // crown width. Reuse a single mesh per species across street modules.
+ function tree(p,kind,height,radius,seed=0,detail=false){
+  const near=detail&&!compact
+  const key=near?kind+'Near':kind
+  geometries[key]??=canopyGeometry(kind,near)
+  const [x,,z]=p.world(0,0,0)
+  const variation=treeVariation(x,z,seed)
+  const aspect=((variation>>>16)&255)/255-.5
+  const lean=(variation>>>24)/255-.5
+  const width=radius*(1+.16*aspect),depth=radius*(1-.16*aspect)
+  const tint=seed%3===0?0xe3ebd6:0xffffff
+  p.part(key,0,0,0,width,height,depth,tint,seed*2.4,0,0,lean*.086)
  }
  function avenueTree(p,seed){
-  const kind=seed%3?'ash':'beech'
-  geometries[kind]??=canopyGeometry(kind,!compact)
-  const h=5.2+.32*sin(seed)
-  p.part(kind,0,0,0,2.14,h,2.06,0xffffff,seed*2.4)
+  tree(p,seed%3?'ash':'beech',5.2+.32*sin(seed),2.14,seed,true)
  }
  function setWinter(winter){
-  for(const kind of ['ash','beech']){
+  for(const kind of ['ash','beech','birch','ashNear','beechNear','birchNear']){
    const g=geometries[kind]
    if(g)g.setDrawRange(0,winter?g.userData.woodCount:g.attributes.position.count)
   }
@@ -203,7 +212,7 @@ export function studio(scene,record,compact=false){
    m.material.needsUpdate=true
   }
  }
- return {place,level,conifer,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
+ return {place,level,conifer,tree,avenueTree,setWinter,finish,update,insert,seats,identify(name){label=name},
   geometry(name,shape){geometries[name]=shape}
  }
 }

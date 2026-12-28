@@ -36,7 +36,7 @@ import {guideLayer} from './guide-layer.js?v=2732'
 import {glass} from './glass.js?v=2761'
 import {jeepTours} from './jeep-tours.js?v=2761'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
-import {forestSlope} from './forestSlope.js?v=1'
+import {forestSlope} from './forestSlope.js?v=2'
 import {pyatRoad} from './pyatRoad.js?v=2'
 import {pyatCorner,pyatCornerBuilding} from './pyatCorner.js?v=1'
 import {gaidarWest} from './gaidarWest.js?v=1'
@@ -45,7 +45,7 @@ import {vashWest} from './vashWest.js?v=2'
 import {vashEast} from './vashEast.js?v=2'
 import {veselayaNorth} from './veselayaNorth.js?v=1'
 import {krasnogvardeyskaya} from './krasnogvardeyskaya.js?v=1'
-import {revolyutsiiEast} from './revolyutsiiEast.js?v=2'
+import {revolyutsiiEast} from './revolyutsiiEast.js?v=3'
 import {revolyutsiiHomes} from './revolyutsiiHomes.js?v=1'
 import {revolyutsiiCemetery} from './revolyutsiiCemetery.js?v=1'
 import {nelyubinaEast} from './nelyubinaEast.js?v=1'
@@ -72,7 +72,7 @@ import {forestWall} from './forestWall.js?v=1'
 import {forestLot,forestBays} from './forestLot.js?v=1'
 import {zaryaRoad,zaryaLights} from './zaryaRoad.js?v=1'
 import {zaryaEdge} from './zaryaEdge.js?v=1'
-import {zaryaPines} from './zaryaPines.js?v=2'
+import {zaryaPines} from './zaryaPines.js?v=3'
 import {prudPost} from './prudPost.js?v=1'
 import {birchRavine,ravineBays} from './birchRavine.js?v=2'
 import {birchSpan} from './birchSpan.js?v=1'
@@ -250,7 +250,7 @@ import {telStreet,telBays,telWalks} from './telStreet.js?v=1'
 import {telEdge} from './telEdge.js?v=1'
 import {telBlock} from './telBlock.js?v=1'
 import {kutEdge} from './kutEdge.js?v=1'
-import {gradeVardan,upperKut,upperKutBays,upperKutFinishes,upperKutWalks} from './kutuzovaUpper.js?v=5'
+import {gradeVardan,upperKut,upperKutBays,upperKutFinishes,upperKutWalks} from './kutuzovaUpper.js?v=6'
 import {drawHospitalCampus,gradeHospital,hospitalBays,prepareHospitalPaths,registerHospitalCampus} from './hospitalCampus.js?v=1'
 import {krupStreet,krupBays,krupWalks} from './krupStreet.js?v=1'
 import {krupWest} from './krupWest.js?v=1'
@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=538'
+import {studio} from './studio.js?v=539'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -738,7 +738,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=20'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=21'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -1075,10 +1075,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=578'
+import {roadPainter} from './road-paint.js?v=579'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=578'
+import {roadStream} from './road-stream.js?v=579'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1541,7 +1541,7 @@ function northernGarages(){
 }
 import {facadeRelief} from './facade-relief.js?v=10'
 import {crags} from './crags.js?v=7'
-import {roofDetails} from './roof-details.js?v=5'
+import {roofDetails} from './roof-details.js?v=6'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
@@ -1878,7 +1878,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=493'
+import {canopyBatches,speciesAt} from './canopy.js?v=494'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity

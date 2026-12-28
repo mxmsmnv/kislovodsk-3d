@@ -66,8 +66,80 @@ function alignRidges(geometry){
    ;[a,b,c]=[b,c,a]
   }
  }
- geometry.setIndex(new T.BufferAttribute(indices,1))
+ refineRidgeEdges(geometry,indices,grid,key,protectedAreas)
  refineDombay(geometry)
+}
+
+// A 400 m edge can bridge the crest of a ridge even with the best
+// diagonal. Split only where both incident faces are eligible. One shared
+// vertex keeps the triangles watertight, including at a change of detail.
+function refineRidgeEdges(geometry,indices,grid,key,protectedAreas){
+ const p=geometry.attributes.position,colors=geometry.attributes.color
+ const candidates=new Map(),splits=new Map(),positions=[],tints=[]
+ for(let i=0;i<indices.length;i+=3){
+  if(Math.min(p.getY(indices[i]),p.getY(indices[i+1]),p.getY(indices[i+2]))<1500)continue
+  for(let j=0;j<3;j++){
+   const a=indices[i+j],b=indices[i+(j+1)%3]
+   const x=p.getX(a),z=p.getZ(a),u=p.getX(b),v=p.getZ(b)
+   const dx=u-x,dz=v-z
+   if(x%400||z%400||u%400||v%400||Math.abs(dx)+Math.abs(dz)!==400)continue
+   const prev=grid.get(key(x-dx,z-dz)),next=grid.get(key(u+dx,v+dz))
+   const h=(p.getY(a)+p.getY(b))*.5
+   const correction=(2*h-prev-next)/16
+   if(!Number.isFinite(correction)||Math.abs(correction)<15)continue
+   const mx=(x+u)*.5,mz=(z+v)*.5
+   if(protectedAreas.some(([l,t,r,s])=>mx>=l-400&&mx<=r+400&&mz>=t-400&&mz<=s+400))continue
+   const edge=key(mx,mz),other=candidates.get(edge)
+   if(!other){candidates.set(edge,{at:i+j,a,b});continue}
+   if(other.a!==b||other.b!==a)continue
+   // Bounded cubic midpoint, using one extra sample beyond each end.
+   // Limit extrapolation near sharp changes in slope and never exceed
+   // the local survey envelope.
+   const limit=Math.min(48,14+.35*Math.abs(p.getY(a)-p.getY(b)))
+   const y=T.MathUtils.clamp(h+T.MathUtils.clamp(correction,-limit,limit),
+    Math.min(prev,next,p.getY(a),p.getY(b)),Math.max(prev,next,p.getY(a),p.getY(b)))
+   if(Math.abs(y-h)<10)continue
+   const mid=p.count+positions.length/3
+   positions.push(mx,y,mz)
+   for(let k=0;k<3;k++)tints.push((colors.array[3*a+k]+colors.array[3*b+k])*.5)
+   splits.set(other.at,mid)
+   splits.set(i+j,mid)
+  }
+ }
+ if(!positions.length){
+  geometry.setIndex(new T.BufferAttribute(indices,1))
+  return
+ }
+ const next=new Uint32Array(indices.length+splits.size*3)
+ let offset=0
+ for(let i=0;i<indices.length;i+=3){
+  const ab=splits.get(i),bc=splits.get(i+1),ca=splits.get(i+2)
+  if(!ab&&!bc&&!ca){
+   next[offset++]=indices[i];next[offset++]=indices[i+1];next[offset++]=indices[i+2]
+   continue
+  }
+  // The diagonal of a cell cannot be split, so there is always an intact
+  // last edge after rotating the triangle. Preserve the original winding.
+  const start=ab&&!ca?0:bc&&!ab?1:2
+  const a=indices[i+start],b=indices[i+(start+1)%3],c=indices[i+(start+2)%3]
+  const first=splits.get(i+start),second=splits.get(i+(start+1)%3)
+  next.set([a,first,c],offset)
+  offset+=3
+  if(second){
+   next.set([first,b,second,first,second,c],offset)
+   offset+=6
+  }else{
+   next.set([first,b,c],offset)
+   offset+=3
+  }
+ }
+ for(const [name,extra] of [['position',positions],['color',tints]]){
+  const old=geometry.attributes[name].array
+  const values=new Float32Array(old.length+extra.length)
+  values.set(old);values.set(extra,old.length)
+  geometry.setAttribute(name,new T.BufferAttribute(values,3))
+ }
+ geometry.setIndex(new T.BufferAttribute(next,1))
 }
 
 export function resortTerrain(bytes){
