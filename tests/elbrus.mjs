@@ -84,6 +84,27 @@ test('Coarse slopes preserve measured ridges and gullies without splitting share
  assert.equal(flat.index.count,25**2*6)
 })
 
+test('A coarse Elbrus saddle follows the closer diagonal without additional triangles',()=>{
+ const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
+ const {west,north}=elbrusBounds
+ const patch=elbrusPatch(terrain,600,1286)
+ const ray=new Raycaster(new Vector3(0,6200,0),new Vector3(0,-1,0))
+ const mesh=new Mesh(patch,new MeshBasicMaterial())
+ const x=644,z=1354
+ const a=terrain.at(x,z),b=terrain.at(x,z+4),c=terrain.at(x+4,z),d=terrain.at(x+4,z+4)
+ let old=0,current=0
+ for(let u=1;u<4;u++)for(let v=1;v<4;v++){
+  ray.ray.origin.set(west+(x+u)*20,6200,north+(z+v)*20)
+  const y=ray.intersectObject(mesh)[0].point.y
+  const sample=terrain.at(x+u,z+v)
+  const former=u+v<=4?a*(4-u-v)+b*v+c*u:d*(u+v-4)+b*(4-u)+c*(4-v)
+  old+=(sample-former*.25)**2
+  current+=(sample-y)**2
+  if(u===v)assert.ok(Math.abs(y-(a+(d-a)*u/4))<.001)
+ }
+ assert.ok(current<old*.2)
+})
+
 test('A gully and a ridge crossing interior cell edges are shared by both neighbours',()=>{
  const terrain=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
  const {west,north}=elbrusBounds

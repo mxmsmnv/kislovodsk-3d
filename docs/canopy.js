@@ -1,5 +1,5 @@
 import {reliefNoise} from './relief-noise.js?v=206'
-import {foliage,crownMesh,crownAtlas} from './foliage.js?v=208'
+import {foliage,crownMesh,winterCrown} from './foliage.js?v=209'
 // Species mix follows the national park's published flora. These are
 // illustrative communities, not individual tree identifications.
 // https://kispark.ru/upload/iblock/28a/28abb40935b91074a3b8be5347f8b304.pdf
@@ -33,6 +33,7 @@ export function speciesAt(x,z,seed){
 // Local y is height, x/z use crown radius. All branches, trunk and
 // foliage of a species share one geometry and one instanced draw per LOD.
 export function canopyGeometry(kind,detailed){
+ let branches
  const smooth=[],pos=[],rgb=[],uv=[],bark=kind==='pine'?0x89553a:kind==='birch'?0xe2ddc7:kind==='beech'?0x766961:0x6c4b32
  const base=new T.Color(leaf[kind]),wood=new T.Color(bark)
  let seed=713+37*species.indexOf(kind)
@@ -311,11 +312,13 @@ export function canopyGeometry(kind,detailed){
     const x=r*cos(a),z=r*sin(a)
     const joint=[x*.44,y-(birch?.042:ash?.17:.094),z*.44]
     const tip=[x,y,z]
-    limbs.push({a,light,tip,joint,twigs:[]})
+    const start=trunk(y-(ash?.31:.26))
+    limbs.push({a,light,start,tip,joint,twigs:[]})
    }
-   for(const {a,tip,joint,twigs} of limbs){
+   if(!detailed)branches=limbs
+   for(const {a,start,tip,joint,twigs} of limbs){
     const [x,y,z]=tip
-    stem(trunk(y-(ash?.31:.26)),joint,.034,.021,detailed?5:3)
+    stem(start,joint,.034,.021,detailed?5:3)
     stem(joint,tip,.022,.007,detailed?4:3)
     if(!detailed)continue
     for(let j=0;j<4;j++){
@@ -368,6 +371,7 @@ export function canopyGeometry(kind,detailed){
  geometry.setAttribute('leafUV',new T.Float32BufferAttribute(uv,2))
  geometry.computeVertexNormals()
  if(deciduous(kind))geometry.userData.woodCount=woodCount
+ if(branches)geometry.userData.branches=branches
  const normals=geometry.attributes.normal
  for(const [a,b,x,y,z,r,h] of smooth)for(let i=a;i<b;i+=3){
   const nx=(pos[i]-x)/r,ny=(pos[i+1]-y)/h*.64,nz=(pos[i+2]-z)/r
@@ -375,39 +379,6 @@ export function canopyGeometry(kind,detailed){
   normals.setXYZ(i/3,nx/len,ny/len,nz/len)
  }
  return geometry
-}
-
-// The same six distant triangles show bare branches in winter. Paint the
-// silhouette once per deciduous species, only when that season is selected.
-function winterCrown(kind){
- const canvas=crownAtlas(kind,938+species.indexOf(kind),true)
- const g=canvas.getContext('2d')
- const birch=kind==='birch'
- g.strokeStyle=birch?'#dacfc1':'#8a755e'
- g.lineCap='round'
- function limb(x,y,u,v,width){
-  g.lineWidth=width
-  g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
- }
- limb(128,384,124,198,8)
- limb(124,198,130,31,4)
- for(let i=0;i<14;i++){
-  const f=i/14,side=i%2?-1:1
-  const x=124+6*f,y=279-228*f,reach=side*(89-58*f)
-  const u=x+reach*.5,v=y-36
-  limb(x,y,u,v,4.6-2*f)
-  limb(u,v,x+reach,v-32,2.8)
-  for(let j=0;j<4;j++){
-   const t=j*.23,px=u+t*reach*.5,py=v-32*t
-   const q=px+side*(9+j*3),r=py-26-8*sin(i+j)
-   limb(px,py,q,r,2)
-   limb(q,r,q-9*side,r-12,1.5)
-   limb(q,r,q+7*side,r+(birch?14:-18),1.5)
-  }
- }
- const texture=new T.CanvasTexture(canvas)
- texture.colorSpace=T.SRGBColorSpace
- return texture
 }
 
 // One transparent texture shared by all near trees, including the avenues.
@@ -603,7 +574,7 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
    const mat=layer.distant.material
    mat.color.set(winter?0xaaaaaa:leaf[layer.kind])
    if(layer.summer){
-    if(winter)layer.bare??=winterCrown(layer.kind)
+    if(winter)layer.bare??=winterCrown(layer.kind,layer.medium.geometry.userData.branches)
     mat.map=winter?layer.bare:layer.summer
    }
   }

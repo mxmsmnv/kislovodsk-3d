@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=542'
+import {studio} from './studio.js?v=543'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -728,7 +728,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=21'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=22'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1540,8 +1540,8 @@ function northernGarages(){
  art.level('land')
 }
 import {facadeRelief,hillsideGrade} from './facade-relief.js?v=13'
-import {crags} from './crags.js?v=8'
-import {roofDetails} from './roof-details.js?v=7'
+import {crags} from './crags.js?v=9'
+import {roofDetails} from './roof-details.js?v=8'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
@@ -1896,7 +1896,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=497'
+import {canopyBatches,speciesAt} from './canopy.js?v=498'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity

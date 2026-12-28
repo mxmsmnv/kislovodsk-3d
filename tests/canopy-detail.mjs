@@ -185,9 +185,12 @@ test('Tree levels retain the same height and crown spread without adding triangl
   assert.ok(Math.abs(radius(near)-radius(mid))<.12,kind)
   const p=far.attributes.position
   for(let i=0;i<8;i+=4){
-   // The lower edge of each card crosses the foot of the real trunk.
-   const a=new T.Vector3().fromBufferAttribute(p,i),b=new T.Vector3().fromBufferAttribute(p,i+1)
-   assert.ok(a.add(b).length()<.0001,kind)
+   // The two profiles cross the plan view along the same trunk axis.
+   for(const j of [i,i+2]){
+    const a=new T.Vector3().fromBufferAttribute(p,j),b=new T.Vector3().fromBufferAttribute(p,j+1)
+    const centre=a.add(b).multiplyScalar(.5)
+    assert.ok(Math.hypot(centre.x,centre.z)<.0001,kind)
+   }
   }
   // The plan view occupies its own atlas region and covers the crown
   // from above without adding triangles to the distant model.
@@ -199,6 +202,40 @@ test('Tree levels retain the same height and crown spread without adding triangl
   assert.ok(p.getY(8)>.4&&p.getY(8)<.9,kind)
   assert.ok(Math.abs((p.getX(11)-p.getX(8))*(p.getZ(11)-p.getZ(8)))>3,kind)
  }
+})
+
+test('Winter silhouettes project the medium branches onto the side and plan views',t=>{
+ const strokes=[]
+ const context={
+  beginPath(){},moveTo(){},stroke(){},
+  lineTo(x,y){strokes.push([x,y])}
+ }
+ const original=globalThis.document
+ globalThis.document={createElement:()=>({getContext:()=>context})}
+ t.after(()=>{
+  if(original)globalThis.document=original
+  else delete globalThis.document
+ })
+ const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
+ const {meshes,setWinter}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial({map:new T.Texture()}))
+ setWinter(true)
+ const painted=strokes.length
+ const matches=(x,y)=>strokes.some(([u,v])=>Math.hypot(x-u,y-v)<.001)
+ for(const kind of ['birch','beech','ash']){
+  const mid=meshes.find(m=>m.name===kind+' · средний план')
+  const far=meshes.find(m=>m.name===kind+' · дальний план')
+  const {position:p}=far.geometry.attributes
+  const branches=mid.geometry.userData.branches
+  assert.equal(branches.length,10)
+  for(const {tip:[x,y,z]} of branches){
+   assert.ok(matches(128+128*x/p.getX(1),512-384*y/p.getY(2)),kind)
+   assert.ok(matches(128+64*x/p.getX(11),64+64*z/p.getZ(11)),kind)
+  }
+  assert.ok(far.material.map.isCanvasTexture)
+ }
+ setWinter(false)
+ setWinter(true)
+ assert.equal(strokes.length,painted)
 })
 
 test('Deciduous trees retain the same principal limbs and leaf detail across both 3D levels',()=>{

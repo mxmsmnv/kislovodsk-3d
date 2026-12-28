@@ -207,9 +207,9 @@ export function crags(scene,height,compact=false){
   mesh.setColorAt(mesh.count++,color)
  }
 
- function extend({i,j,u,v,dx,dz,h,slope},width,depth,side){
-  const scale=.76+.29*noise(i+side,j+17)
-  const reach=width*(1+scale)*.52
+ function extend({i,j,u,v,dx,dz,h,slope,width,depth},side){
+  const scale=.8+.23*noise(i+side,j+17)
+  const reach=width*(1+scale)*.48
   // Stagger the neighbouring beds along the fall line while keeping
   // their long axes on the same contour.
   const drift=depth*.58*(noise(i+side,j+28)-.5)/Math.max(1,slope)
@@ -224,8 +224,10 @@ export function crags(scene,height,compact=false){
   const variant=floor(noise(i+17,j-31+side)*beds.length)
   layer.copy(stone).multiplyScalar(.93+.12*noise(i+side,j+7))
   const angle=.24*(noise(i+side,j-18)-.5)
-  bed({u:x,v:z,h:y,dx:gx,dz:gz},width*scale,depth*scale,angle,dip,variant,layer)
-  return true
+  const next={i:i+side*11,j:j+7,u:x,v:z,h:y,dx:gx,dz:gz,slope:gradient,
+   width:width*scale,depth:depth*scale}
+  bed(next,next.width,next.depth,angle,dip,variant,layer)
+  return next
  }
 
  let lastX=Infinity,lastZ=Infinity,lastSeason
@@ -262,14 +264,16 @@ export function crags(scene,height,compact=false){
    const band=sin(u*.017+v*.011+h*.065)+.54*cos(v*.026-u*.022)
    if(band<-.25&&slope<1.1)continue
    const scale=.65+.35*smoothstep(slope,.56,1.2)
-   slopes.push({i,j,u,v,h,dx,dz,slope,seed,scale,band,distance})
+   // Prefer sites along the same exposed stratum over isolated blocks.
+   const priority=distance*(1+.44*Math.max(0,.65-band))
+   slopes.push({i,j,u,v,h,dx,dz,slope,seed,scale,band,distance,priority})
   }
   // Select nearest slabs when the view covers an entire steep face. A
   // grid-order cutoff would leave one side of the camera without rocks.
-  slopes.sort((a,b)=>a.distance-b.distance)
+  slopes.sort((a,b)=>a.priority-b.priority)
   let count=0
   // Reserve enough primary sites to keep long faces covered at either LOD.
-  let extensions=bedLimit-Math.min(slopes.length,floor(bedLimit*.57))
+  let extensions=bedLimit-Math.min(slopes.length,floor(bedLimit*.31))
   for(let k=0;k<slopes.length&&count<bedLimit;k++){
    const {i,j,u,v,h,dx,dz,slope,seed,scale,band,distance}=slopes[k]
    const width=scale*(3.2+5.3*seed),depth=width*(.4+.48*noise(i+31,j))
@@ -280,7 +284,7 @@ export function crags(scene,height,compact=false){
    const cover=smoothstep(h+band*160,snowline,snowline+560)
    stone.lerp(snow,cover*(.91-.34*smoothstep(slope,.78,1.9)))
    // Slabs with neighbours follow the same stratum more closely.
-   const grouped=slope>.76&&depth>1.45
+   const grouped=slope>.68&&depth>1.35
    const direction=(grouped?.17:.54)*(noise(i+6,j+39)-.5)+(seed>.72?PI:0)
    const dip=.18*(noise(i,j+15)-.5)
    const variant=floor(noise(i+17,j-31)*beds.length)
@@ -288,9 +292,14 @@ export function crags(scene,height,compact=false){
    count++
    if(grouped){
     const side=noise(i-4,j+6)>.5?1:-1
-    const sides=slope>1.15&&noise(i,j+14)>.33?2:1
-    for(let n=0;n<sides&&extensions&&count<bedLimit;n++){
-     if(extend(slopes[k],width,depth,n?-side:side)){
+    // Trace the contour in both directions. Re-sample the slope at
+    // each step so a broken ridge can turn or terminate naturally.
+    const span=1+floor(3*noise(i,j+14))
+    for(const sign of [side,-side]){
+     let site={...slopes[k],width,depth}
+     for(let n=0;n<span&&extensions&&count<bedLimit;n++){
+      site=extend(site,sign)
+      if(!site)break
       count++
       extensions--
      }

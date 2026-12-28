@@ -81,6 +81,23 @@ export function elbrusPatch(terrain,i0,j0){
     }
     continue
    }
+   // Both diagonals cost two faces. Choose the one that better follows
+   // the nine interior 20 m samples without moving the shared tile edges.
+   const a=pos[nw*3+1],b=pos[sw*3+1],c=pos[ne*3+1],d=pos[se*3+1]
+   if(Math.abs(y-(a+d)*.5)<=tolerance){
+    let original=0,alternate=0
+    for(let x=1;x<4;x++)for(let z=1;z<4;z++){
+     const sample=terrain.at(u+x-2,v+z-2)
+     const current=x+z<=4?a*(4-x-z)+b*z+c*x:d*(x+z-4)+b*(4-x)+c*(4-z)
+     const flipped=x<=z?a*(4-z)+b*(z-x)+d*x:a*(4-x)+c*(x-z)+d*z
+     original+=(sample-current*.25)**2
+     alternate+=(sample-flipped*.25)**2
+    }
+    if(alternate<original){
+     indices.push(nw,sw,se,nw,se,ne)
+     continue
+    }
+   }
   }
   indices.push(nw,sw,ne,ne,sw,se)
  }
@@ -129,7 +146,7 @@ export function elbrusPatch(terrain,i0,j0){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=8'
+import {outcrop} from './crags.js?v=9'
 function scree(){
  // A chipped slab shares the outcrop material but only needs 20 triangles.
  const g=new T.IcosahedronGeometry(.5,0)

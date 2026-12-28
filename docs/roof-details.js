@@ -87,24 +87,30 @@ function dormer(){
  const front=.69,back=-.69
  panel([-.68,-.78,front],[.68,-.78,front],[.68,.48,front],[-.68,.48,front],plaster)
  panel([-.68,.48,front],[.68,.48,front],[0,.91,front],null,plaster)
+ // The fascia underside continues the gable pitch to the eaves.
+ const edgeHeight=.48-.43*(.78/.68-1)
  for(const side of [-1,1]){
   const x=side*.68,edge=side*.78
-  panel([x,-.78,front],[x,-.78,back],[x,.48,back],[x,.48,front],plaster)
-  panel([0,.94,.8],[edge,.45,.8],[edge,.45,-.8],[0,.94,-.8],metal)
-  panel([0,.94,.8],[edge,.45,.8],[edge,.39,.8],[0,.88,.8],frame)
+  function face(a,b,c,d,tint){
+   if(side===1)panel(a,b,c,d,tint)
+   else panel(d,c,b,a,tint)
+  }
+  face([x,-.78,front],[x,-.78,back],[x,.48,back],[x,.48,front],plaster)
+  face([0,.94,.8],[edge,edgeHeight+.03,.8],[edge,edgeHeight+.03,-.8],[0,.94,-.8],metal)
+  face([0,.94,.8],[0,.91,.8],[edge,edgeHeight,.8],[edge,edgeHeight+.03,.8],frame)
   // Close the rear gable where it meets a shallow roof.
-  panel([x,-.78,back],[0,-.78,back],[0,.91,back],[x,.48,back],plaster)
+  face([x,-.78,back],[0,-.78,back],[0,.91,back],[x,.48,back],plaster)
  }
- // Recessed glazing and a sill with a lip beyond the front wall.
+ // The sill sits above the roof surface even on the shallowest pitch.
  function pane(x,y,w,h,z,tint){
   panel([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],tint)
  }
- pane(0,.07,1.12,.76,front+.01,frame)
- pane(0,.07,.97,.61,front+.02,'#3d5565')
- pane(0,.07,.052,.68,front+.03,frame)
- pane(0,.185,1,.04,front+.03,frame)
- panel([-.59,-.32,front],[.59,-.32,front],[.59,-.35,.87],[-.59,-.35,.87],frame)
- panel([-.59,-.35,.87],[.59,-.35,.87],[.59,-.4,.87],[-.59,-.4,.87],metal)
+ pane(0,.2,1.12,.56,front+.01,frame)
+ pane(0,.2,.97,.44,front+.02,'#3d5565')
+ pane(0,.2,.052,.5,front+.03,frame)
+ pane(0,.275,1,.04,front+.03,frame)
+ panel([-.59,-.08,front],[-.59,-.11,.87],[.59,-.11,.87],[.59,-.08,front],frame)
+ panel([-.59,-.11,.87],[-.59,-.16,.87],[.59,-.16,.87],[.59,-.11,.87],metal)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(position,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))

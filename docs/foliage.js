@@ -2,14 +2,13 @@ import * as T from './three.module.min.js'
 
 // Two upright profiles and one plan view share an atlas in summer and winter.
 // Units are fractions of the tree's height and crown radius.
-const halfWidth=1.25
+const halfWidth=1.25,planRadius=.94
 const crownHeight=kind=>kind==='thuja'?1:kind==='fir'||kind==='spruce'?1.01:1.04
 const pixelX=x=>(1+x/halfWidth)*128
 const pixelY=(kind,y)=>(1-y/crownHeight(kind))*384
 
-// Draw the crown from above using nested rings of boughs. Winter retains
-// only the radiating limbs and small forks. Both views share one texture.
-export function crownAtlas(kind,seed,winter=false){
+// Draw the crown from above using nested rings of boughs.
+export function crownAtlas(kind,seed){
  const canvas=document.createElement('canvas')
  canvas.width=256;canvas.height=512
  const ctx=canvas.getContext('2d')
@@ -22,18 +21,6 @@ export function crownAtlas(kind,seed,winter=false){
   const a=i*2.4+random()*.42
   const reach=extent*(1-i/45)*(.82+.18*random())
   const x=Math.cos(a)*reach,z=Math.sin(a)*reach
-  if(winter){
-   ctx.strokeStyle=kind==='birch'?'#dfd8c6':'#856c57'
-   ctx.lineWidth=2.2-i*.03
-   ctx.beginPath()
-   ctx.moveTo(0,0)
-   ctx.lineTo(x,z)
-   ctx.lineTo(x*.9-5*Math.sin(a),z*.9+5*Math.cos(a))
-   ctx.moveTo(x*.6,z*.6)
-   ctx.lineTo(x*.87+7*Math.sin(a),z*.87-7*Math.cos(a))
-   ctx.stroke()
-   continue
-  }
   const tone=110+i*2.65-15*Math.cos(a)
   const width=fir?5:pine?8:11
   for(let j=0;j<25;j++){
@@ -51,6 +38,47 @@ export function crownAtlas(kind,seed,winter=false){
  // The side view keeps its original 256 × 384 resolution.
  ctx.translate(0,128)
  return canvas
+}
+
+// Project the same boughs as the medium mesh onto the distant cards.
+// The plan view uses local X/Z, and the side profile shares its central
+// trunk with the second upright card. Both fit in the existing atlas.
+export function winterCrown(kind,branches){
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=512
+ const g=canvas.getContext('2d')
+ const birch=kind==='birch'
+ g.strokeStyle=birch?'#dacfc1':'#8a755e'
+ g.lineCap='round'
+ function limb(x,y,u,v,width){
+  g.lineWidth=width
+  g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
+ }
+ const plan=64/planRadius
+ const height=y=>128+pixelY(kind,y)
+ limb(128,512,128,height(.51),8)
+ limb(128,height(.51),128,height(.89),4)
+ for(const {start,joint,tip} of branches){
+  const [x,y,z]=tip
+  const [u,v,w]=joint
+  const side=x<0?-1:1
+  // Each branch meets the centreline before it bends outwards.
+  limb(128,height(start[1]),pixelX(u),height(v),4.2)
+  limb(pixelX(u),height(v),pixelX(x),height(y),2.8)
+  limb(128,64,128+u*plan,64+w*plan,2.7)
+  limb(128+u*plan,64+w*plan,128+x*plan,64+z*plan,2.1)
+  for(const sign of [-1,1]){
+   const t=sign>0?.6:.82
+   const px=x*t+u*(1-t),py=y*t+v*(1-t),pz=z*t+w*(1-t)
+   const q=px+side*.15,r=py+(birch?-.09:.1)
+   limb(pixelX(px),height(py),pixelX(q),height(r),1.8)
+   limb(pixelX(q),height(r),pixelX(q+side*.06),height(r+sign*.035),1.4)
+   limb(128+px*plan,64+pz*plan,128+(x-sign*z*.28)*plan,64+(z+sign*x*.28)*plan,1.6)
+  }
+ }
+ const texture=new T.CanvasTexture(canvas)
+ texture.colorSpace=T.SRGBColorSpace
+ return texture
 }
 
 // Painted at startup. Brightness encodes branch occlusion and sunlit tips.
@@ -130,22 +158,19 @@ export function foliage(kind,seed){
 // between the two profiles when the camera looks down on the forest.
 export function crownMesh(kind){
  const pos=[],uv=[],norm=[],ids=[]
- // A shared foot prevents the three cards from drawing displaced trunks.
- const lean=.14
+ // All three cards share the same trunk axis, including at crown height.
  const top=crownHeight(kind)
  for(let i=0;i<2;i++){
   const a=i*Math.PI/2,x=Math.cos(a),z=Math.sin(a),k=pos.length/3
   for(const y of [0,1])for(const s of [-1,1]){
-   const offset=y*lean
-   pos.push(x*s*halfWidth-z*offset,y*top,z*s*halfWidth+x*offset);uv.push((s+1)/2,y*.75)
+   pos.push(x*s*halfWidth,y*top,z*s*halfWidth);uv.push((s+1)/2,y*.75)
    norm.push(s*x-z*.45,.16+.52*y,s*z+x*.45)
   }
   ids.push(k,k+1,k+2,k+2,k+1,k+3)
  }
  const height=kind==='spruce'||kind==='fir'?.46:kind==='pine'?.78:.73
- const size=.94
  for(const z of [-1,1])for(const x of [-1,1]){
-  pos.push(x*size,height,z*size)
+  pos.push(x*planRadius,height,z*planRadius)
   uv.push(.5+x*.25,.875-z*.125)
   norm.push(.25*x,.91,.25*z)
  }

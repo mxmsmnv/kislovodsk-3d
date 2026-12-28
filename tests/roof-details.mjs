@@ -152,13 +152,57 @@ test('Dormers face downhill, intersect the roof and stay below its ridge',()=>{
   }
   assert.ok(contact)
   const {position}=windows.geometry.attributes
+  assert.ok(position.count<=31*3)
+  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
+  let lipCorners=0
   for(let i=0;i<position.count;i++){
    const p=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix)
    assert.ok(p.y<=ridge&&p.y>=base)
    assert.ok(p.x>1&&p.x<19&&p.z>1&&p.z<14)
+   // All corners of the projecting sill must lie above the actual roof.
+   if(position.getZ(i)<.68||position.getY(i)<-.2||position.getY(i)>-.06)continue
+   ray.origin.copy(p)
+   ray.origin.y=ridge+1
+   const hits=[]
+   for(let j=0;j<vertices.length;j+=3){
+    const hit=ray.intersectTriangle(vertices[j],vertices[j+1],vertices[j+2],false,new T.Vector3())
+    if(hit)hits.push(hit.y)
+   }
+   assert.ok(hits.length&&Math.max(...hits)<p.y)
+   lipCorners++
   }
+  assert.ok(lipCorners>=6)
   details.update(camera,{...on,private:false})
   assert.equal(windows.count,0)
+ }
+})
+
+test('Both dormer eaves follow the gable and face outwards',()=>{
+ const scene=new T.Scene()
+ roofDetails(scene,true)
+ const {position,normal}=scene.children[3].geometry.attributes
+ const panels=[]
+ for(let i=0;i<position.count;i+=3){
+  const vertices=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(position,i+k))
+  const n=new T.Vector3().fromBufferAttribute(normal,i)
+  if(vertices.every(v=>v.y>.4&&v.y<.95))panels.push({vertices,n})
+ }
+ for(const side of [-1,1]){
+  const slopes=panels.filter(({vertices})=>vertices.some(v=>v.x*side>.77)&&vertices.some(v=>v.z<0))
+  assert.equal(slopes.length,2)
+  for(const {n,vertices} of slopes){
+   assert.ok(n.y>0&&n.x*side>0)
+   for(const v of vertices)assert.ok(Math.abs(v.y-(.94-.43*Math.abs(v.x)/.68))<.00001)
+  }
+  const fascia=panels.filter(({vertices})=>vertices.some(v=>v.x*side>.77)&&vertices.every(v=>v.z>.79))
+  assert.equal(fascia.length,2)
+  for(const {n,vertices} of fascia){
+   assert.ok(n.z>.99)
+   for(const v of vertices){
+    const y=.91-.43*Math.abs(v.x)/.68
+    assert.ok(Math.abs(v.y-y)<.00001||Math.abs(v.y-y-.03)<.00001)
+   }
+  }
  }
 })
 

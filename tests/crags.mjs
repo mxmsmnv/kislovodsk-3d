@@ -158,3 +158,39 @@ test('The camera-relative beds fade into the slope without rebuilding the static
  assert.equal(coverage.x,1)
  assert.ok(scene.children.every(mesh=>mesh.visible))
 })
+
+test('Steep faces form continuous bands of overlapping rock along the contour',()=>{
+ const scene=new Scene(),view=new PerspectiveCamera()
+ const height=x=>2000+1.4*(x+42000)
+ view.position.set(-42000,2100,35000)
+ crags(scene,height)(view,'summer')
+ const m=new Matrix4(),beds=[]
+ for(const mesh of scene.children){
+  if(mesh.name==='Осыпь')continue
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,m)
+   const pos=new Vector3().setFromMatrixPosition(m)
+   const axis=new Vector3().setFromMatrixColumn(m,0)
+   beds.push({pos,width:axis.length(),axis:axis.normalize()})
+   assert.ok(Math.abs(height(pos.x)-pos.y-.18)<.001)
+  }
+ }
+ // A band is a chain of neighbours with overlapping footprints, not
+ // simply a row of nearby points on different sides of the slope.
+ const remaining=new Set(beds),along=new Vector3()
+ let linked=0
+ while(remaining.size){
+  const group=[remaining.values().next().value]
+  remaining.delete(group[0])
+  for(const a of group)for(const b of remaining){
+   along.subVectors(b.pos,a.pos)
+   const distance=along.length()
+   if(distance>.64*(a.width+b.width)||Math.abs(a.axis.dot(b.axis))<.9||
+      Math.abs(a.axis.dot(along))<.86*distance)continue
+   group.push(b)
+   remaining.delete(b)
+  }
+  if(group.length>=4)linked+=group.length
+ }
+ assert.ok(linked>beds.length*.5)
+})
