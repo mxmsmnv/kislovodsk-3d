@@ -5,12 +5,18 @@ import {roadAt} from './jily.js?v=35'
 const {cos,sin,hypot,floor,fround,PI}=Math
 const {smoothstep}=T.MathUtils
 
-// Open joints cut across the top of the bed. Build the rim from the same
-// vertices as the cap so neither the crack nor a chipped edge leaves a hole.
+// Cross sections of a fractured slab, a sharp crest and a stepped ledge.
+// Each uses the same closed topology, with different fold positions and
+// elevations. The side walls share the exact rim vertices with the cap.
+const profiles=[
+ {stations:[-.75,-.14,0,.13,.77],heights:[.24,.5,.1,.47,.23]},
+ {stations:[-.76,-.41,-.18,.24,.74],heights:[.16,.41,.69,.35,.13]},
+ {stations:[-.78,-.26,.22,.39,.76],heights:[.22,.52,.48,.21,.13]}
+]
 export function outcrop(seed=0){
  const points=[],colors=[]
  const rand=(i,j)=>noise(i+seed*47,j+seed*19)
- const split=rand(27,9)>.5?1:-1
+ const {stations,heights}=profiles[seed%profiles.length]
  const tilt=.35*(rand(1,82)-.5)
  const skew=.48*(rand(43,5)-.5)
  const top=[]
@@ -19,11 +25,10 @@ export function outcrop(seed=0){
   const crack=(rand(row,32)-.5)*.38+skew*(row-1)
   const span=row===1?1:.67+.32*rand(row,23)
   for(let col=0;col<5;col++){
-   const i=row*5+col,side=col-2
-   const x=crack+span*[-.75,-.14,0,.13,.77][col]+.11*(rand(i,6)-.5)
+   const i=row*5+col
+   const x=crack+span*stations[col]+.1*(rand(i,6)-.5)
    const z=(row-1)*(.47+.43*rand(i,3))+.24*(rand(i,7)-.5)+.13*x
-   const drop=side===0?.27+.12*rand(i,5):Math.abs(side)===2?.14+.14*rand(i,19):0
-   const y=.41+.09*split*Math.sign(side)+tilt*z+.16*rand(i,4)-drop
+   const y=heights[col]+tilt*z+.14*(rand(i,4)-.5)+.09*(rand(row,19)-.5)
    line.push([x,y,z])
   }
   top.push(line)
@@ -40,13 +45,19 @@ export function outcrop(seed=0){
  const base=bed.map(([x,,z],i)=>[x*.85,-.8-.14*rand(i,13),z*.85])
  function face(a,b,c,shade){
   points.push(...a,...b,...c)
-  for(let i=0;i<3;i++)colors.push(shade,shade,shade)
+  // Darken the contact with the slope and leave the weathered tops pale.
+  for(const p of [a,b,c]){
+   const light=shade*(.72+.28*smoothstep(p[1],-.18,.38))
+   colors.push(light,light,light)
+  }
  }
  for(let row=0;row<2;row++)for(let col=0;col<4;col++){
   const a=top[row][col],b=top[row][col+1],c=top[row+1][col+1],d=top[row+1][col]
-  const shade=.93+.19*rand(row,col+17)
-  face(a,c,b,col===1||col===2?.74:shade)
-  face(a,d,c,col===1||col===2?.68:shade)
+  // Darken the recessed faces, keeping the exposed crest lit.
+  const shade=.9+.17*rand(row,col+17)
+  const cut=heights[col+1]-heights[col]
+  face(a,c,b,shade-.46*Math.max(0,-cut))
+  face(a,d,c,shade-.38*Math.max(0,cut))
  }
  const layers=[base,bed,ledge,rim]
  for(let i=0;i<rim.length;i++){
@@ -207,7 +218,7 @@ export function crags(scene,height,compact=false){
   mesh.setColorAt(mesh.count++,color)
  }
 
- function extend({i,j,u,v,dx,dz,h,slope,width,depth},side){
+ function extend({i,j,u,v,dx,dz,h,slope,width,depth,variant},side){
   const scale=.8+.23*noise(i+side,j+17)
   const reach=width*(1+scale)*.48
   // Stagger the neighbouring beds along the fall line while keeping
@@ -221,12 +232,13 @@ export function crags(scene,height,compact=false){
   // Reject opposite faces and changes of direction greater than 27 degrees.
   if(!(gradient>.5&&gradient<3.2&&dx*gx+dz*gz>.89*slope*gradient))return false
   const dip=.14*(noise(i+side,j+15)-.5)
-  const variant=floor(noise(i+17,j-31+side)*beds.length)
+  // Adjacent blocks must not repeat the same fracture pattern.
+  const nextVariant=(variant+1+floor(noise(i+17,j-31+side)*(beds.length-1)))%beds.length
   layer.copy(stone).multiplyScalar(.93+.12*noise(i+side,j+7))
-  const angle=.24*(noise(i+side,j-18)-.5)
+  const angle=.34*(noise(i+side,j-18)-.5)
   const next={i:i+side*11,j:j+7,u:x,v:z,h:y,dx:gx,dz:gz,slope:gradient,
-   width:width*scale,depth:depth*scale}
-  bed(next,next.width,next.depth,angle,dip,variant,layer)
+   width:width*scale,depth:depth*scale,variant:nextVariant}
+  bed(next,next.width,next.depth,angle,dip,nextVariant,layer)
   return next
  }
 
@@ -296,7 +308,7 @@ export function crags(scene,height,compact=false){
     // each step so a broken ridge can turn or terminate naturally.
     const span=1+floor(3*noise(i,j+14))
     for(const sign of [side,-side]){
-     let site={...slopes[k],width,depth}
+     let site={...slopes[k],width,depth,variant}
      for(let n=0;n<span&&extensions&&count<bedLimit;n++){
       site=extend(site,sign)
       if(!site)break

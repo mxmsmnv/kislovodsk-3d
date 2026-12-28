@@ -145,12 +145,15 @@ test('A gully and a ridge crossing interior cell edges are shared by both neighb
 test('Pastukhov rocks and scree intersect the glacier and their snow banks fit the previous triangle budget',()=>{
  const {surface}=elbrusTerrain(readFileSync(new URL('../docs/elbrus-height.bin',import.meta.url)).buffer)
  const group=new Group(),material=new MeshBasicMaterial()
- const point=new Vector3(),matrix=new Matrix4()
+ const point=new Vector3(),matrix=new Matrix4(),outcrops=[]
  let triangles=0,blocks=0,chips=0
  const art=studio(null,{part(name,geometry,transform){
   if(!name.startsWith('outcrop'))return
   if(name==='outcropScree')chips++
   else blocks++
+  const rock=new Mesh(geometry,material)
+  rock.matrixWorld.fromArray(transform)
+  outcrops.push(rock)
   const {position}=geometry.attributes
   triangles+=position.count/3
   matrix.fromArray(transform)
@@ -170,8 +173,10 @@ test('Pastukhov rocks and scree intersect the glacier and their snow banks fit t
  const mesh=group.children[0]
  assert.equal(mesh.material,material)
  assert.ok(triangles+mesh.geometry.index.count/3<=68400)
- const {position,uv}=mesh.geometry.attributes
+ const {position,uv,normal}=mesh.geometry.attributes
  assert.equal(position.count,228*25)
+ const ray=new Raycaster(new Vector3(0,6200,0),new Vector3(0,-1,0))
+ let visibleCrests=0
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),z=position.getZ(i)
   const rise=position.getY(i)-surface(x,z)
@@ -179,8 +184,15 @@ test('Pastukhov rocks and scree intersect the glacier and their snow banks fit t
   assert.ok(Math.abs(uv.getX(i)-(x+39560)/37200)<.000001)
   assert.ok(Math.abs(uv.getY(i)-(80380-z)/34100)<.000001)
   if(!row||!col||row===4||col===4)assert.ok(rise<-.17)
-  if(row===1&&col===2)assert.ok(rise>.4&&rise<1.34)
+  assert.ok(normal.getY(i)>0)
+  if(row===1&&col===2){
+   assert.ok(rise>.4&&rise<1.34)
+   ray.ray.origin.set(x,6200,z)
+   const hit=ray.intersectObjects(outcrops)[0]
+   if(!hit||hit.point.y<position.getY(i))visibleCrests++
+  }
  }
+ assert.ok(visibleCrests>blocks/2*.75)
 })
 
 test('Glacier ridges follow the sampled slope, keep their rims buried and stay local',()=>{

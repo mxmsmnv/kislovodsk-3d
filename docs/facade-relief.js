@@ -150,7 +150,8 @@ function entrance(strip){
  strip(.22,1.03,.252,.038,.31,.06,'#c7c4b9')
  for(const side of [-1,1]){
   strip(side*.91,1.09,.16,.13,2.19,.21,'#9e9585')
-  strip(side*.91,2.23,.55,.06,.16,.92,metal)
+  // Follow the roof pitch from the wall to the lip of the canopy.
+  strip(side*.91,2.275,.57,.06,.06,1.14,metal,.08,27)
  }
  strip(0,2.36,.57,2.32,.12,1.14,'#626e70',.08)
  strip(0,2.285,1.14,2.32,.15,.04,'#394749')
@@ -159,8 +160,8 @@ function entrance(strip){
 // The landing and lower tread share the measured rise. Their buried
 // sides extend past the local grade so no daylight shows below the steps.
 function steps(strip){
- strip(0,0,.53,2.32,2,1.06,'#aca89e')
- strip(0,-.25,1.21,2.32,1.5,.30,'#918d84')
+ strip(0,-1,.53,2.32,2,1.06,'#aca89e')
+ strip(0,-1.25,1.21,2.32,1.5,.30,'#918d84')
 }
 
 function cornice(strip){
@@ -472,7 +473,9 @@ export function facadeRelief(scene,compact=false,ground,road){
   }
   const y=Math.max(base+.19,high+.12)
   const rise=y-low
-  if(high-low>.16||rise>.4||y>base+.31)return null
+  // Both risers share the rise equally. A steep approach can otherwise
+  // bury the lower tread even if the landing clears the terrain.
+  if(high-low>.16||rise>.4||y>base+.31||y-rise*.5<=high)return null
   return {y,rise}
  }
 

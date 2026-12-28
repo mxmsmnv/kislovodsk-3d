@@ -146,7 +146,7 @@ export function elbrusPatch(terrain,i0,j0){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=9'
+import {outcrop} from './crags.js?v=10'
 function scree(){
  // A chipped slab shares the outcrop material but only needs 20 triangles.
  const g=new T.IcosahedronGeometry(.5,0)
@@ -170,7 +170,8 @@ export function pastukhovRocks(group,art,ground,material){
  art.identify('Скалы Пастухова')
  // The outcrops run up the southern slope in narrow, broken bands.
  const stone=['#766f68','#53504e','#92887c','#635e58']
- const snow=[],uv=[],profile=[0,1,.65,.24,0]
+ const snow=[],uv=[],profile=[0,1,.79,.34,0]
+ const run=[0,.6,1.1,1.52,1.98]
  for(let i=0;i<114;i++){
   const f=i/113
   const x=-20982-66*f+Math.sin(i*.46)*6,z=63316-474*f
@@ -188,12 +189,14 @@ export function pastukhovRocks(group,art,ground,material){
    q.part(rocks[(i+k+1)%3],0,.09*h,0,width*.91,h,depth,stone[(i+k+1)%4],0,roll,0,tilt)
    const [a,,b]=q.world(1.6*k,0,1.4)
    art.place(a,ground(a,b),b,angle).part(rocks[(i+k+2)%3],0,.09*h,0,width*.55,h*.7,4.5,stone[(i+2)%4],.32*k,-roll,0,tilt)
-   // The apron tapers downhill. Bury each rim independently at survey
-   // height so a change of slope cannot leave a floating edge.
+   // Drift accumulates along the outer flanks of the rock band. Its
+   // crest needs to clear neighbouring blocks as well as its own.
    const rise=.65+.85*Math.abs(Math.sin(seed*.57))
    for(let row=0;row<profile.length;row++)for(let col=0;col<profile.length;col++){
-    const t=col*.5-1
-    const [px,,pz]=q.world(t*width*.95,0,-row*depth*.4+Math.sin(t*3+seed))
+    // Both axes run in reverse so the downhill apron faces the sky.
+    const t=1-col*.5
+    const [baseX,,pz]=q.world(t*width*.92,0,-depth*run[row]+.45*Math.sin(t*3+seed))
+    const px=baseX+k*(width+8)*(.8+.2*profile[row])
     const bank=profile[row]*(1-t*t)
     snow.push(px,ground(px,pz)+rise*bank-.18,pz)
     uv.push((px-west)/(east-west),1-(pz-north)/(south-north))

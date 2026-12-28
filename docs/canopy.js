@@ -48,7 +48,7 @@ export function canopyGeometry(kind,detailed){
   }
  }
  // Local rings follow the bough, including nearly horizontal twigs.
- function stem(a,b,w,d,n=6,color=wood,upright=false){
+ function stem(a,b,w,d,n=6,color=wood,upright=false,topSides=n){
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
   const yaw=upright?0:Math.atan2(dz,dx),tilt=upright?0:Math.atan2(Math.hypot(dx,dz),dy)
   const co=cos(yaw),si=sin(yaw),rise=cos(tilt),slope=sin(tilt)
@@ -56,11 +56,19 @@ export function canopyGeometry(kind,detailed){
    const x=r*cos(t),z=r*sin(t)
    return [p[0]+x*rise*co-z*si,p[1]-x*slope,p[2]+x*rise*si+z*co]
   }
+  // Join the two rings directly, even where the root collar has more
+  // sides than the trunk. Each edge advances exactly once around its ring.
+  let p=point(a,w,0),r=point(b,d,0),j=0
   for(let i=0;i<n;i++){
-   const u=i*tau/n,v=(i+1)*tau/n
-   const p=point(a,w,u),q=point(a,w,v),r=point(b,d,u),s=point(b,d,v)
+   const q=point(a,w,(i+1)*tau/n)
    const shade=.72+.47*random()
-   face(p,r,q,color,shade);face(q,r,s,color,shade*1.05)
+   face(p,r,q,color,shade)
+   if((j+1)*n<=(i+1)*topSides){
+    const s=point(b,d,++j*tau/topSides)
+    face(q,r,s,color,shade*1.05)
+    r=s
+   }
+   p=q
   }
  }
  // Two intersecting sheets per twig. Each side follows the same texture
@@ -127,12 +135,15 @@ export function canopyGeometry(kind,detailed){
   const count=12,ring=[],middle=[],base=[]
   const phase=species.indexOf(kind)*.83
   for(let i=0;i<count;i++){
-   const a=tau*i/count,radial=(r,y)=>[r*cos(a),y,r*sin(a)]
+   const a=tau*i/count,radial=(r,y,turn=0)=>[r*cos(a+turn),y,r*sin(a+turn)]
    const ridge=i%2===0
    const spread=1+.18*sin(i*1.63+phase)
+   // Let each buttress turn as it flares into the soil. Keep the top
+   // ring circular so it still meets the trunk exactly.
+   const turn=ridge?.16*sin(i*2.37+phase):0
    ring.push(radial(radius,.082))
-   middle.push(radial(radius*(ridge?1.92*spread:1.16),ridge?.016:.029))
-   base.push(radial(radius*(ridge?2.8*spread:1.02),ridge?-.16:-.095))
+   middle.push(radial(radius*(ridge?1.92*spread:1.16),ridge?.016:.029,turn*.42))
+   base.push(radial(radius*(ridge?2.8*spread:1.02),ridge?-.16:-.095,turn))
   }
   for(let i=0;i<count;i++){
    const j=(i+1)%count,shade=.84+.11*sin(i*1.31+phase)
@@ -148,8 +159,9 @@ export function canopyGeometry(kind,detailed){
  let woodCount=0
  if(kind==='spruce'||kind==='fir'){
   const fir=kind==='fir'
-  stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5)
-  stem([0,detailed?.14:.15,0],[0,1,0],.071,.005,detailed?8:5)
+  const sides=detailed?8:5
+  stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5,wood,true,sides)
+  stem([0,.15,0],[0,1,0],.071,.005,sides)
   const tiers=detailed?11:5
   // Preserve the span of the lowest boughs when five tiers replace eleven.
   const reach=detailed?1:1.06
@@ -189,8 +201,8 @@ export function canopyGeometry(kind,detailed){
   }
   cluster(0,.949,0,.108,.059,1.1,5,3)
  }else if(kind==='thuja'){
-  stem(origin,[0,.12,0],rootRadius,.076,detailed?12:6)
-  stem([0,detailed?.11:.12,0],[0,.55,0],.076,.018)
+  stem(origin,[0,.12,0],rootRadius,.076,detailed?12:6,wood,true,6)
+  stem([0,.12,0],[0,.55,0],.076,.018)
   cluster(0,.476,0,.87,.451,.82,9,6)
   const count=detailed?13:6
   for(let i=0;i<count;i++){
@@ -207,14 +219,12 @@ export function canopyGeometry(kind,detailed){
   // Keep the collar intact, then taper the pine towards its leader.
   // The middle mesh samples the same profile as the close one.
   const trunkRadius=t=>pine?rootRadius*(1-.56*t-.28*t*t):rootRadius-.053*t
-  const levels=detailed?8:3
+  const levels=detailed?8:3,sides=detailed?8:5
   for(let i=0;i<levels;i++){
    const a=i/levels,b=(i+1)/levels
    // Horizontal cross-sections share their vertices through a bend.
-   // Sink the first eight-sided section inside the twelve-sided collar.
    const start=i?trunk(a*.89):origin
-   if(detailed&&i===1)start[1]-=.008
-   stem(start,trunk(b*.89),trunkRadius(a),trunkRadius(b),detailed?(i?8:12):5,wood,true)
+   stem(start,trunk(b*.89),trunkRadius(a),trunkRadius(b),i?sides:detailed?12:5,wood,true,sides)
   }
   if(detailed&&birch){
    // Broken patches of dark bark follow the actual trunk rather than
@@ -223,7 +233,7 @@ export function canopyGeometry(kind,detailed){
    for(let i=0;i<14;i++){
     const level=i%5,t=.25+.44*random(),k=Math.floor(random()*8)
     const length=1+Math.floor(random()*3)
-    const lower=trunk(.89*level/levels),upper=trunk(.89*(level+1)/levels)
+    const lower=level?trunk(.89*level/levels):origin,upper=trunk(.89*(level+1)/levels)
     const point=(j,dy)=>{
      const f=t+dy,a=tau*j/8,r=rootRadius-.053*(level+f)/levels+.001
      const p=lower.map((v,k)=>v+(upper[k]-v)*f)

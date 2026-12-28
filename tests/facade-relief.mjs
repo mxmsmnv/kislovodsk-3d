@@ -279,16 +279,56 @@ test('An entrance moves to the usable face when the street side is too steep',()
  }
 })
 
+test('Canopy rails meet both ends of the roof and the treads split the landing rise equally',()=>{
+ for(const reverse of [false,true])for(const level of [0,-.21]){
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,500)
+  const detail=facadeRelief(scene,false,()=>level)
+  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+  if(reverse)points.reverse()
+  detail.add(0,'apart',points,reverse?0:2,0,16,5,7)
+  detail.reserveFronts()
+  camera.position.set(12,6,32)
+  camera.lookAt(12,6,10)
+  detail.update(camera,{houses:true,apart:true})
+  const [,,,,,,,doors,stairs]=scene.children
+  assert.equal(doors.count,1)
+  assert.equal(stairs.count,1)
+  const p=doors.geometry.attributes.position
+  for(const side of [-1,1])for(const z of [0,1.14]){
+   let railTop=-Infinity,underside=Infinity
+   for(let i=0;i<p.count;i++){
+    if(Math.abs(p.getZ(i)-z)>.001)continue
+    const x=side*p.getX(i),y=p.getY(i)
+    if(Math.abs(x-.91)<.04)railTop=Math.max(railTop,y)
+    if(x>1.15&&y>2.25)underside=Math.min(underside,y)
+   }
+   assert.ok(railTop>=underside&&railTop-underside<.01)
+  }
+  const m=new T.Matrix4()
+  stairs.getMatrixAt(0,m)
+  const step=stairs.geometry.attributes.position
+  let tread=-Infinity,landing=-Infinity
+  for(let i=0;i<step.count;i++){
+   const p=new T.Vector3().fromBufferAttribute(step,i).applyMatrix4(m)
+   if(p.z>11.35)tread=Math.max(tread,p.y)
+   if(p.z<11.05)landing=Math.max(landing,p.y)
+  }
+  assert.ok(Math.abs(landing-m.elements[13])<.001)
+  assert.ok(Math.abs(landing-tread-(tread-level))<.001)
+ }
+})
+
 test('Entrances wait for the road index and avoid the outer step, steep slopes and existing doorways',()=>{
  const camera=new T.PerspectiveCamera(65,1,.1,500)
  camera.position.set(12,6,32)
  camera.lookAt(12,6,10)
  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
  const on={houses:true,apart:true}
- for(const reason of ['road','slope','existing','clear']){
+ for(const reason of ['road','slope','buried','existing','clear']){
   const scene=new T.Scene()
   let ready=false
-  const detail=facadeRelief(scene,false,x=>reason==='slope'?(x-12)*.2:0,
+  const detail=facadeRelief(scene,false,(x,z)=>reason==='slope'?(x-12)*.2:
+   reason==='buried'&&z>11.2?.16:0,
    (x,z)=>ready?reason==='road'&&x>13&&z>11.2:undefined)
   detail.add(0,'apart',points,2,0,16,5,7)
   if(reason==='existing'){

@@ -140,7 +140,7 @@ test('Root collars remain connected and embedded on steep ground at both tree LO
   for(const detailed of [true,false]){
    const geometry=canopyGeometry(kind,detailed)
    const {position,leafUV}=geometry.attributes
-   const basal=[],trunk=[]
+   const basal=[]
    const limit=geometry.userData.woodCount??position.count
    for(let i=0;i<limit;i++){
     const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
@@ -148,17 +148,26 @@ test('Root collars remain connected and embedded on steep ground at both tree LO
      assert.equal(leafUV.getY(i),0)
      basal.push(y+.42*Math.hypot(x,z))
     }
-    if(Math.abs(y-.082)<.00001)trunk.push([x,z])
    }
    assert.ok(basal.length>0&&basal.every(y=>y<0),kind)
    if(detailed){
-    const rim=new Map()
-    for(const [x,z] of trunk){
-     const key=[Math.round(x*1e5),Math.round(z*1e5)].join(',')
-     rim.set(key,(rim.get(key)??0)+1)
+    // The collar and the next trunk section must share actual edges,
+    // not just overlapping rings whose ends can show through the bark.
+    const levels=[.082,kind==='thuja'?.12:kind==='spruce'||kind==='fir'?.15:.89/8]
+    for(const level of levels){
+     const rim=new Map()
+     const key=i=>[position.getX(i),position.getZ(i)].map(v=>Math.round(v*1e5)).join(',')
+     for(let i=0;i<limit;i+=3){
+      for(let j=0;j<3;j++){
+       const a=i+j,b=i+(j+1)%3
+       if(Math.abs(position.getY(a)-level)>.00001||Math.abs(position.getY(b)-level)>.00001)continue
+       const pair=[key(a),key(b)].sort().join('|')
+       rim.set(pair,(rim.get(pair)??0)+1)
+      }
+     }
+     assert.equal(rim.size,level===.082?12:kind==='thuja'?6:8,kind)
+     assert.ok([...rim.values()].every(n=>n===2),kind)
     }
-    assert.equal(rim.size,12)
-    assert.ok([...rim.values()].every(n=>n===6))
    }
   }
  }

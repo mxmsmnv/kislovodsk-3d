@@ -29,6 +29,19 @@ test('The broken profiles are distinct, repeatable and closed along every seam',
  }
 })
 
+test('A cracked slab, a crest and a step have distinct cross sections and outward caps',()=>{
+ const sections=[0,1,2].map(seed=>{
+  const {position,normal}=outcrop(seed).attributes
+  for(let i=0;i<48;i++)assert.ok(normal.getY(i)>0)
+  // Read the five shared vertices of the middle row of the cap.
+  return [4,1,7,13,19].map(i=>position.getY(i))
+ })
+ const [slab,crest,step]=sections
+ assert.ok(slab[2]<Math.min(slab[1],slab[3])-.2)
+ assert.ok(crest[2]>Math.max(crest[1],crest[3])+.15)
+ assert.ok(step[2]>step[3]+.15&&Math.abs(step[1]-step[2])<.15)
+})
+
 test('Rock detail is bounded, anchored to the terrain and clear of the mountain road',()=>{
  const data=readFileSync(new URL('../docs/jily-relief.bin',import.meta.url))
  const {surface,geometry}=mountainTerrain(Uint8Array.from(data).buffer)
