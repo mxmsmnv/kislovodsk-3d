@@ -301,10 +301,10 @@ export function canopyGeometry(kind,detailed){
    }
   }else{
    const ash=kind==='ash',limbs=[]
-   // Match the six principal limbs across LODs independently of how many
-   // polygons the trunk and the tips use.
+   // Keep the whole branch skeleton at both distances, including the
+   // four upper boughs visible against the sky in winter.
    seed=831+37*species.indexOf(kind)
-   for(let i=0;i<(detailed?10:6);i++){
+   for(let i=0;i<10;i++){
     const f=i/10,a=i*2.4+.35*random(),light=.76+.27*f+.26*random()
     const r=(.65+.09*random())*(1-(birch?.53:ash?.61:.48)*f)
     const y=(birch?.47:.51)+(ash?.36:.4)*f+.038*(random()-.5)
@@ -315,7 +315,7 @@ export function canopyGeometry(kind,detailed){
    }
    for(const {a,tip,joint,twigs} of limbs){
     const [x,y,z]=tip
-    stem(trunk(y-(ash?.31:.26)),joint,.034,.021,detailed?5:4)
+    stem(trunk(y-(ash?.31:.26)),joint,.034,.021,detailed?5:3)
     stem(joint,tip,.022,.007,detailed?4:3)
     if(!detailed)continue
     for(let j=0;j<4;j++){
@@ -334,14 +334,12 @@ export function canopyGeometry(kind,detailed){
     // A small inner tuft shades the branch junction. The outer canopy
     // is open to the sky, made of intersecting, alpha-cut leaf sprays.
     const [x,y,z]=tip
-    if(!detailed){
-     // Spend the same triangle budget on overlapping branches rather
-     // than the triangular sides of a solid clump at each branch tip.
-     const drop=birch?-.11:.065
-     shoot(x,y,z,a,drop,light*1.2,false,1.55)
-     shoot(x,y,z,a+1.76,drop*.75,light*.96,false,1.31)
-     continue
-    }
+    // The outer shoot is shared. Only its smaller offshoots disappear
+    // at distance, so the outline stays anchored to the same tips.
+    const upper=y>.7
+    const drop=birch?(upper?-.044:-.11):upper?.042:.065
+    shoot(x,y,z,a,drop,light*1.2,false,upper?1.27:1.55)
+    if(!detailed)continue
     cluster(x,y,z,.22,.122,light*.86,4,3)
     for(const {t,point,end} of twigs){
      const [u,v,w]=point
@@ -356,15 +354,11 @@ export function canopyGeometry(kind,detailed){
     }
     shoot(...joint,a+.9,.074,light*.81,false,.95)
     shoot(...joint,a-.9,.018,light*.95,false,.96)
-    shoot(x,y,z,a+.2,birch?-.081:.043,light*1.05,false,.92)
    }
-   if(detailed)for(let i=0;i<9;i++){
+   for(let i=0;i<(detailed?9:3);i++){
     const a=i*2.4
-    shoot(.16*cos(a),.89+.022*sin(i),.16*sin(a),a,.06+.084*sin(i*3),1.18,false,.86)
-   }
-   else for(let i=0;i<3;i++){
-    const a=i*2.4
-    shoot(0,.865,0,a,.102,1.09,false,1.57)
+    const lift=i===0?.15:.06+.084*sin(i*3)
+    shoot(.16*cos(a),.89+.022*sin(i),.16*sin(a),a,lift,1.18,false,.86)
    }
   }
  }

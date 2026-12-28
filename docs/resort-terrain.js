@@ -1,7 +1,7 @@
 import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
-import {relief} from './ranges.js?v=578'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
+import {relief} from './ranges.js?v=579'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=580'
 import {river,bridge} from './mara-terrain.js?v=10'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=5'
@@ -13,7 +13,7 @@ import {resortActivity} from './resort-activity.js?v=1'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
 import {resortLife} from './resort-life.js?v=7'
-import {village} from './gum.js?v=14'
+import {village} from './gum.js?v=15'
 
 const {hypot,atan2,PI}=Math
 
@@ -38,7 +38,7 @@ function ridgeHeight(grid,key,x,z){
 // one that better follows a ridge or gully. Refine the largest residuals.
 function alignRidges(geometry){
  const p=geometry.attributes.position,indices=geometry.index.array.slice()
- const grid=new Map(),pairs=new Map(),diagonals=[]
+ const grid=new Map(),pairs=new Map(),refinements=[]
  const key=(x,z)=>x*100000+z
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i)
@@ -77,25 +77,28 @@ function alignRidges(geometry){
      Math.min(p.getY(a),p.getY(b),p.getY(c),p.getY(d)),
      Math.max(p.getY(a),p.getY(b),p.getY(c),p.getY(d)))
     const error=Math.abs(y-h)
-    if(error<40)break
+    // Compare curvature, not just height error. The diagonal is √2
+    // times as long as a grid edge, and midpoint error scales with L².
+    const score=error*.5
+    if(score<15)break
     const mx=left+200,mz=north+200
     if(protectedAreas.some(([l,t,r,s])=>mx>=l-400&&mx<=r+400&&mz>=t-400&&mz<=s+400))break
     // After a flip the new diagonal closes both triangles.
-    diagonals.push({first:i+(flip?2:j),second:other.offset+(flip?2:other.j),mx,mz,
-     y:T.MathUtils.clamp(y,h-48,h+48),error})
+    refinements.push({first:i+(flip?2:j),second:other.offset+(flip?2:other.j),mx,mz,
+     y:T.MathUtils.clamp(y,h-48,h+48),score})
     break
    }
    ;[a,b,c]=[b,c,a]
   }
  }
- refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals)
+ refineRidgeEdges(geometry,indices,grid,key,protectedAreas,refinements)
  refineDombay(geometry)
 }
 
 // A 400 m edge can bridge the crest of a ridge even with the best
 // diagonal. Split only where both incident faces are eligible. One shared
 // vertex keeps the triangles watertight, including at a change of detail.
-function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals){
+function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,refinements){
  const p=geometry.attributes.position,colors=geometry.attributes.color
  const candidates=new Map(),splits=new Map(),positions=[],tints=[]
  function split(first,second,mx,y,mz){
@@ -128,13 +131,14 @@ function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals){
    const y=T.MathUtils.clamp(h+T.MathUtils.clamp(correction,-limit,limit),
     Math.min(prev,next,p.getY(a),p.getY(b)),Math.max(prev,next,p.getY(a),p.getY(b)))
    if(Math.abs(y-h)<10)continue
-   split(other.at,i+j,mx,y,mz)
+   refinements.push({first:other.at,second:i+j,mx,mz,y,score:Math.abs(y-h)})
   }
  }
- // Keep the existing 2% vertex budget and prioritise the largest errors.
- const remaining=Math.max(0,Math.floor(p.count*.02)-positions.length/3)
- if(diagonals.length>remaining)diagonals.sort((a,b)=>b.error-a.error)
- for(const {first,second,mx,y,mz} of diagonals.slice(0,remaining))split(first,second,mx,y,mz)
+ // Allocate the shared budget before adding any vertices. Otherwise
+ // shallow edges can crowd out much sharper bends across the diagonals.
+ const budget=Math.floor(p.count*.02)
+ if(refinements.length>budget)refinements.sort((a,b)=>b.score-a.score)
+ for(const {first,second,mx,y,mz} of refinements.slice(0,budget))split(first,second,mx,y,mz)
  if(!positions.length){
   geometry.setIndex(new T.BufferAttribute(indices,1))
   return

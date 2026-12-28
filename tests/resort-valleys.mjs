@@ -46,6 +46,19 @@ test('Ridge diagonals follow the surrounding survey across the refined slopes',(
  }
 })
 
+test('A strong bend across the diagonal takes priority over shallow grid edges',()=>{
+ const x=-92200,z=63800
+ const sample=(u,v)=>resort.surface(u,v,true)
+ const weights=[-1,9,9,-1]
+ let target=0
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  target+=sample(x-600+i*400,z-600+j*400)*weights[i]*weights[j]/256
+ }
+ const linear=(sample(x-200,z-200)+sample(x+200,z+200))*.5
+ assert.ok(Math.abs(linear-target)>45)
+ assert.ok(Math.abs(sample(x,z)-target)<.001)
+})
+
 test('A ridge with two split sides follows the survey through the triangle centroid',()=>{
  // This face has a surveyed corner and two new edge midpoints. Its two
  // possible internal diagonals cross at the following centroid.

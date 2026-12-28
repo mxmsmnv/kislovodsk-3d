@@ -11,25 +11,27 @@ export function outcrop(seed=0){
  const points=[],colors=[]
  const rand=(i,j)=>noise(i+seed*47,j+seed*19)
  const split=rand(27,9)>.5?1:-1
- const tilt=.24*(rand(1,82)-.5)
+ const tilt=.35*(rand(1,82)-.5)
+ const skew=.48*(rand(43,5)-.5)
  const top=[]
  for(let row=0;row<3;row++){
   const line=[]
-  const crack=(rand(row,32)-.5)*.21
+  const crack=(rand(row,32)-.5)*.38+skew*(row-1)
+  const span=row===1?1:.67+.32*rand(row,23)
   for(let col=0;col<5;col++){
    const i=row*5+col,side=col-2
-   const x=crack+[-.75,-.14,0,.13,.77][col]+.09*(rand(i,6)-.5)
-   const z=(row-1)*(.64+.21*rand(i,3))+.18*(rand(i,7)-.5)
-   const drop=side===0?.27+.12*rand(i,5):Math.abs(side)===2?.06:0
-   const y=.41+.09*split*Math.sign(side)+tilt*z+.13*rand(i,4)-drop
+   const x=crack+span*[-.75,-.14,0,.13,.77][col]+.11*(rand(i,6)-.5)
+   const z=(row-1)*(.47+.43*rand(i,3))+.24*(rand(i,7)-.5)+.13*x
+   const drop=side===0?.27+.12*rand(i,5):Math.abs(side)===2?.14+.14*rand(i,19):0
+   const y=.41+.09*split*Math.sign(side)+tilt*z+.16*rand(i,4)-drop
    line.push([x,y,z])
   }
   top.push(line)
  }
  const rim=[...top[0],top[1][4],...top[2].slice().reverse(),top[1][0]]
  const ledge=rim.map(([x,y,z],i)=>{
-  const cut=1.07+.24*rand(i,8)
-  return [x*cut+.06,y-.12-.1*rand(i,10),z*cut]
+  const cut=1.02+.29*rand(i,8)
+  return [x*cut+.06,y-.13-.12*rand(i,10),z*cut]
  })
  const bed=ledge.map(([x,y,z],i)=>{
   const fault=.87+.32*rand(i,11)
@@ -80,10 +82,24 @@ function rubble(){
  return geometry
 }
 
-export function rockMaterial(){
+export function rockMaterial(coverage){
  const material=new T.MeshLambertMaterial({vertexColors:true})
+ // Static outcrops and the camera-relative beds need distinct shader programs.
+ material.customProgramCacheKey=()=>coverage?'moving-beds':'fixed-rock'
  material.onBeforeCompile=shader=>{
   shader.uniforms.rockNoise={value:reliefNoise()}
+  if(coverage){
+   // Distant beds recede into their anchor points instead of disappearing
+   // at a hard altitude threshold. Static outcrops use the unscaled material.
+   shader.uniforms.bedCoverage=coverage
+   shader.vertexShader='uniform vec2 bedCoverage;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    #ifdef USE_INSTANCING
+     float rangeToBed=length(cameraPosition.xz-instanceMatrix[3].xz);
+     transformed*=bedCoverage.x*(1.-smoothstep(.72*bedCoverage.y,bedCoverage.y,rangeToBed));
+    #endif
+   `)
+  }
   shader.fragmentShader='uniform sampler2D rockNoise;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 rockPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
    vec2 coordinates=rockPoint.xz+rockPoint.y*vec2(.45,.84);
@@ -132,7 +148,8 @@ function nearRoad(x,z){
 // road grades, as the sole surface used by all movement and height queries.
 export function crags(scene,height,compact=false){
  const spacing=compact?34:23,radius=compact?450:680,capacity=compact?220:850
- const material=rockMaterial()
+ const coverage={value:new T.Vector2(1,radius)}
+ const material=rockMaterial(coverage)
  function batch(geometry,name){
   const mesh=new T.InstancedMesh(geometry,material,capacity)
   mesh.name=name
@@ -193,7 +210,10 @@ export function crags(scene,height,compact=false){
  function extend({i,j,u,v,dx,dz,h,slope},width,depth,side){
   const scale=.76+.29*noise(i+side,j+17)
   const reach=width*(1+scale)*.52
-  const x=fround(u+side*dz*reach/slope),z=fround(v-side*dx*reach/slope)
+  // Stagger the neighbouring beds along the fall line while keeping
+  // their long axes on the same contour.
+  const drift=depth*.58*(noise(i+side,j+28)-.5)/Math.max(1,slope)
+  const x=fround(u+(side*dz*reach+dx*drift)/slope),z=fround(v+(dz*drift-side*dx*reach)/slope)
   const y=height(x,z)
   if(!Number.isFinite(y)||Math.abs(y-h)>depth*.52||nearRoad(x,z))return false
   const gx=(height(x+4,z)-height(x-4,z))*.125,gz=(height(x,z+4)-height(x,z-4))*.125
@@ -203,7 +223,8 @@ export function crags(scene,height,compact=false){
   const dip=.14*(noise(i+side,j+15)-.5)
   const variant=floor(noise(i+17,j-31+side)*beds.length)
   layer.copy(stone).multiplyScalar(.93+.12*noise(i+side,j+7))
-  bed({u:x,v:z,h:y,dx:gx,dz:gz},width*scale,depth*scale,0,dip,variant,layer)
+  const angle=.24*(noise(i+side,j-18)-.5)
+  bed({u:x,v:z,h:y,dx:gx,dz:gz},width*scale,depth*scale,angle,dip,variant,layer)
   return true
  }
 
@@ -211,7 +232,9 @@ export function crags(scene,height,compact=false){
  return (camera,season)=>{
   const {x,y,z}=camera.position
   // In town use only the surveyed cliffs. High views use the original DEM.
-  if((x> -12000&&z<7000)||y-height(x,z)>radius){
+  const altitude=x> -12000&&z<7000?radius:y-height(x,z)
+  coverage.value.x=1-smoothstep(altitude,.64*radius,radius)
+  if(coverage.value.x<=0){
    for(const mesh of meshes)mesh.visible=false
    return
   }
@@ -238,8 +261,7 @@ export function crags(scene,height,compact=false){
    // Sparse, broken ribs instead of a uniform cover of loose stones.
    const band=sin(u*.017+v*.011+h*.065)+.54*cos(v*.026-u*.022)
    if(band<-.25&&slope<1.1)continue
-   const scale=(1-smoothstep(distance,radius*.68,radius))*(.65+.35*smoothstep(slope,.56,1.2))
-   if(scale<.12)continue
+   const scale=.65+.35*smoothstep(slope,.56,1.2)
    slopes.push({i,j,u,v,h,dx,dz,slope,seed,scale,band,distance})
   }
   // Select nearest slabs when the view covers an entire steep face. A
@@ -250,10 +272,13 @@ export function crags(scene,height,compact=false){
   let extensions=bedLimit-Math.min(slopes.length,floor(bedLimit*.57))
   for(let k=0;k<slopes.length&&count<bedLimit;k++){
    const {i,j,u,v,h,dx,dz,slope,seed,scale,band,distance}=slopes[k]
-   const width=scale*(3.2+5.3*seed),depth=width*(.41+.39*noise(i+31,j))
-   const snowline=season==='winter'?1050:season==='spring'?2050:2760
+   const width=scale*(3.2+5.3*seed),depth=width*(.4+.48*noise(i+31,j))
+   const snowline=season==='winter'?1050:season==='spring'?1850:2180
    stone.set(h>1850?'#716d6a':'#897962').multiplyScalar(.8+.31*noise(i,j+12))
-   stone.lerp(snow,smoothstep(h+band*160,snowline,snowline+660)*.74)
+   // The high faces carry snow even in summer. Leave exposed ribs on
+   // steep pitches and vary the accumulation over the whole stratum.
+   const cover=smoothstep(h+band*160,snowline,snowline+560)
+   stone.lerp(snow,cover*(.91-.34*smoothstep(slope,.78,1.9)))
    // Slabs with neighbours follow the same stratum more closely.
    const grouped=slope>.76&&depth>1.45
    const direction=(grouped?.17:.54)*(noise(i+6,j+39)-.5)+(seed>.72?PI:0)

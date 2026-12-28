@@ -207,7 +207,7 @@ test('Deciduous trees retain the same principal limbs and leaf detail across bot
   const tips=geometry=>{
    const points=[]
    const {position,leafUV}=geometry.attributes
-   let sprays=0
+   const leaves=new Set()
    for(let i=0;i<position.count;i++){
     if(i<geometry.userData.woodCount){
      assert.equal(leafUV.getY(i),0)
@@ -215,17 +215,21 @@ test('Deciduous trees retain the same principal limbs and leaf detail across bot
      if(Math.hypot(p.x,p.z)>.3)points.push(p)
     }else if(leafUV.getY(i)>0){
      assert.ok(leafUV.getY(i)<.5)
-     sprays++
+     if(leafUV.getX(i)===1)leaves.add([position.getX(i),position.getY(i),position.getZ(i)].join())
     }
    }
-   assert.ok(sprays>0,kind)
-   return points
+   return {points,leaves}
   }
   const branches=tips(near),simplified=tips(medium)
-  assert.ok(simplified.length>0)
-  for(const tip of simplified){
-   assert.ok(branches.some(p=>tip.distanceTo(p)<.015),kind)
+  assert.ok(simplified.points.length>0)
+  for(const tip of simplified.points){
+   assert.ok(branches.points.some(p=>tip.distanceTo(p)<.015),kind)
   }
+  // The winter skeleton reaches the upper crown, and every retained
+  // summer shoot ends at the same point in the close model.
+  assert.ok(simplified.points.some(p=>p.y>.78),kind)
+  assert.equal(simplified.leaves.size,13,kind)
+  for(const tip of simplified.leaves)assert.ok(branches.leaves.has(tip),kind)
   assert.ok(near.attributes.position.count/3<=(kind==='birch'?3444:3332),kind)
   assert.ok(medium.attributes.position.count/3<=258,kind)
  }

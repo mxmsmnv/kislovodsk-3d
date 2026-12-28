@@ -102,8 +102,8 @@ function glazing(strip){
  const trim='#e6e2d7'
  strip(0,.49,1.075,.79,.97,.025,'#486170',0,16)
  for(const side of [-1,1]){
-  strip(side*.39,.49,.54,.025,.97,1.06,'#547080',0,3)
-  strip(side*.395,.49,.55,.025,.025,1.07,trim,0,7)
+  strip(side*.39,.49,.535,.025,.97,1.07,'#547080',0,3)
+  strip(side*.395,.49,.5425,.025,.025,1.085,trim,0,7)
   strip(side*.2,.49,1.094,.019,.98,.05,trim,0,19)
   strip(side*.39,.49,1.094,.022,.98,.05,trim,0,19)
  }
@@ -120,18 +120,18 @@ function balcony(strip){
  strip(0,.42,1.075,.81,.86,.085,'#c9c4b8',0,27)
  strip(0,.92,1.08,.86,.08,.12,rail)
  for(const side of [-1,1]){
-  strip(side*.4,.46,.54,.038,.93,1.05,trim,0,23)
+  strip(side*.4,.46,.5325,.038,.93,1.065,trim,0,23)
   strip(side*.4,1.2,1.08,.03,.52,.07,rail,0,19)
   strip(side*.2,.48,1.128,.018,.76,.015,'#b0ada3',0,16)
-  // Short brackets meet the underside of the slab outside the window.
-  strip(side*.36,-.23,.26,.036,.12,.48,'#827e77',-.18,27)
+  // Each bracket runs from the wall to the underside of the slab.
+  strip(side*.36,-.23,.25,.036,.12,.5,'#827e77',-.18,27)
   strip(side*.2,1.2,1.08,.018,.52,.045,rail,0,19)
  }
  strip(0,1.46,1.08,.84,.05,.07,rail)
  strip(0,1.2,1.08,.024,.52,.055,rail,0,19)
  for(const side of [-1,1]){
-  strip(side*.405,1.46,.56,.026,.05,1.08,rail,0,7)
-  strip(side*.405,1.21,.064,.026,.51,.058,rail,0,19)
+  strip(side*.405,1.46,.55,.026,.05,1.1,rail,0,7)
+  strip(side*.405,1.21,.0465,.026,.51,.093,rail,0,19)
  }
  // Darken the underside and the narrow return at the wall.
  strip(0,-.14,.55,.82,.034,1.09,'#837c72',0,24)

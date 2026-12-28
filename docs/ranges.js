@@ -176,6 +176,24 @@ export function relief(scene,cutouts=[]){
      float bare=exposedFace*(1.-.36*cap);
      surface=mix(surface,bedrock,alpineFace*closeSlope*day*bare*.83);
      surface*=1.+alpineFace*closeSlope*(.5*erosion+.22*seam)*(.35+.65*day);
+     // Exposed strata continue between the protruding rock meshes. Use
+     // a world-space projection so the joints cross tile borders intact.
+     float nearFace=1.-smoothstep(220.,920.,depth);
+     if(nearFace>.01){
+      vec2 faceUV=vec2(dot(groundPos.xz,vec2(.63,-.78)),groundPos.y);
+      float chips=texture2D(strata,faceUV/53.).r-.5;
+      float drift=texture2D(strata,slopeUV/210.).r-.5;
+      float stratum=groundPos.y*.17+dot(groundPos.xz,vec2(.026,-.018))+drift*1.5+chips*.32;
+      float joint=1.-smoothstep(.02,.16,abs(fract(stratum)-.5));
+      float detail=1.-smoothstep(.12,.52,fwidth(stratum));
+      float slopeWeight=smoothstep(.12,.42,1.-abs(norm.y));
+      float uncovered=smoothstep(-.1,.35,drift+.48*chips+.19*erosion+(.5-cap)*.18);
+      float shade=clamp(.78+.58*chips+.45*drift-.24*joint*detail,.38,1.14);
+      float weight=nearFace*alpineFace*slopeWeight;
+      vec3 layer=vec3(.39,.38,.36)*shade*(.64+.5*face);
+      surface=mix(surface,layer,weight*uncovered*day*.88);
+      surface*=1.+weight*(.55*chips+.34*drift-.18*joint*detail)*(.35+.65*day);
+     }
     }
    }
    mist=mix(mist*(1.-cap*.74),1.,smoothstep(78600.,92500.,depth));

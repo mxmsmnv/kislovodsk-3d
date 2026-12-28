@@ -177,6 +177,32 @@ test('Only unoccupied apartment fronts receive projecting balconies above street
  }
 })
 
+test('The supports, guard and glazing reach the wall on both sides of each loggia',()=>{
+ for(const reverse of [true,false]){
+  const scene=new T.Scene(),detail=facadeRelief(scene)
+  const camera=new T.PerspectiveCamera(65,1,.1,500)
+  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+  if(reverse)points.reverse()
+  detail.add(0,'apart',points,reverse?0:2,0,16,5,7)
+  camera.position.set(12,9,32)
+  camera.lookAt(12,8,10)
+  detail.update(camera,{houses:true,apart:true})
+  const [,,,,balconies,,glass]=scene.children
+  const matrix=new T.Matrix4()
+  glass.getMatrixAt(0,matrix)
+  const x=matrix.elements[12],floor=matrix.elements[13]-.96
+  for(const side of [-1,1]){
+   // Probe just outside the wall, then at the slab end of the bracket.
+   for(const [mesh,height,depth] of [[balconies,-.32,.001],[balconies,-.14,.49],
+    [balconies,.5,.001],[balconies,1.2,.001],[balconies,1.46,.001],[glass,2,.001]]){
+    const ray=new T.Raycaster(new T.Vector3(x+side*1.7,floor+height,10+depth),
+     new T.Vector3(-side,0,0),0,1)
+    assert.ok(ray.intersectObject(mesh).length>0,'Missing support at '+height+' m')
+   }
+  }
+ }
+})
+
 test('Tilting sashes and glazed sections stay within existing bay and floor clearances',()=>{
  for(const compact of [false,true]){
   const scene=new T.Scene(),detail=facadeRelief(scene,compact)
@@ -196,7 +222,8 @@ test('Tilting sashes and glazed sections stay within existing bay and floor clea
    const p=mesh.geometry.attributes.position
    for(let i=0;i<p.count;i++){
     point.fromBufferAttribute(p,i).applyMatrix4(m)
-    assert.ok(point.z>10&&point.z<11.16)
+    assert.ok(point.z>=10&&point.z<11.16)
+   if(mesh===sashes)assert.ok(point.z>10)
     assert.ok(point.y>3.2&&point.y<16)
     assert.ok(Math.abs(point.x-m.elements[12])<24/14)
    }

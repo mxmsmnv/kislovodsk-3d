@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,PerspectiveCamera,Matrix4,Vector3} from '../docs/three.module.min.js'
-import {crags,outcrop} from '../docs/crags.js'
+import {crags,outcrop,rockMaterial} from '../docs/crags.js'
 import {mountainTerrain} from '../docs/jilyTerrain.js'
 import {roadAt,indexRoad} from '../docs/jily.js?v=35'
 import {bermamytLine} from '../docs/bermamyt-road.js'
@@ -130,4 +130,31 @@ test('Scree forms downhill groups and avoids roads and footpaths across cell bou
   groups.set(parent,(groups.get(parent)??0)+1)
  }
  assert.ok([...groups.values()].some(count=>count>=3))
+})
+
+test('The camera-relative beds fade into the slope without rebuilding the static outcrops',()=>{
+ const view=new PerspectiveCamera(),scene=new Scene()
+ const update=crags(scene,x=>2000+1.4*(x+42000))
+ const material=scene.children[0].material
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'}
+ material.onBeforeCompile(shader)
+ const coverage=shader.uniforms.bedCoverage.value
+ assert.notEqual(material.customProgramCacheKey(),rockMaterial().customProgramCacheKey())
+ const radius=coverage.y
+ view.position.set(-42000,2100,35000)
+ update(view,'summer')
+ const versions=scene.children.map(mesh=>mesh.instanceMatrix.version)
+ assert.equal(coverage.x,1)
+ view.position.y=2000+.82*radius
+ update(view,'summer')
+ assert.ok(Math.abs(coverage.x-.5)<.001)
+ assert.deepEqual(scene.children.map(mesh=>mesh.instanceMatrix.version),versions)
+ view.position.y=2000+radius
+ update(view,'summer')
+ assert.equal(coverage.x,0)
+ assert.ok(scene.children.every(mesh=>!mesh.visible))
+ view.position.y=2100
+ update(view,'summer')
+ assert.equal(coverage.x,1)
+ assert.ok(scene.children.every(mesh=>mesh.visible))
 })
