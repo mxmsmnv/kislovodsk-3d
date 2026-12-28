@@ -5,3 +5,8 @@ Thumbs.db
 node_modules/
 __pycache__/
 *.log
+/.agent-work/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+/.claude/settings.local.json

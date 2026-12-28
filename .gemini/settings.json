@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$GEMINI_PROJECT_DIR/tools/agent-work.mjs\" hook"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+Read [AGENTS.md](../AGENTS.md) before working on this repository. The map runs directly from docs/. Preserve existing data and other contributors' changes. Use `node tools/agent-work.mjs run -- <command>` for tasks with temporary files, `--keep <name>` for the latest successful result and `node tools/agent-work.mjs prune` at the end. Keep publication separate from editing.
