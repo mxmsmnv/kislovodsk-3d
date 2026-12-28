@@ -192,6 +192,38 @@ test('The camera-relative beds fade into the slope without rebuilding the static
  assert.ok(scene.children.every(mesh=>mesh.visible))
 })
 
+test('Cliff strata stay shallow and loose rubble does not cling to a steep wall',()=>{
+ const scene=new Scene(),view=new PerspectiveCamera()
+ const height=x=>2000+2.8*(x+42000)
+ view.position.set(-42000,2100,35000)
+ crags(scene,height)(view,'summer')
+ const matrix=new Matrix4(),point=new Vector3()
+ let slabs=0
+ for(const mesh of scene.children){
+  if(mesh.name==='Осыпь'){
+   assert.equal(mesh.count,0)
+   continue
+  }
+  for(let i=0;i<mesh.count;i++){
+   mesh.getMatrixAt(i,matrix)
+   const thickness=point.setFromMatrixColumn(matrix,1).length()
+   const depth=point.setFromMatrixColumn(matrix,2).length()
+   assert.ok(thickness<.41*depth)
+   const p=mesh.geometry.attributes.position
+   let exposed=false,buried=false
+   for(let j=0;j<p.count;j++){
+    point.fromBufferAttribute(p,j).applyMatrix4(matrix)
+    const gap=point.y-height(point.x)
+    exposed||=gap>0
+    buried||=gap<0
+   }
+   assert.ok(exposed&&buried)
+   slabs++
+  }
+ }
+ assert.ok(slabs>0)
+})
+
 test('Steep faces form continuous bands of overlapping rock along the contour',()=>{
  const scene=new Scene(),view=new PerspectiveCamera()
  const height=x=>2000+1.4*(x+42000)

@@ -181,6 +181,7 @@ export function crags(scene,height,compact=false){
  const meshes=[...beds,chips]
  const block=new T.Object3D(),normal=new T.Vector3(),up=new T.Vector3(0,1,0)
  const stone=new T.Color(),layer=new T.Color(),snow=new T.Color('#dbe3e6')
+ const maxScreeSlope=1.65
  // Give each fragment its own ground contact, including at changes of
  // pitch. A single projection from the parent slab would leave gaps.
  function scatter({i,j,u,v,dx,dz,slope,depth,color},limit){
@@ -194,7 +195,7 @@ export function crags(scene,height,compact=false){
    const y=height(x,z)
    if(!Number.isFinite(y)||nearRoad(x,z))continue
    const gx=(height(x+1,z)-height(x-1,z))*.5,gz=(height(x,z+1)-height(x,z-1))*.5
-   if(!Number.isFinite(gx+gz))continue
+   if(!(hypot(gx,gz)<maxScreeSlope))continue
    const size=Math.max(.49,Math.min(1.65,depth*(.35-.19*t)*(.68+.55*noise(i,j+k))))
    normal.set(-gx,1,-gz).normalize()
    block.quaternion.setFromUnitVectors(up,normal)
@@ -210,13 +211,16 @@ export function crags(scene,height,compact=false){
  // Extend steep faces laterally along their contour. The outer block has
  // its own elevation and normal, so a fold in the DEM does not leave it
  // suspended at the height of the main block.
- function bed({u,v,h,dx,dz},width,depth,direction,dip,variant,color){
+ function bed({u,v,h,dx,dz,slope},width,depth,direction,dip,variant,color){
   normal.set(-dx,1,-dz).normalize()
   block.quaternion.setFromUnitVectors(up,normal)
   block.rotateY(Math.atan2(dx,dz)+direction)
   block.rotateX(dip)
   block.position.set(u,h-.18,v)
-  block.scale.set(width,depth*.94,depth)
+  // A cliff exposes a thin stratum. Keep the contour span, but reduce
+  // the projection along the surface normal as the face gets steeper.
+  const relief=.94-.54*smoothstep(slope,1.35,2.6)
+  block.scale.set(width,depth*relief,depth)
   block.updateMatrix()
   const mesh=beds[variant]
   mesh.setMatrixAt(mesh.count,block.matrix)
@@ -225,7 +229,9 @@ export function crags(scene,height,compact=false){
 
  function extend({i,j,u,v,dx,dz,h,slope,width,depth,variant},side){
   const scale=.8+.23*noise(i+side,j+17)
-  const reach=width*(1+scale)*.48
+  // Deeply fractured slabs have narrow tips. Increase the overlap on
+  // cliffs so a change in pitch does not expose a gap between them.
+  const reach=width*(1+scale)*(.48-.08*smoothstep(slope,1.35,1.9))
   // Stagger the neighbouring beds along the fall line while keeping
   // their long axes on the same contour.
   const drift=depth*.58*(noise(i+side,j+28)-.5)/Math.max(1,slope)
@@ -322,7 +328,8 @@ export function crags(scene,height,compact=false){
      }
     }
    }
-   if(distance<radius*.65&&depth>1.45&&noise(i+3,j-23)>.35){
+   // Loose debris settles on the gentler ground below a rock face.
+   if(slope<maxScreeSlope&&distance<radius*.65&&depth>1.45&&noise(i+3,j-23)>.35){
     fans.push({i,j,u,v,dx,dz,slope,depth,color:stone.clone()})
    }
   }

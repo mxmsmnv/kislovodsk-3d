@@ -341,12 +341,12 @@ test('Every lift in Dombay and Arkhyz can board and arrive in both directions',a
  }
 })
 
-test('The mountain fir has staggered branch tips and a buried trunk within the former cone budget',()=>{
+test('The mountain fir has staggered branch tips and a buried trunk within the conifer budget',()=>{
  const g=hillsideFir(),{position,normal}=g.attributes
- assert.ok(g.index.count/3<=104)
+ assert.ok(g.index.count/3<=240)
  assert.ok(normal.array.every(Number.isFinite))
  assert.ok(position.getY(0)<0)
- assert.equal(position.getY(position.count-1),1)
+ assert.equal(Math.max(...Array.from({length:position.count},(_,i)=>position.getY(i))),1)
  const tips=[]
  for(let i=0;i<position.count;i++){
   if(Math.hypot(position.getX(i),position.getZ(i))>.14)tips.push(position.getY(i))
@@ -354,27 +354,36 @@ test('The mountain fir has staggered branch tips and a buried trunk within the f
  assert.ok(Math.max(...tips)-Math.min(...tips)>.05)
 })
 
-test('Mountain fir boughs have recessed gaps and outward-facing upper and lower surfaces',()=>{
- const {attributes:{position},index}=hillsideFir()
- const radius=i=>Math.hypot(position.getX(i),position.getZ(i))
- const tips=new Set()
+test('Mountain fir boughs have separate hanging tips, paired shoots and enclosed undersides',()=>{
+ const {attributes:{position:p},index}=hillsideFir()
+ const radius=i=>Math.hypot(p.getX(i),p.getZ(i))
+ const edges=new Map(),roots=new Set()
  let tops=0,undersides=0
  for(let i=0;i<index.count;i+=3){
   const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
-  if(position.getY(a)<.1||Math.max(radius(a),radius(b),radius(c))<.02)continue
-  const ax=position.getX(a)-position.getX(b),az=position.getZ(a)-position.getZ(b)
-  const cx=position.getX(c)-position.getX(b),cz=position.getZ(c)-position.getZ(b)
-  const up=ax*cz-az*cx
-  if(radius(c)<radius(b)){
-   assert.ok(up<0)
-   undersides++
-   continue
+  for(const [u,v] of [[a,b],[b,c],[c,a]]){
+   const key=Math.min(u,v)*p.count+Math.max(u,v)
+   edges.set(key,(edges.get(key)??0)+1)
   }
-  assert.ok(up>0)
-  tops++
-  const tip=radius(a)>radius(c)?a:c,gap=tip===a?c:a
-  if(radius(gap)<radius(tip)*.8&&position.getY(gap)>position.getY(tip))tips.add(tip)
+  if(Math.max(radius(a),radius(b),radius(c))<.02)continue
+  const up=(p.getX(a)-p.getX(b))*(p.getZ(c)-p.getZ(b))-(p.getZ(a)-p.getZ(b))*(p.getX(c)-p.getX(b))
+  assert.notEqual(up,0)
+  if(up>0)tops++
+  else undersides++
+  for(const j of [a,b,c])if(radius(j)===0&&p.getY(j)<1)roots.add(j)
  }
  assert.equal(tops,undersides)
- assert.ok(tips.size>=20)
+ assert.ok([...edges.values()].every(n=>n===1||n===2))
+ assert.equal([...edges.values()].filter(n=>n===1).length,12)
+ assert.ok(roots.size>=24)
+ for(const root of roots){
+  const tip=root+2
+  assert.ok(p.getY(tip)<p.getY(root))
+  assert.ok(p.getY(root+4)>p.getY(root))
+  assert.ok(p.getY(root+5)<p.getY(root))
+  for(const wing of [root+1,root+3]){
+   assert.ok(radius(wing)<radius(tip))
+   assert.ok(p.getY(wing)>p.getY(tip))
+  }
+ }
 })

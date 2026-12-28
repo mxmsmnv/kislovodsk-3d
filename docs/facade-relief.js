@@ -105,19 +105,23 @@ function tiltedSash(){
 }
 
 function glazing(strip){
- // A four-light glazed loggia above the guard. The front glazing and the
- // two returns meet the side frames without crossing the wall behind.
+ // The four lights sit outside the guard. Keep the existing rail visible
+ // behind the glass instead of letting the posts cut through the panes.
  const trim='#e6e2d7'
- strip(0,.49,1.075,.79,.97,.025,'#486170',0,16)
+ strip(0,.49,1.122,.8,.98,.012,'#486170',0,16)
  for(const side of [-1,1]){
-  strip(side*.39,.49,.535,.025,.97,1.07,'#547080',0,3)
-  strip(side*.395,.49,.5425,.025,.025,1.085,trim,0,7)
-  strip(side*.2,.49,1.094,.019,.98,.05,trim,0,19)
-  strip(side*.39,.49,1.094,.022,.98,.05,trim,0,19)
+  const outer=side>0?1:2
+  // The end posts carry the head rail right back to the masonry.
+  strip(side*.414,.49,.55,.016,.98,1.1,'#547080',0,outer)
+  strip(side*.414,.49,.021,.026,.98,.042,trim,0,outer|16)
+  strip(side*.414,.49,.55,.026,.026,1.1,trim,0,outer|4)
+  strip(side*.414,.985,.55,.026,.03,1.1,trim,0,outer|8)
+  strip(side*.412,.49,1.109,.028,.98,.06,trim,0,outer|16)
+  strip(side*.2,.49,1.117,.019,.98,.05,trim,0,19)
  }
- strip(0,.49,1.094,.021,.98,.05,trim,0,19)
- strip(0,.976,1.095,.8,.023,.059,trim,0,28)
- strip(0,.49,1.096,.8,.022,.055,trim,0,28)
+ strip(0,.49,1.117,.021,.98,.05,trim,0,19)
+ strip(0,.985,1.117,.8,.03,.05,trim,0,28)
+ strip(0,.49,1.117,.8,.026,.05,trim,0,28)
 }
 
 // A shallow loggia projects from the long faces of generic apartment blocks.

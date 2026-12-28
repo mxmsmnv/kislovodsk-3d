@@ -2,6 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Group,Vector3} from '../docs/three.module.min.js'
+import {slopeLife} from '../docs/slope-life.js'
+import {resortPlantBlocked} from '../docs/resort-life.js'
+import {resortPlaces} from '../docs/dombay-places.js'
+import {studio} from '../docs/studio.js'
 import {resortTerrain} from '../docs/resort-terrain.js'
 import {elbrusTerrain} from '../docs/elbrus.js'
 import {runs} from '../docs/elbrus-life.js'
@@ -54,3 +58,62 @@ for(const [name,height,sites] of [
   assert.equal(visible().length,0)
  })
 }
+
+test('The shared planting clearance excludes rotated houses and river banks in Dombay',()=>{
+ assert.equal(resortPlantBlocked(-87797.2,67764.8),true)
+ assert.equal(resortPlantBlocked(-87635.5,67604.3),true)
+ assert.equal(resortPlantBlocked(-87502,68002),true)
+ assert.equal(resortPlantBlocked(-87961,67480),true)
+ assert.equal(resortPlantBlocked(-87961,67440),false)
+})
+
+test('Slope trees keep one rooted instance per site and snow clears in spring',()=>{
+ const root=new Group(),update=slopeLife(root,ground,false)
+ const cam={position:new Vector3(-87961,757,67480)}
+ update(cam,'summer',true)
+ const trees=root.children[0],{position,normal,color}=trees.geometry.attributes
+ assert.ok(trees.count>0&&trees.count<=19**2)
+ assert.ok(trees.geometry.index.count>100*3)
+ const summer=color.array.slice()
+ const matrices=trees.instanceMatrix.array.slice(0,16*trees.count)
+ for(let i=0;i<matrices.length;i+=16){
+  const [x,y,z]=matrices.slice(i+12,i+15)
+  assert.ok(Math.abs(ground(x,z)-y)<.05)
+  assert.equal(resortPlantBlocked(x,z),false)
+ }
+ update(cam,'winter',true)
+ assert.deepEqual(trees.instanceMatrix.array.slice(0,matrices.length),matrices)
+ let dusted=0
+ for(let i=0;i<color.count;i++){
+  if(normal.getY(i)>.3&&position.getY(i)>=.28){
+   assert.ok(color.getX(i)>summer[3*i])
+   dusted++
+  }else assert.equal(color.getX(i),summer[3*i])
+ }
+ assert.ok(dusted>0)
+ update(cam,'spring',true)
+ assert.deepEqual(color.array,summer)
+ update(cam,'spring',false)
+ assert.ok(root.children.every(mesh=>!mesh.visible))
+})
+
+test('Lodge gables cover the roof pitch and face outwards on both ends',()=>{
+ const root=new Group()
+ const gables=[]
+ const art=studio(root,{sign(){},part(name,geometry,matrix){
+  if(name==='lodgeGables')gables.push({geometry,matrix:matrix.slice()})
+ }})
+ resortPlaces(art,ground,[])
+ assert.ok(gables.length>0)
+ const {geometry}=gables[0]
+ const {position,normal}=geometry.attributes
+ assert.equal(geometry.index.count,6)
+ for(let i=0;i<position.count;i++){
+  assert.equal(normal.getX(i),Math.sign(position.getX(i)))
+  assert.equal(position.getY(i),1-2*Math.abs(position.getZ(i)))
+ }
+ for(const {matrix} of gables){
+  const depth=Math.hypot(matrix[8],matrix[10])
+  assert.ok(Math.abs(matrix[5]-Math.min(2.8,depth*.23))<.001)
+ }
+})

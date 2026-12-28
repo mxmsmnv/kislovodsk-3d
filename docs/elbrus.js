@@ -146,7 +146,7 @@ export function elbrusPatch(terrain,i0,j0){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=11'
+import {outcrop} from './crags.js?v=12'
 function scree(){
  // A chipped slab shares the outcrop material but only needs 20 triangles.
  const g=new T.IcosahedronGeometry(.5,0)

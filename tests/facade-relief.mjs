@@ -204,6 +204,29 @@ test('The supports, guard and glazing reach the wall on both sides of each loggi
  }
 })
 
+test('Glazing clears the guard posts and the side head rails tie into the wall',()=>{
+ const scene=new T.Scene()
+ facadeRelief(scene)
+ const [,,,,guard,,glass]=scene.children
+ const panel=new T.Mesh(glass.geometry,glass.material)
+ const rail=new T.Mesh(guard.geometry,guard.material)
+ const hit=(mesh,origin,direction)=>new T.Raycaster(
+  new T.Vector3(...origin),new T.Vector3(...direction)
+ ).intersectObject(mesh)[0]
+ // At a quarter of the frame height the window runs past the guard.
+ const y=.24
+ for(const side of [-1,1]){
+  const front=[side*.1,y,2],toward=[0,0,-1]
+  assert.ok(hit(panel,front,toward).point.z>hit(rail,front,toward).point.z)
+  const outside=[side, y,.5],inward=[-side,0,0]
+  assert.ok(hit(panel,outside,inward).distance<hit(rail,outside,inward).distance)
+  for(const z of [.001,.55,1.09]){
+   const top=hit(panel,[side, .99,z],inward)
+   assert.ok(top&&side*top.point.x>.425)
+  }
+ }
+})
+
 test('Tilted sashes hinge on the sill and stay inside the right half of the window',()=>{
  const scene=new T.Scene()
  facadeRelief(scene)
