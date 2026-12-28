@@ -378,3 +378,55 @@ test('Individual growth varies within each species but stays aligned across LODs
   }
  }
 })
+
+
+test('Trunk relief and leaf cutouts are independent of tint and winter draw range',()=>{
+ for(const kind of species)for(const detailed of [true,false]){
+  const geometry=canopyGeometry(kind,detailed)
+  const {color,leafUV}=geometry.attributes
+  for(let i=0;i<leafUV.count;i++){
+   if(leafUV.getY(i)>0)continue
+   const expected=color.getY(i)>color.getX(i)?-1:kind==='birch'?-2:0
+   assert.equal(leafUV.getX(i),expected,kind)
+  }
+ }
+})
+
+test('The colour and shadow passes share the same cutout atlas and pine deformation',t=>{
+ const context={
+  scale(){},translate(){},rotate(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},
+  quadraticCurveTo(){},bezierCurveTo(){},stroke(){},fill(){},createLinearGradient(){return {addColorStop(){}}}
+ }
+ const previous=globalThis.document
+ globalThis.document={createElement:()=>({getContext:()=>context})}
+ t.after(()=>{
+  if(previous===undefined)delete globalThis.document
+  else globalThis.document=previous
+ })
+ const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
+ const {meshes}=canopyBatches(batch,true,()=>new T.MeshLambertMaterial())
+ const compile=(material,library)=>{
+  const shader={...library,uniforms:{}}
+  material.onBeforeCompile(shader)
+  return shader
+ }
+ const keys=new Set()
+ for(const kind of ['pine','birch','fir']){
+  const near=meshes.find(mesh=>mesh.name===kind)
+  const mid=meshes.find(mesh=>mesh.name===kind+' · средний план')
+  assert.equal(near.material,mid.material)
+  assert.equal(near.customDepthMaterial,mid.customDepthMaterial)
+  const colour=compile(near.material,T.ShaderLib.lambert)
+  const shadow=compile(near.customDepthMaterial,T.ShaderLib.depth)
+  assert.equal(colour.uniforms.leafTexture.value,shadow.uniforms.leafTexture.value)
+  assert.match(colour.vertexShader,/treeGrain.w=fract/)
+  assert.match(colour.fragmentShader,/vLeafUV.x< -1.5/)
+  assert.match(colour.fragmentShader,/reflectedLight.indirectDiffuse\*back/)
+  for(const shader of [colour,shadow]){
+   assert.match(shader.fragmentShader,/blade.a<cutoff/)
+   assert.equal(shader.vertexShader.includes('transformed.xz+=.085'),kind==='pine')
+  }
+  keys.add(near.material.customProgramCacheKey())
+ }
+ assert.equal(keys.size,2)
+})

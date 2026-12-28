@@ -209,6 +209,12 @@ test('Moving cliffs share mountain textures and keep the original fallback when 
   assert.equal(shader.uniforms[name],imagery[name])
  }
  assert.ok(shader.fragmentShader.includes(cliffProjection))
+ // The distant wall should keep the original seven samples. Only the
+ // close surface takes the extra chip sample, and narrow seams fade out.
+ assert.equal(cliffProjection.match(/texture2D\(/g).length,8)
+ assert.match(cliffProjection,/float footprint=fwidth\(phase\)/)
+ assert.match(cliffProjection,/if\(close>\.01\)\{[\s\S]*texture2D\(stoneMap,chips\//)
+ assert.match(shader.fragmentShader,/else\{\s*outgoingLight\*=1\.\+strength/)
  assert.match(shader.fragmentShader,/cliffReady>=1\.&&detailReady>=1\./)
  assert.match(shader.vertexShader,/bedNormal=normalize\(instanceMatrix\[1\].xyz\)/)
  pending.value=1

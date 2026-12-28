@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Group,Vector3} from '../docs/three.module.min.js'
+import {Group,Vector3,ShaderLib} from '../docs/three.module.min.js'
 import {slopeLife} from '../docs/slope-life.js'
 import {roadAt} from '../docs/jily.js?v=35'
 import {resortPlantBlocked} from '../docs/resort-life.js'
@@ -147,6 +147,32 @@ test('Mountain undergrowth follows the terrain, clears roads and returns after w
  assert.ok(grass.visible)
  update(cam,'summer',false)
  assert.ok(root.children.every(mesh=>!mesh.visible))
+})
+
+test('Meadow and shrub cutouts keep translucent margins and light both sides',()=>{
+ const root=new Group()
+ slopeLife(root,ground,false)
+ const [,shrubs,,grass]=root.children
+ for(const mesh of [shrubs,grass]){
+  const {data,width,height}=mesh.material.map.image
+  assert.equal(width,256)
+  assert.equal(height,256)
+  let edges=0,greens=0
+  for(let i=0;i<data.length;i+=4){
+   if(data[i+3]>0&&data[i+3]<255)edges++
+   if(data[i+3]===255&&data[i+1]>data[i+2])greens++
+  }
+  assert.ok(edges>100&&greens>100)
+  const shader={...ShaderLib.lambert,uniforms:{}}
+  mesh.material.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader,/skyward/)
+  assert.match(shader.fragmentShader,/reflectedLight.indirectDiffuse/)
+ }
+ const {position,uv}=grass.geometry.attributes
+ assert.ok(uv.array.some(v=>v>.4&&v<.5))
+ assert.ok(position.getY(0)<0)
+ assert.ok(position.getY(2)>0&&position.getY(4)>position.getY(2))
+ assert.equal(grass.geometry.index.count,36)
 })
 
 test('Meadow clumps fill the foreground, follow the slope and stay within both budgets',()=>{

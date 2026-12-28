@@ -2,29 +2,43 @@ import * as T from './three.module.min.js'
 import {inHighlands,inGum,roadAt} from './jily.js?v=35'
 import {inElbrus} from './elbrus-places.js?v=4'
 import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=13'
-import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=7'
 
 // A single mask of bent, tapered blades serves all three crossing sprays.
 // Vary the direction and brightness within the clump, including its base.
 function grassMask(){
- const size=128,rgba=new Uint8Array(size*size*4)
- // Transparent texels still contribute to the colour of the mipmaps.
- for(let i=0;i<rgba.length;i+=4)rgba[i]=rgba[i+1]=rgba[i+2]=171
- for(let i=0;i<52;i++){
-  const root=24+(i*37)%80
-  const length=46+(i*23)%75
-  const lean=(root-64)*.56+14*Math.sin(i*2.7)
-  const light=.66+.18*Math.sin(i*3.7)
+ const size=256,rgba=new Uint8Array(size*size*4)
+ // Keep the colour under transparent samples close to the blade tint.
+ for(let i=0;i<rgba.length;i+=4){
+  rgba[i]=175
+  rgba[i+1]=185
+  rgba[i+2]=154
+ }
+ for(let i=0;i<68;i++){
+  // Different rooting heights and curved tips break up the lower edge.
+  const root=67+(i*73)%122
+  const length=62+(i*43)%185
+  const lean=(root-128)*.92+34*Math.sin(i*2.7)
+  const light=.68+.17*Math.sin(i*3.7)
+  const dry=.5+.5*Math.cos(i*3.24)
+  const width=1.6+.72*Math.cos(i*1.7)
   for(let y=0;y<length;y++){
-   const t=y/length,x=root+lean*t*t
-   const width=(1.4+.45*Math.cos(i*1.7))*(1-.91*t)
-   const emergence=T.MathUtils.smoothstep(y,3,16+(i*7)%10)
-   for(let u=Math.floor(x-width);u<=x+width;u++){
+   const t=y/length,x=root+lean*t*t+6*Math.sin(t*4+i)*t
+   const radius=width*(1-.94*t)
+   const emergence=T.MathUtils.smoothstep(y,12,41+(i*7)%26)
+   for(let u=Math.floor(x-radius);u<=x+radius;u++){
     if(u<0||u>=size)continue
     const k=(y*size+u)*4
-    const shade=Math.min(255,255*(light+.28*t+.15*(1-emergence)))
-    rgba[k]=rgba[k+1]=rgba[k+2]=shade
-    rgba[k+3]=Math.max(rgba[k+3],255*emergence*Math.min(1,width+.5-Math.abs(u-x)))
+    const side=(u-x)/radius
+    const coverage=Math.round(255*emergence*Math.min(1,radius+.5-Math.abs(u-x)))
+    if(coverage<=rgba[k+3])continue
+    // A narrow raised fold catches light, with a paler, drier tip.
+    const fold=Math.max(0,1-Math.abs(side)*2.8)
+    const shade=255*(light+.18*t+.14*fold+.05*side)
+    rgba[k]=Math.min(255,shade*(.85+.13*dry+.09*t))
+    rgba[k+1]=Math.min(255,shade)
+    rgba[k+2]=Math.min(255,shade*(.88-.13*dry))
+    rgba[k+3]=coverage
    }
   }
  }
@@ -41,14 +55,17 @@ function grassSprays(){
  for(let i=0;i<3;i++){
   const angle=i*Math.PI/3,dx=Math.cos(angle),dz=Math.sin(angle)
   const base=points.length/3
-  for(const t of [0,1])for(const side of [-.5,.5]){
-   const bend=t*(i===1?-.23:.17)
-   const spread=side*(.82+.18*t)
-   const offset=.12*Math.sin(3.2*i+1)
-   points.push(dx*spread-dz*(bend+offset),t*(1-i*.09)-.1,dz*spread+dx*(bend+offset))
+  // The lower half grows almost upright. Bend and stagger the tip so
+  // a grazing camera sees staggered tufts instead of rectangular sheets.
+  for(const t of [0,.46,1])for(const side of [-.5,.5]){
+   const bend=t*t*(i===1?-.31:.24)
+   const spread=side*(.64+.39*t)
+   const offset=.2*Math.sin(3.2*i+1)
+   const tip=t*(1-i*.09)-.1
+   points.push(dx*spread-dz*(bend+offset),tip+.09*side*t,dz*spread+dx*(bend+offset))
    uv.push(side+.5,t)
   }
-  indices.push(base,base+2,base+1,base+1,base+2,base+3)
+  for(const k of [base,base+2])indices.push(k,k+2,k+1,k+1,k+2,k+3)
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -63,7 +80,7 @@ function meadow(capacity,reach,clock){
  material.onBeforeCompile=shader=>{
   shader.uniforms.meadowTime=clock
   shader.uniforms.meadowReach={value:reach}
-  shader.vertexShader='varying float bladeCoverage; uniform float meadowTime,meadowReach; attribute float tuftReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='varying float bladeCoverage,bladeHeight; uniform float meadowTime,meadowReach; attribute float tuftReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 root=instanceMatrix[3].xyz;
    float farEdge=min(tuftReach,meadowReach);
@@ -74,22 +91,30 @@ function meadow(capacity,reach,clock){
    float aerial=smoothstep(.35,.78,abs(cameraPosition.y-root.y)/max(range,.01));
    bladeCoverage=fade*(1.-aerial*smoothstep(25.,77.,range));
    float tip=max(position.y,0.);
+   bladeHeight=tip;
    float phase=meadowTime*1.55+root.x*.18+root.z*.13;
    float breeze=sin(phase)+.32*sin(2.63*phase+position.z*2.5);
    transformed.xz+=vec2(.048,.026)*breeze*tip*tip*fade;
    transformed.y*=fade;
-   // A distant blade must not leave a flat, full-width stripe as it fades.
-   transformed.xz*=sqrt(fade);
+   // Shrink the blade width as the grass fades into the ground.
+   transformed.xz*=sqrt(fade)*(1.-.29*aerial);
   `)
   // Thin blades are lit from the sky on both faces. A flat card's
   // geometric normal alone makes the reverse side read as a black strip.
-  shader.fragmentShader='varying float bladeCoverage;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+  shader.fragmentShader='varying float bladeCoverage,bladeHeight;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
    diffuseColor.a*=bladeCoverage;
    #include <alphatest_fragment>
   `).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    vec3 skyward=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
    normal=normalize(normal*faceDirection*.32+skyward);
+  `).replace('#include <opaque_fragment>',`
+   // Darker roots tie each clump to the soil. Thin, sunlit tips
+   // transmit a small amount of diffuse light in either direction.
+   float exposed=smoothstep(.04,.75,bladeHeight);
+   outgoingLight*=mix(.77,1.16,exposed);
+   outgoingLight+=reflectedLight.indirectDiffuse*vec3(.17,.24,.1)*exposed;
+   #include <opaque_fragment>
   `)
  }
  const geometry=grassSprays()
@@ -202,7 +227,7 @@ export function slopeLife(scene,height,mobile,treeNearby){
  function plantGrass(x,y,z,size,angle,distance,dx,dz){
   if(grass.count>=grass.instanceMatrix.count)return
   tuftReach.setX(grass.count,distance)
-  put(grass,x,y,z,2.6*size,.57*size,shade,angle)
+  put(grass,x,y,z,1.52*size,.67*size,shade,angle)
   // Align both axes of the clump with the ground tangent. On the uphill
   // side this keeps the blades visible, while the downhill roots stay buried.
   const m=grass.instanceMatrix.array,offset=16*(grass.count-1)

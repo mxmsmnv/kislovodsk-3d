@@ -22,7 +22,7 @@ import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=12'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
-import {slopeLife} from './slope-life.js?v=4'
+import {slopeLife} from './slope-life.js?v=6'
 let troutLife,slopes
 import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=5'
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
@@ -473,7 +473,7 @@ import {parkRoutes} from './terrenkur.js?v=355'
 import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
-import {updateBoulevard,boulevardClear} from './boulevard.js?v=355'
+import {updateBoulevard,boulevardClear} from './boulevard.js?v=356'
 import {garage,cars,preview} from './garage.js?v=2751'
 import {mapSession} from './map-session.js?v=277'
 import {driverLights} from './driver-lights.js?v=6'
@@ -552,7 +552,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=584'
+import {landscape} from './landscape.js?v=586'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -675,7 +675,7 @@ import {busTerminal,busTerminalAlias,drawTerminal,prepareTerminal,terminalBays,t
 import {isZmkBuilding,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
-import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=522'
+import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=523'
 import {horizon} from './horizon.js?v=375'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
@@ -692,7 +692,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=550'
+import {studio} from './studio.js?v=551'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -708,7 +708,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=579'
 import {waterfront} from './waterfront.js?v=38'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=529'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=530'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -729,7 +729,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=1'
 import {airportDrive} from './airport-drive.js?v=27'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=24'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=27'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=28'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1542,7 +1542,7 @@ function northernGarages(){
  art.level('land')
 }
 import {facadeRelief,hillsideGrade} from './facade-relief.js?v=18'
-import {crags} from './crags.js?v=14'
+import {crags} from './crags.js?v=15'
 import {roofDetails} from './roof-details.js?v=9'
 let facadeDetails,updateCrags,roofTrim,approaches
 function buildings(){
@@ -1898,7 +1898,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=502'
+import {canopyBatches,speciesAt} from './canopy.js?v=503'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity

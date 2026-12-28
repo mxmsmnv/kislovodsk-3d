@@ -41,7 +41,12 @@ export function canopyGeometry(kind,detailed){
  function face(a,b,c,tint,shade,coords){
   pos.push(...a,...b,...c)
   if(coords)uv.push(...coords)
-  else uv.push(0,0,0,0,0,0)
+  else{
+   // A zero V means no cutout. Distinguish solid crown tufts and birch
+   // bark from other wood independently of instance tint and snow.
+   const surface=tint===base?-1:kind==='birch'?-2:0
+   uv.push(surface,0,surface,0,surface,0)
+  }
   for(const point of [a,b,c]){
    const gain=typeof shade==='number'?shade:shade(point)
    rgb.push(tint.r*gain,tint.g*gain,tint.b*gain)
@@ -421,8 +426,9 @@ let leafTexture
 function leaves(){
  if(leafTexture)return leafTexture
  const canvas=document.createElement('canvas')
- canvas.width=128;canvas.height=256
+ canvas.width=256;canvas.height=512
  const g=canvas.getContext('2d')
+ g.scale(2,2)
  g.lineCap='round'
  // The upper half is a fan of lateral shoots. The outer needles
  // taper towards the tip so the texture fits both triangular cards
@@ -462,13 +468,28 @@ function leaves(){
   g.translate(x,y)
   g.rotate((i%2?1:-1)*(.64+.67*sin((i+1)*1.3)**2))
   const tone=Math.round(160+37*sin(i*1.24))
-  g.fillStyle='rgb('+tone+','+tone+','+tone+')'
+  const colour=value=>'rgb('+value+','+value+','+value+')'
+  const fold=g.createLinearGradient(0,-width,0,width)
+  fold.addColorStop(0,colour(tone+20))
+  fold.addColorStop(.42,colour(tone+5))
+  fold.addColorStop(.55,colour(tone-28))
+  fold.addColorStop(1,colour(tone-10))
+  g.fillStyle=fold
   g.beginPath()
   g.moveTo(0,0);g.bezierCurveTo(length*.35,-width*1.6,length*.76,-width,length,0)
   g.bezierCurveTo(length*.66,width*1.48,length*.19,width*1.36,0,0)
   g.fill()
-  g.strokeStyle='#d7d7d7';g.lineWidth=1.3
+  g.strokeStyle=colour(tone+34);g.lineWidth=.7
   g.beginPath();g.moveTo(0,0);g.lineTo(length*.92,0);g.stroke()
+  g.lineWidth=.42
+  for(let j=1;j<=5;j++){
+   const f=j/7
+   for(const side of [-1,1]){
+    g.beginPath();g.moveTo(length*f,0)
+    g.quadraticCurveTo(length*(f+.1),width*.23*side,length*(f+.16),width*.76*sin(PI*f)*side)
+    g.stroke()
+   }
+  }
   g.restore()
  }
  leafTexture=new T.CanvasTexture(canvas)
@@ -489,46 +510,109 @@ function bendPine(shader){
  `)
 }
 
+// Keep the holes between twigs in the shadow map as well as the colour
+// pass. The shadow camera's distance is unrelated to the player's view.
+const bladeMask=`
+ uniform sampler2D leafTexture;
+ varying vec2 vLeafUV;
+ float leafShade(float fade){
+  vec4 blade=texture2D(leafTexture,vLeafUV);
+  float cutoff=vLeafUV.y>.5?mix(.38,.23,fade):.42;
+  if(blade.a<cutoff)discard;
+  return .54+.83*blade.r;
+ }
+`
+
+function canopyDepth(pine){
+ const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ depth.customProgramCacheKey=()=>pine?'pine-shadow':'canopy-shadow'
+ depth.onBeforeCompile=shader=>{
+  if(pine)bendPine(shader)
+  shader.uniforms.leafTexture={value:leaves()}
+  shader.vertexShader='attribute vec2 leafUV; varying vec2 vLeafUV;\n'+shader.vertexShader.replace(
+   '#include <project_vertex>', '#include <project_vertex>\n vLeafUV=leafUV;')
+  shader.fragmentShader=bladeMask+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   #include <alphatest_fragment>
+   if(vLeafUV.y>0.)leafShade(1.);
+  `)
+ }
+ return depth
+}
+
 export function canopyMaterial(pine=false){
  const material=new T.MeshLambertMaterial({vertexColors:true})
+ material.customProgramCacheKey=()=>pine?'pine-canopy':'canopy'
  material.onBeforeCompile=s=>{
   if(pine)bendPine(s)
   s.uniforms.sprigs={value:reliefNoise()}
   s.uniforms.leafTexture={value:leaves()}
-  s.vertexShader='attribute vec2 leafUV; varying vec2 vLeafUV;\n'+s.vertexShader.replace('#include <project_vertex>',`
+  s.vertexShader='attribute vec2 leafUV; varying vec2 vLeafUV; varying vec4 treeGrain;\n'+s.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
    vLeafUV=leafUV;
+   // Sample in metres along the tree, with a stable phase per planting.
+   // Rotating a tree changes neither the bark nor the leaf markings.
+   treeGrain=vec4(transformed,0.);
+   #ifdef USE_INSTANCING
+    treeGrain.xyz*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+    treeGrain.w=fract(dot(instanceMatrix[3].xz,vec2(.397,.619)));
+   #endif
   `)
-  s.fragmentShader='uniform sampler2D sprigs,leafTexture; varying vec2 vLeafUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   vec2 twig=groundPos.xz+groundPos.y*vec2(.65,-.79);
-   float spots=texture2D(sprigs,twig/4.7).r;
-   float mass=texture2D(sprigs,twig/18.).r;
-   float grain=clamp(.97+1.35*(spots-.5)+.95*(mass-.5),.54,1.52);
-   // Fine bark striations stay vertical even on shaded trunks.
-   float bark=1.-smoothstep(.0,.045,diffuseColor.g-diffuseColor.r);
-   float closeBark=bark*(1.-smoothstep(10.,48.,length(vViewPosition)));
-   if(closeBark>.01){
-    vec2 wood=groundPos.xz+groundPos.y*vec2(.025,-.033);
-    float fissure=texture2D(sprigs,wood*.12).r;
-    grain*=mix(1.,.72+.53*smoothstep(.33,.61,fissure),closeBark);
+  s.fragmentShader=bladeMask+'uniform sampler2D sprigs; varying vec4 treeGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float treeRange=length(vViewPosition);
+   bool spray=vLeafUV.y>0.;
+   bool crown=spray||(vLeafUV.x<-.5&&vLeafUV.x> -1.5);
+   vec3 p=treeGrain.xyz;
+   vec2 origin=treeGrain.w*vec2(.67,.91);
+   vec2 twig=p.xz+p.y*vec2(.65,-.79);
+   float mass=texture2D(sprigs,twig/23.+origin).r;
+   float spots=texture2D(sprigs,twig/6.1-origin.yx).r;
+   float grain=clamp(.98+.84*(spots-.5)+.76*(mass-.5),.62,1.37);
+   if(crown){
+    float detail=1.-smoothstep(22.,84.,treeRange);
+    float mottling=texture2D(sprigs,twig*1.6+origin.yx).r;
+    if(!spray&&mottling<.37*detail)discard;
+    grain*=1.+detail*(mottling-.5)*.86;
+    if(spray)grain*=leafShade(smoothstep(10.,75.,treeRange));
+    // New growth is warmer and lighter than leaves sheltered by the stem.
+    float outer=smoothstep(.28,2.4,length(p.xz));
+    vec3 fresh=mix(vec3(.93,.99,1.04),vec3(1.14,1.04,.9),outer);
+    diffuseColor.rgb*=fresh*grain;
+   }else{
+    float closeBark=1.-smoothstep(10.,48.,treeRange);
+    if(closeBark>.01){
+     // Split the long ridges into irregular scales. Cross-grain marks
+     // on birch remain horizontal, even on a leaning trunk.
+     vec2 wood=vec2(p.x+.62*p.z,p.y)+origin;
+     vec2 ridges=vLeafUV.x< -1.5?wood*vec2(.12,1.02):wood*vec2(.65,.095);
+     float split=texture2D(sprigs,ridges*.29+origin.yx).r;
+     float plates=texture2D(sprigs,ridges+vec2(.046,.025)*split).r;
+     float pores=texture2D(sprigs,wood*vec2(1.63,1.21)-origin.yx).r;
+     float seam=1.-smoothstep(.33,.48,plates+.22*(pores-.5));
+     float bark=clamp(1.+.58*(plates-.5)+.4*(pores-.5)-.27*seam,.53,1.36);
+     grain*=mix(1.,bark,closeBark);
+    }
+    diffuseColor.rgb*=grain;
    }
-   float foliageMask=smoothstep(.01,.06,diffuseColor.g-diffuseColor.r);
-   if(foliageMask>.01&&length(vViewPosition)<84.){
-    // Break up the silhouette of the small leaf sprays, fading to solid
-    // clumps at distance so the crown does not shimmer during movement.
-    float detail=1.-smoothstep(22.,84.,length(vViewPosition));
-    float leaves=texture2D(sprigs,twig*1.6).r;
-    if(vLeafUV.y==0.&&leaves<.37*detail*foliageMask)discard;
-    grain*=1.+detail*foliageMask*(leaves-.5)*1.65;
+  `).replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   if(spray){
+    // Opposing triangles share a lit side. Thin leaves scatter light up
+    // through their surface, with a softer contribution from the sky.
+    vec3 sky=mat3(viewMatrix)*vec3(0.,1.,0.);
+    vec3 face=dot(normal,sky)<0.?-normal:normal;
+    normal=normalize(.62*face+.74*sky);
    }
-   if(vLeafUV.y>0.){
-    vec4 blade=texture2D(leafTexture,vLeafUV);
-    // Preserve thin needles as their mip levels blend with transparent texels.
-    float cutoff=vLeafUV.y>.5?mix(.38,.23,smoothstep(10.,75.,length(vViewPosition))):.42;
-    if(blade.a<cutoff)discard;
-    grain*=.58+.72*blade.r;
+  `).replace('#include <opaque_fragment>',`
+   if(spray){
+    float inner=1.-smoothstep(.22,2.1,length(p.xz));
+    outgoingLight*=1.-.27*inner;
+    #if NUM_DIR_LIGHTS > 0
+     vec3 sun=directionalLights[0].direction;
+     float back=max(0.,-dot(normal,sun));
+     outgoingLight+=reflectedLight.indirectDiffuse*back*vec3(.34,.56,.21);
+    #endif
    }
-   outgoingLight*=grain;
    #include <opaque_fragment>`)
  }
  return material
@@ -544,16 +628,12 @@ export function treeVariation(x,z,seed){
 
 export function canopyBatches(batch,mobile,leafMaterial=foliage){
  const meshes=[],speciesMeshes=new Map(),seasonal=[]
- const material=canopyMaterial()
+ const material=canopyMaterial(),depth=canopyDepth(false)
  for(const kind of species){
   const surface=kind==='pine'?canopyMaterial(true):material
   const near=batch(canopyGeometry(kind,true),surface,mobile?144:336)
   const medium=batch(canopyGeometry(kind,false),surface,2400)
-  if(kind==='pine'){
-   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
-   depth.onBeforeCompile=bendPine
-   near.customDepthMaterial=medium.customDepthMaterial=depth
-  }
+  near.customDepthMaterial=medium.customDepthMaterial=kind==='pine'?canopyDepth(true):depth
   near.name=kind;medium.name=kind+' · средний план'
   const distant=batch(crownMesh(kind),leafMaterial(kind,938+species.indexOf(kind)),10000)
   distant.name=kind+' · дальний план'

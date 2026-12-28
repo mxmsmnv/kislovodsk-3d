@@ -106,14 +106,17 @@ export const cliffProjection=`
   float nearWeight=1.-smoothstep(60.,420.,rangeM);
   vec3 weights=pow(abs(n),vec3(4.));
   weights/=max(.001,dot(weights,vec3(1.)));
+  // Drift the bedding with the local geology across tile and mesh
+  // boundaries. The oblique scree sample has a different repeat period.
   vec3 q=p/21.;
-  q.xz+=vec2(.52,-.42)*variation;
+  q.xz+=vec2(.52,-.42)*variation+vec2(.73,.46)*broad;
   q.y+=.082*q.x-.037*q.z+.27*broad+.13*variation;
   face=texture2D(cliffColor,q.zy).rgb*weights.x+
             texture2D(cliffColor,q.xz).rgb*weights.y+
             texture2D(cliffColor,q.xy).rgb*weights.z;
   vec3 scree=texture2D(stoneMap,fieldUV/39.).rgb;
-  vec3 stone=mix(scree,face,.59+.27*nearWeight);
+  float weathering=smoothstep(-.28,.27,broad+.65*variation);
+  vec3 stone=mix(scree,face,.49+.21*weathering+.21*nearWeight);
   // Cooler limestone in the Caucasus, with a little warm staining.
   float luma=dot(stone,vec3(.22,.69,.09));
   stone=mix(stone,vec3(luma)*vec3(.94,.99,1.10),.59);
@@ -132,6 +135,28 @@ export const cliffProjection=`
    pores=clamp(dot(roughNormal-n,sunDir),-.38,.38);
   #endif
   stone*=clamp(1.14+.49*broad+.27*variation+pores*nearWeight,.62,1.6);
+
+  // Thin calcite seams follow the local dip. Let fractured and weathered
+  // patches interrupt them, and fade subpixel seams before they alias.
+  float phase=q.y*6.1+.24*q.z+2.4*scree.r+1.6*face.g+1.52*variation+2.7*bump.y;
+  float footprint=fwidth(phase);
+  float seam=abs(fract(phase)-.5);
+  float width=.012+.03*weathering;
+  float vein=(1.-smoothstep(width,width+footprint+.012,seam))*
+             (1.-smoothstep(.055,.19,footprint));
+  float exposed=smoothstep(.49,.76,.36*weathering+1.1*face.r+.26*bump.y-.23*scree.g);
+  stone+=vec3(.08,.075,.06)*vein*exposed*nearWeight;
+
+  // One close sample supplies chips and pores underfoot. Rotate its
+  // projection away from the large beds so identical cuts never stack.
+  float close=1.-smoothstep(18.,135.,rangeM);
+  if(close>.01){
+   vec2 chips=vec2(dot(p,vec3(.79,.12,.57)),dot(p,vec3(-.28,.94,.26)));
+   chips+=vec2(.16,-.13)*(face.r-scree.g);
+   vec3 grit=texture2D(stoneMap,chips/3.7).rgb;
+   float grain=dot(grit,vec3(.22,.69,.09))-dot(scree,vec3(.22,.69,.09));
+   stone*=clamp(1.+close*(1.64*grain+.21*dot(bump,vec3(.37,.56,.71))),.64,1.46);
+  }
   return stone;
  }
 `
@@ -209,21 +234,23 @@ export function rockMaterial(coverage,imagery){
     outgoingLight=mix(outgoingLight,stoneLight,(1.-snowCover)*.92);
    }
    `:''}
-   outgoingLight*=1.+strength*(.65*grain+.67*faults);
-   // Project the finer rock grain onto the dominant face. The second
-   // scale shows broken veins and pockets in the exposed strata.
-   float close=1.-smoothstep(16.,230.,length(vViewPosition));
-   if(close>.01){
-    vec3 rockNormal=abs(normal*mat3(viewMatrix));
-    vec2 plane=rockNormal.y>.62?rockPoint.xz:
-     vec2(rockNormal.x>rockNormal.z?rockPoint.z:rockPoint.x,rockPoint.y);
-    float pit=texture2D(rockNoise,plane/2.1).r;
-    float flake=texture2D(rockNoise,plane/6.5).r;
-    float vein=abs(fract(.63*plane.y+.31*plane.x+.83*flake)-.5);
-    float line=(1.-smoothstep(.015,.095,vein))*(1.-smoothstep(.09,.46,fwidth(vein)));
-    float moss=smoothstep(.52,.72,grain+.5)*smoothstep(.36,.64,upper)*(1.-smoothstep(1250.,2150.,rockPoint.y));
-    outgoingLight*=1.+close*(.65*(pit-.5)+.56*(flake-.5)-.25*line);
-    outgoingLight=mix(outgoingLight,outgoingLight*vec3(.76,.94,.62),moss*close);
+   // Textured beds already contain the close rock grain in the shared
+   // projection. Keep the original procedural detail as a fallback.
+   ${imagery?'else':''}{
+    outgoingLight*=1.+strength*(.65*grain+.67*faults);
+    float close=1.-smoothstep(16.,230.,length(vViewPosition));
+    if(close>.01){
+     vec3 rockNormal=abs(normal*mat3(viewMatrix));
+     vec2 plane=rockNormal.y>.62?rockPoint.xz:
+      vec2(rockNormal.x>rockNormal.z?rockPoint.z:rockPoint.x,rockPoint.y);
+     float pit=texture2D(rockNoise,plane/2.1).r;
+     float flake=texture2D(rockNoise,plane/6.5).r;
+     float vein=abs(fract(.63*plane.y+.31*plane.x+.83*flake)-.5);
+     float line=(1.-smoothstep(.015,.095,vein))*(1.-smoothstep(.09,.46,fwidth(vein)));
+     float moss=smoothstep(.52,.72,grain+.5)*smoothstep(.36,.64,upper)*(1.-smoothstep(1250.,2150.,rockPoint.y));
+     outgoingLight*=1.+close*(.65*(pit-.5)+.56*(flake-.5)-.25*line);
+     outgoingLight=mix(outgoingLight,outgoingLight*vec3(.76,.94,.62),moss*close);
+    }
    }
    outgoingLight+=reflectedLight.indirectDiffuse*frost*.32;
    #include <opaque_fragment>`)

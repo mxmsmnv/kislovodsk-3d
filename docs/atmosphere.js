@@ -186,6 +186,20 @@ export function seasonMaterials(scene,surfaces,hills,complex,carGroup,near,regio
      vec3 frost=vec3(.81,.9,1.)*reflectedLight.indirectDiffuse/max(tone,vec3(.03));
      frost+=vec3(.93,.95,1.)*reflectedLight.directDiffuse/max(tone,vec3(.03));
      `}
+     ${terrain||far?`
+     // In shade the snow still has wind-packed ridges and a granular crust.
+     // Fade the smallest details first to avoid shimmer in motion.
+     vec2 driftUV=groundPos.xz+groundPos.y*vec2(.19,-.36);
+     float wind=sin(dot(driftUV,vec2(.71,.29))+sin(driftUV.y*.63));
+     float drift=sin(dot(driftUV,vec2(.46,-.83))+wind)*.5+.5;
+     vec3 crystal=fract(vec3(floor(driftUV*8.).xyx)*vec3(.1031,.103,.0973));
+     crystal+=dot(crystal,crystal.yzx+33.33);
+     float flakes=fract((crystal.x+crystal.y)*crystal.z)-.5;
+     float snowRange=length(vViewPosition);
+     float crust=(1.-smoothstep(7.,33.,snowRange))*.14*flakes;
+     float relief=(1.-smoothstep(38.,185.,snowRange))*(.1*(drift-.5)+.045*wind);
+     frost*=1.+(crust+relief)*natural;
+     `:''}
      outgoingLight=mix(outgoingLight,frost,snow*clamp(mask,0.,.925));
     }
     ${plaza?`

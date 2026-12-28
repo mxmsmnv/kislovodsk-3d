@@ -1,5 +1,5 @@
 import {elbrusBounds} from './elbrus-places.js?v=4'
-import {cliffProjection} from './crags.js?v=14'
+import {cliffProjection} from './crags.js?v=15'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
 
@@ -33,6 +33,45 @@ export function landform(geometry){
  }
  geometry.setAttribute('landform',new T.BufferAttribute(values,2,true))
 }
+
+// Ground detail in metres. Gently warp the material boundaries, but
+// keep colour and normals aligned so the shadows follow the same blades.
+const groundCover=`
+ uniform sampler2D grassDetail,grassNormal,forestFloor;
+ uniform float groundReady;
+ vec3 groundCover(vec3 colour,vec3 p,vec3 up,float distanceToEye,float moisture,float weight){
+  float visible=(1.-smoothstep(36.,155.,distanceToEye))*weight;
+  if(groundReady<1.||visible<.005)return colour;
+  vec2 field=p.xz+vec2(.24,-.16)*p.y;
+  float patchiness=texture2D(landGrain,field/74.).r-.5;
+  float moss=texture2D(landGrain,(field+4.*patchiness)/19.).r-.5;
+  vec2 uv=p.xz/2.+vec2(.18,-.09)*moss;
+  vec2 earthUV=mat2(.78,.63,-.63,.78)*field/3.15;
+  vec3 blades=texture2D(grassDetail,uv).rgb;
+  vec3 soil=texture2D(forestFloor,earthUV).rgb;
+  float cover=smoothstep(.16,.6,moisture+.61*patchiness+.37*moss+.16*(up.y-.72));
+  vec3 detail=mix(soil,blades,cover);
+  // Preserve the seasonal palette and the light already falling on the
+  // ground. Use the normal map for small-scale changes in illumination.
+  float albedo=dot(detail,vec3(.26,.65,.09));
+  float grain=clamp(.42+5.4*albedo,.3,1.85);
+  vec3 tint=detail/max(.055,albedo);
+  vec3 surface=colour*mix(vec3(1.),clamp(tint,vec3(.56),vec3(1.62)),.5);
+  surface*=grain;
+  // Anchor small clumps with a second scale of soil and break up the
+  // uniform colour of the pasture between individual shoots.
+  float flecks=texture2D(landGrain,field/5.4).r-.5;
+  surface*=clamp(1.+.56*patchiness+.62*moss+.52*flecks,.54,1.48);
+  #if NUM_DIR_LIGHTS > 0
+   vec3 sunDir=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+   vec2 tilt=texture2D(grassNormal,uv).xy*2.-1.;
+   vec3 facet=normalize(up+vec3(tilt.x,0.,-tilt.y)*.52);
+   float direct=clamp(dot(facet-up,sunDir),-.34,.34);
+   surface*=1.+direct*cover*(1.-smoothstep(13.,68.,distanceToEye));
+  #endif
+  return mix(colour,surface,visible*.92);
+ }
+`
 
 // The same rock material as Sulak Canyon. Project it on both vertical
 // faces and the ground plane so the texture does not stretch up a cliff.
@@ -70,10 +109,16 @@ const mountainSurface=`
   float roughness=1.-abs(n.y)+.18*variation+.08*grain+.08*(face.r-.34)-.11*hollow-.06*moisture;
   float bare=smoothstep(.075,.38,roughness);
   bare=max(bare,smoothstep(1190.,1940.,p.y+140.*broad+83.*variation));
+  meadow=groundCover(meadow,p,n,rangeM,moisture,(1.-bare)*(1.-snow));
   vec3 colour=mix(meadow,stone,bare);
   float drift=smoothstep(.25,.83,n.y+.21*variation+.13*grain);
   float ice=smoothstep(1980.,2660.,p.y+220.*broad+140.*variation);
-  vec3 frost=vec3(.73,.82,.9)*(.88+.17*grain+.13*variation);
+  // Fine ripples in the snow are visible only on a nearby slope. Their
+  // direction varies across the windward and sheltered sides of the ridge.
+  vec2 wind=mat2(.92,.39,-.39,.92)*p.xz;
+  float ripple=texture2D(landGrain,(wind+vec2(.22,.06)*p.y)/6.8).r-.5;
+  float rippleWeight=1.-smoothstep(36.,220.,rangeM);
+  vec3 frost=vec3(.73,.82,.9)*(.88+.17*grain+.13*variation+.22*ripple*rippleWeight);
   colour=mix(colour,frost,max(ice,snow)*drift);
   float exposure=clamp(1.03-.33*shade-.13*hollow,.66,1.12);
   vec3 sun=clamp(light,vec3(.025),vec3(1.13))*exposure;
@@ -86,12 +131,21 @@ const mountainSurface=`
 export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap,regional=[]){
  const loader=new T.TextureLoader()
  const regionReady={value:0},detailReady={value:0}
- const cliffReady={value:0}
- function load(name,repeat,cliff=false,linear=false){
+ const cliffReady={value:0},groundReady={value:0}
+ function load(name,progress,linear=false){
   const tx=loader.load(name+'.jpg',()=>{
-   if(cliff)cliffReady.value+=.5
-   else if(repeat)detailReady.value+=.5
-   else{
+   if(progress){
+    if(compact&&progress===groundReady){
+     const canvas=document.createElement('canvas')
+     canvas.width=canvas.height=512
+     const ctx=canvas.getContext('2d')
+     if(ctx){
+      ctx.drawImage(tx.image,0,0,512,512)
+      tx.image=canvas
+     }
+    }
+    progress.value+=progress===groundReady?1/3:.5
+   }else{
     if(compact){
      // One texel per 20 m for the regional layer. The nearby terrain uses
      // its own fine textures and the street canvases at full resolution.
@@ -108,14 +162,17 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
    refresh()
   })
   if(!linear)tx.colorSpace=T.SRGBColorSpace
-  if(repeat)tx.wrapS=tx.wrapT=T.RepeatWrapping
+  if(progress)tx.wrapS=tx.wrapT=T.RepeatWrapping
   tx.anisotropy=4
   return {value:tx}
  }
- const shared={landGrain:{value:reliefNoise()},regionReady,regionMap:load('kislovodsk-august',false)}
- const fine={detailReady,turfMap:load('aerial_grass_rock',true),stoneMap:load('rocky_terrain_02',true)}
- const cliffs={cliffReady,cliffColor:load('cliff_side_diff_1k',true,true),
-  cliffNormal:load('cliff_side_nor_gl_1k',true,true,true)}
+ const shared={landGrain:{value:reliefNoise()},regionReady,regionMap:load('kislovodsk-august')}
+ const fine={detailReady,turfMap:load('aerial_grass_rock',detailReady),stoneMap:load('rocky_terrain_02',detailReady)}
+ const cliffs={cliffReady,cliffColor:load('cliff_side_diff_1k',cliffReady),
+  cliffNormal:load('cliff_side_nor_gl_1k',cliffReady,true)}
+ const ground={groundReady,grassDetail:load('sparse_grass_diff_1k',groundReady),
+  grassNormal:load('sparse_grass_nor_gl_1k',groundReady,true),
+  forestFloor:load('forest_ground_04_diff_1k',groundReady)}
  for(const obj of [...surfaces,hills]){
   if(!obj)continue
   const mat=obj.material,before=mat.onBeforeCompile
@@ -125,10 +182,16 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
    obj.receiveShadow=true
   }
   const key=mat.customProgramCacheKey()
-  mat.customProgramCacheKey=()=>key+'landscape115'+mountain
+  const summit=!!elbrusMap&&mat.map===elbrusMap
+  const local=!mountain&&obj!==airport&&!summit
+  mat.customProgramCacheKey=()=>key+'landscape116'+[mountain,local,summit]
   mat.onBeforeCompile=(s,renderer)=>{
    before.call(mat,s,renderer)
    Object.assign(s.uniforms,shared,fine)
+   if(mountain||local){
+    Object.assign(s.uniforms,ground)
+    s.fragmentShader=s.fragmentShader.replace('void main() {',groundCover+'\nvoid main() {')
+   }
    if(mountain){
     s.vertexShader='attribute vec2 landform; varying vec2 slopeShape;\n'+s.vertexShader.replace(
      '#include <begin_vertex>', '#include <begin_vertex>\n slopeShape=landform;')
@@ -272,6 +335,13 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
       vec3 base=mix(outgoingLight*reliefDetail,rockTint,.56*exposedRock);
       outgoingLight=mix(outgoingLight,base,medium*(1.-snowCover));
       `:'outgoingLight=mix(outgoingLight,escarpment,medium*green);'}
+      ${local?`
+      // Use the existing grass mask, leaving roads, water and buildings
+      // to the painted survey. Do not tint the road shoulder or a path.
+      float vegetation=green*(1.-stream)*(1.-max(bank,path)*gorge);
+      float moisture=clamp(.41+.42*grad.z+.28*(meadow.g-.14),0.,1.);
+      outgoingLight=groundCover(outgoingLight,groundPos,grad,rangeM,moisture,vegetation*(1.-snow));
+      `:''}
       float exposed=gorge*smoothstep(.12,.32,slope+.06*(debris.r-.24))*(1.-max(bank,path));
       float band=sin(groundPos.y*3.8+.14*groundPos.z+.35*debris.r);
       vec3 limestone=lit*vec3(.38,.31,.21)*(.65+grit.r*1.25+band*.07);

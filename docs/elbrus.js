@@ -146,7 +146,7 @@ export function elbrusPatch(terrain,i0,j0){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=14'
+import {outcrop} from './crags.js?v=15'
 function scree(){
  // A chipped slab shares the outcrop material but only needs 20 triangles.
  const g=new T.IcosahedronGeometry(.5,0)
@@ -454,7 +454,9 @@ export function buildElbrus(scene,art,terrain,refresh){
   s.fragmentShader='uniform sampler2D glacier; varying vec3 slopePos;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    // Keep crags and snow ripples legible below the satellite pixel scale.
    vec2 p=slopePos.xz+.39*slopePos.y;
-   float fade=1.-smoothstep(90.,1100.,length(vViewPosition));
+   float distanceM=length(vViewPosition);
+   float fade=1.-smoothstep(90.,1100.,distanceM);
+   float ridgeFade=1.-smoothstep(400.,3100.,distanceM);
    vec2 cell=floor(p*4.);
    float noise=fract(52.982*fract(dot(cell,vec2(.06711056,.00583715))))-.5;
    float ripple=sin(p.x*.43+sin(p.y*.24))*cos(p.y*.36);
@@ -465,8 +467,8 @@ export function buildElbrus(scene,art,terrain,refresh){
    float ice=smoothstep(2200.,3300.,slopePos.y);
    float seam=texture2D(glacier,(p+vec2(1.,.54)*slopePos.y)/490.).r;
    float crevice=smoothstep(.57,.72,seam+.1*ridge)*smoothstep(.06,.28,steep);
-   outgoingLight*=1.+fade*(.12*noise+.05*ripple+.34*grain+.19*ridge);
-   outgoingLight=mix(outgoingLight,outgoingLight*vec3(.64,.78,.9),crevice*ice*fade);
+   outgoingLight*=1.+fade*(.12*noise+.05*ripple)+ridgeFade*(.34*grain+.19*ridge);
+   outgoingLight=mix(outgoingLight,outgoingLight*vec3(.64,.78,.9),crevice*ice*ridgeFade);
    float snowline=smoothstep(1950.,3200.,slopePos.y);
    outgoingLight+=diffuseColor.rgb*mix(.7,.12,snowline);
    outgoingLight+=vec3(.018,.026,.015)*(1.-snowline);

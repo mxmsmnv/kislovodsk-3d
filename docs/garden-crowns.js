@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
 
 const {PI,sin,cos,sqrt}=Math
-const size=128,inside=.5/size
+const size=256,inside=.5/size
 
 // Each spray covers a short branch with three staggered shoots. The leaf
 // size is a fraction of the whole spray, independent of the clump radius.
@@ -12,32 +12,62 @@ function twigTexture(){
  const n=size,data=new Uint8Array(n*n*4)
  const shoots=[-.27,0,.25]
  const stem=(x,k)=>.5+k*Math.min(1,x*2.2)+.04*sin(x*(6+k*9))
- const blades=[]
- for(const k of shoots)for(let i=0;i<12;i++){
-  const x=.09+i*.069,angle=(i%2?1:-1)*(.94+.32*sin(i*2.3+k*12))
-  const y=stem(x,k)
-  blades.push({x,y,c:cos(angle),s:sin(angle),length:.116+.032*sin(i*1.68+k*8),
-   width:.039+.009*cos(i*1.44+k*18),tone:.85+.12*sin(i*3.37+k*11)})
+ // Extend the colour outside each cutout so that lower mip levels
+ // keep their brightness when the transparent margins are filtered.
+ for(let k=0;k<data.length;k+=4){
+  data[k]=175
+  data[k+1]=192
+  data[k+2]=162
  }
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const x=(i+.5)/n,y=(j+.5)/n,k=(j*n+i)*4
-  let value=shoots.some(s=>Math.abs(y-stem(x,s))<.009-.004*x)?.49:0
-  for(const leaf of blades){
-   const dx=x-leaf.x,dy=y-leaf.y
-   const t=(dx*leaf.c+dy*leaf.s)/leaf.length
-   if(t<=0||t>=1)continue
-   const side=dy*leaf.c-dx*leaf.s
-   const width=leaf.width*sin(PI*t)**.68
-   if(Math.abs(side)>width)continue
-   const vein=Math.abs(side)<.004?.21:0
-   value=leaf.tone+.11*t+.12*side/leaf.width+vein
+ const paint=(x,y,red,green,blue,coverage)=>{
+  const k=(y*n+x)*4
+  const alpha=Math.round(255*T.MathUtils.clamp(coverage,0,1))
+  if(alpha<=data[k+3])return
+  data[k]=Math.min(255,Math.round(red))
+  data[k+1]=Math.min(255,Math.round(green))
+  data[k+2]=Math.min(255,Math.round(blue))
+  data[k+3]=alpha
+ }
+ for(const shoot of shoots){
+  for(let i=0;i<n;i++){
+   const x=(i+.5)/n,y=stem(x,shoot)*n-.5
+   const width=(.008-.004*x)*n
+   for(let j=Math.floor(y-width);j<=Math.ceil(y+width);j++){
+    paint(i,j,142,125,87,width+.5-Math.abs(j-y))
+   }
   }
-  data[k]=data[k+1]=data[k+2]=Math.min(255,Math.round(value*255))
-  data[k+3]=value?255:0
+  // Rasterise only the rectangle around each leaf. Coordinates along
+  // the midrib define the taper, lateral veins and two different halves.
+  for(let i=0;i<12;i++){
+   const x=.09+i*.069,y=stem(x,shoot)
+   const angle=(i%2?1:-1)*(.94+.32*sin(i*2.3+shoot*12))
+   const c=cos(angle),s=sin(angle),length=.116+.032*sin(i*1.68+shoot*8)
+   const width=.036+.008*cos(i*1.44+shoot*18)
+   const tone=.76+.11*sin(i*3.37+shoot*11)
+   const x1=x+c*length,y1=y+s*length
+   const startX=Math.max(0,Math.floor(n*(Math.min(x,x1)-width)))
+   const endX=Math.min(n,Math.ceil(n*(Math.max(x,x1)+width)))
+   const startY=Math.max(0,Math.floor(n*(Math.min(y,y1)-width)))
+   const endY=Math.min(n,Math.ceil(n*(Math.max(y,y1)+width)))
+   for(let j=startY;j<endY;j++)for(let k=startX;k<endX;k++){
+    const dx=(k+.5)/n-x,dy=(j+.5)/n-y
+    const t=(dx*c+dy*s)/length
+    if(t<=0||t>=1)continue
+    const side=(dy*c-dx*s)/width
+    const contour=sin(PI*t)**.68*(1+.036*sin(t*15*PI+i))
+    const coverage=.5+n*width*(contour-Math.abs(side))
+    if(coverage<=0)continue
+    const midrib=1-T.MathUtils.smoothstep(Math.abs(side),.015,.13)
+    const branch=Math.abs(sin(PI*(t*5-1.24*Math.abs(side))))
+    const vein=(1-T.MathUtils.smoothstep(branch,.04,.35))*(1-Math.abs(side))
+    const value=tone+.13*t+.13*side+.23*midrib+.09*vein
+    paint(k,j,255*value*(.88+.1*t),255*value,230*value,coverage)
+   }
+  }
  }
- // The opaque texel is reserved for the slender wooden supports. Leaf
- // alpha remains available to the same material during the shadow pass.
- data.fill(255,0,4)
+ // The support texel needs a small opaque margin to survive mipmapping.
+ // The first leaf UV sits beyond this corner.
+ for(let i=0;i<3;i++)data.fill(255,i*n*4,(i*n+3)*4)
  atlas=new T.DataTexture(data,n,n)
  atlas.generateMipmaps=true
  atlas.magFilter=T.LinearFilter
@@ -106,6 +136,7 @@ export function gardenCrown(detail=2){
 
 export function gardenMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:twigTexture(),alphaTest:.25})
+ material.userData.crown=true
  material.onBeforeCompile=shader=>{
   shader.uniforms.gardenNoise={value:reliefNoise()}
   shader.vertexShader='varying vec3 leafPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -120,12 +151,24 @@ export function gardenMaterial(){
    #include <normal_fragment_begin>
    // Both sides of each spray share the outward-facing crown normal.
    normal*=faceDirection;
+   if(vMapUv.x>.005){
+    // Leaf undersides admit scattered sky light. Retain enough of the
+    // branch orientation to keep the crown three-dimensional.
+    vec3 skyward=mat3(viewMatrix)*vec3(0.,1.,0.);
+    normal=normalize(normal*.62+skyward*.78);
+   }
   `).replace('#include <opaque_fragment>',`
    vec2 uv=leafPoint.xz+leafPoint.y*vec2(.57,-.74);
    float bunch=texture2D(gardenNoise,uv*.85).r;
    float leaf=texture2D(gardenNoise,uv*4.2).r;
-   float shade=.92+.92*(bunch-.5)+.48*(leaf-.5);
-   outgoingLight*=clamp(shade*1.32,.5,1.65);
+   float shade=1.+.48*(bunch-.5)+.32*(leaf-.5);
+   if(vMapUv.x>.005){
+    // The inner foliage is occluded by the outer spray. Blend the
+    // light through the tip with a small amount of canopy transmission.
+    float tip=smoothstep(.02,.92,vMapUv.x);
+    outgoingLight*=shade*mix(.92,1.24,tip);
+    outgoingLight+=reflectedLight.indirectDiffuse*vec3(.16,.24,.1)*tip;
+   }else outgoingLight*=shade;
    #include <opaque_fragment>
   `)
  }

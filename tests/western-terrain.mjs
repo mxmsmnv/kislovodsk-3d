@@ -53,6 +53,9 @@ test('All western ground materials share one satellite image and retain seasonal
   assert.match(shader.vertexShader,/groundPos=.*modelMatrix/)
   assert.match(shader.fragmentShader,/texture2D\(regionMap/)
   assert.match(shader.fragmentShader,/if\(snow>0\.\)/)
+  assert.equal(shader.uniforms.grassDetail.value.colorSpace,T.SRGBColorSpace)
+  assert.equal(shader.uniforms.grassNormal.value.colorSpace,T.NoColorSpace)
+  assert.match(shader.fragmentShader,/texture2D\(forestFloor,earthUV\)/)
   if(tile===hills){
    assert.equal(tile.receiveShadow,true)
    assert.match(shader.vertexShader,/slopeShape=landform/)
