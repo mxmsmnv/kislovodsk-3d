@@ -203,6 +203,9 @@ export function canopyGeometry(kind,detailed){
    const bend=Math.min(1,Math.max(0,(y-.115)/.16))
    return [bend*(.075*y+.032*sin(y*10)),y,bend*(-.047*y+.025*sin(y*8))]
   }
+  // Keep the collar intact, then taper the pine towards its leader.
+  // The middle mesh samples the same profile as the close one.
+  const trunkRadius=t=>pine?rootRadius*(1-.56*t-.28*t*t):rootRadius-.053*t
   const levels=detailed?8:3
   for(let i=0;i<levels;i++){
    const a=i/levels,b=(i+1)/levels
@@ -210,7 +213,7 @@ export function canopyGeometry(kind,detailed){
    // Sink the first eight-sided section inside the twelve-sided collar.
    const start=i?trunk(a*.89):origin
    if(detailed&&i===1)start[1]-=.008
-   stem(start,trunk(b*.89),rootRadius-.053*a,rootRadius-.053*b,detailed?(i?8:12):5,wood,true)
+   stem(start,trunk(b*.89),trunkRadius(a),trunkRadius(b),detailed?(i?8:12):5,wood,true)
   }
   if(detailed&&birch){
    // Broken patches of dark bark follow the actual trunk rather than
@@ -242,14 +245,19 @@ export function canopyGeometry(kind,detailed){
     const angle=i*2.4+.34*random(),r=(.66+.09*random())*(1-.49*f)
     const y=.62+.29*f+.024*(random()-.5)
     const x=r*cos(angle),z=r*sin(angle)
-    const joint=[x*.42,y-.08,z*.42],tip=[x,y,z]
-    const light=.8+.25*f+.24*random()
-    limbs.push({angle,joint,tip,light})
+    // Vary the height and direction of the first bend. A fixed angle
+    // on every limb produces a row of identical Y-shaped silhouettes.
+    const reach=.32+.14*sin(i*1.7)
+    const turn=angle+.31*cos(i*2.1)
+    const joint=[r*reach*cos(turn),y-.064-.033*sin(i*1.3),r*reach*sin(turn)]
+    const tip=[x,y,z],light=.8+.25*f+.24*random()
+    limbs.push({angle,joint,tip,light,origin:trunk(y-.165-.046*cos(i*1.9))})
    }
-   for(const {angle,joint,tip,light} of limbs){
+   for(const {angle,joint,tip,light,origin} of limbs){
     const [x,y,z]=tip
-    stem(trunk(y-.16),joint,.034,.021,detailed?5:3)
-    stem(joint,tip,.022,.007,detailed?4:3)
+    const thickness=.029-.014*(y-.62)/.3
+    stem(origin,joint,thickness,thickness*.67,detailed?5:3)
+    stem(joint,tip,thickness*.67,.006,detailed?4:3)
     // Overlapping fans keep the outer silhouette at distance. The two
     // side fans emerge lower on the branch, leaving the trunk exposed.
     const reach=.44-.46*(y-.62)
@@ -469,9 +477,24 @@ function leaves(){
  return leafTexture
 }
 
-export function canopyMaterial(){
+// Bend the trunk and the forks together in local space. The same field
+// drives both LODs and their shadows, with no extra per-tree attributes.
+function bendPine(shader){
+ shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  #ifdef USE_INSTANCING
+   vec2 site=instanceMatrix[3].xz;
+   vec2 phase=fract(vec2(dot(site,vec2(.137,.317)),dot(site,vec2(.419,-.193))))*6.283185;
+   float rise=smoothstep(.082,.65,position.y);
+   transformed.xz+=.085*rise*sin(phase+position.y*vec2(5.,4.));
+  #endif
+ `)
+}
+
+export function canopyMaterial(pine=false){
  const material=new T.MeshLambertMaterial({vertexColors:true})
  material.onBeforeCompile=s=>{
+  if(pine)bendPine(s)
   s.uniforms.sprigs={value:reliefNoise()}
   s.uniforms.leafTexture={value:leaves()}
   s.vertexShader='attribute vec2 leafUV; varying vec2 vLeafUV;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -525,8 +548,14 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
  const meshes=[],speciesMeshes=new Map(),seasonal=[]
  const material=canopyMaterial()
  for(const kind of species){
-  const near=batch(canopyGeometry(kind,true),material,mobile?144:336)
-  const medium=batch(canopyGeometry(kind,false),material,2400)
+  const surface=kind==='pine'?canopyMaterial(true):material
+  const near=batch(canopyGeometry(kind,true),surface,mobile?144:336)
+  const medium=batch(canopyGeometry(kind,false),surface,2400)
+  if(kind==='pine'){
+   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+   depth.onBeforeCompile=bendPine
+   near.customDepthMaterial=medium.customDepthMaterial=depth
+  }
   near.name=kind;medium.name=kind+' · средний план'
   const distant=batch(crownMesh(kind),leafMaterial(kind,938+species.indexOf(kind)),10000)
   distant.name=kind+' · дальний план'
@@ -548,7 +577,7 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
   h*=tall[kind]*(1+.14*growth*height)
   const radiusScale=radius[kind]*h*(1+.18*growth*spread)
   const w=radiusScale*(1+.28*growth*aspect),d=radiusScale*(1-.28*growth*aspect)
-  const angle=seed*2.4
+  const angle=kind==='pine'?tau*(variation&65535)/65536:seed*2.4
   const bend=deciduous(kind)||kind==='pine'?.15:.08
   const slope=lean*growth*bend
   // The shared foot remains at ground level. Include the projected

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {architectureMaterial} from './architecture-material.js?v=4'
+import {architectureMaterial} from './architecture-material.js?v=5'
 
 // A folded metal cap follows the ridge. The sides overlap the roof planes
 // at different pitches, so the joint stays closed even on a shallow roof.
@@ -54,14 +54,17 @@ function flue(){
    const tint=new T.Color(rings[k-1][3])
    // Soot collects below the weather hood, especially on the leeward side.
    if(k===3)tint.multiplyScalar(i%2?.89:1)
-   panel(lower[i],lower[j],upper[j],upper[i],tint)
+   panel(lower[i],upper[i],upper[j],lower[j],tint)
   }
-  // The corner tabs touch the hood and the coping along the same edges.
-  const [x,,z]=ring[4][i]
-  const sx=Math.sign(x),sz=Math.sign(z)
-  panel([x-.05*sx,1.13,z],[x,1.13,z-.05*sz],[x,1.32,z-.05*sz],[x-.05*sx,1.32,z],iron)
+  // Seat each bracket inside the coping and follow the pitch of the
+  // hood along its entire top edge, leaving the flue opening clear.
+  const [x,,z]=ring[4][i],sx=Math.sign(x),sz=Math.sign(z)
+  const eave=1.32,peak=1.4
+  const depth=z*.86,height=eave+(peak-eave)*.14
+  const left=.26*sx-.025*sz,right=.26*sx+.025*sz
+  panel([left,1.13,depth],[right,1.13,depth],[right,height,depth],[left,height,depth],iron)
   const [w,,d]=ring[4][j]
-  triangle([x,1.32,z],[0,1.4,0],[w,1.32,d],hood)
+  triangle([x,eave,z],[0,peak,0],[w,eave,d],hood)
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))

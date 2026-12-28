@@ -46,6 +46,24 @@ test('Ridge diagonals follow the surrounding survey across the refined slopes',(
  }
 })
 
+test('A ridge with two split sides follows the survey through the triangle centroid',()=>{
+ // This face has a surveyed corner and two new edge midpoints. Its two
+ // possible internal diagonals cross at the following centroid.
+ const x=-94400+400/3,z=70400+800/3
+ const sample=(u,v)=>resort.surface(u,v,true)
+ const old=(2*sample(-94200,70800)+sample(-94400,70400))/3
+ const chosen=(2*sample(-94200,70600)+sample(-94400,70800))/3
+ assert.ok(Math.abs(sample(x,z)-chosen)<.001)
+ // Interpolate independently from the surrounding sixteen survey points.
+ const weights=[-2,21,9,-1]
+ let target=0
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  target+=sample(-94800+i*400,70000+j*400)*weights[i]*weights[3-j]/729
+ }
+ assert.ok(Math.abs(chosen-target)<16)
+ assert.ok(Math.abs(old-target)>70)
+})
+
 test('The high ridge uses a shared, bounded midpoint on both sides of each split',()=>{
  const {geometry}=resort
  const {position:p}=geometry.attributes

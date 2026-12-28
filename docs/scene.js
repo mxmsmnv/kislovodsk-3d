@@ -691,8 +691,8 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=540'
-import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
+import {studio} from './studio.js?v=541'
+import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
 import {pobedy134} from './pobedy134.js?v=1'
@@ -738,7 +738,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=22'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=23'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -1539,9 +1539,9 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief,hillsideGrade} from './facade-relief.js?v=11'
+import {facadeRelief,hillsideGrade} from './facade-relief.js?v=12'
 import {crags} from './crags.js?v=7'
-import {roofDetails} from './roof-details.js?v=6'
+import {roofDetails} from './roof-details.js?v=7'
 let facadeDetails,updateCrags,roofTrim
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
@@ -1820,7 +1820,12 @@ function buildings(){
    if(!len)continue
    if(!plain&&!customEdges&&id!==3572&&id!==1655)facadeDetails.add(id,k,pts,j,base,top,f,round(len/3.6))
    for(let [a1,u,y,v] of [[p,0,base,0],[q,w,base,0],[q,w,top,f/8],[q,w,top,f/8],[p,0,top,f/8],[p,0,base,0]])vertex(a1,y,plain?0:seed+u,plain?0:seed+v,color)
-   for(let [a1,y] of [[p,low],[q,low],[q,base],[q,base],[p,base],[p,low]])vertex(a1,y,0,0,roof)
+   // The negative U range is reserved for the stone courses below the floor.
+   // Author-built walls keep their own finish and the original atlas origin.
+   const stone=!plain&&!customEdges&&(k==='private'||k==='apart')
+   for(let [a1,y] of [[p,low],[q,low],[q,base],[q,base],[p,base],[p,low]]){
+    vertex(a1,y,stone?-1-(a1===p?0:len):0,stone?y-base:0,roof)
+   }
    g.ids.push(id,id,id,id)
   }
   if(!entry)g.roofs.push([wallStart,g.rgb.length,color,new C(localWall||wallTone[id%7])])
@@ -1891,7 +1896,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=495'
+import {canopyBatches,speciesAt} from './canopy.js?v=496'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {architectureMaterial} from './architecture-material.js?v=4'
+import {architectureMaterial} from './architecture-material.js?v=5'
 
 // A level floor on a slope needs a taller foundation on the downhill side.
 // Sample the perimeter as well as the corners: the street mesh can crest
@@ -254,7 +254,9 @@ export function facadeRelief(scene,compact=false,ground,road){
  const stairs=batch(profile(steps),doors.instanceMatrix.count)
  doors.castShadow=true
  const cellars=batch(profile(cellar),compact?8:24,glassMaterial)
- const meshes=[frames,eaves,bases,drains,balconies,sashes,glass,doors,stairs,cellars]
+ // The thin stone sill runs along the floor datum, above the sloping coping.
+ const ledges=batch(profile(strip=>strip(0,-.035,.052,1,.07,.104,'#c5bfb2',.014,20)),compact?30:64)
+ const meshes=[frames,eaves,bases,drains,balconies,sashes,glass,doors,stairs,cellars,ledges]
  const frontsByBuilding=new Map()
  const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
@@ -517,6 +519,13 @@ export function facadeRelief(scene,compact=false,ground,road){
     for(const {offset,width,y,rise} of wall.foundation){
      if(bases.count===bases.instanceMatrix.count)break
      place(bases,wall,x+dx*offset,y,z+dz*offset,width,1,rise)
+    }
+    // Add a level drip edge only on fully exposed walls. Keep it out
+    // of entrances, shallow foundations and the downpipe at the corner.
+    if(ground&&!wall.custom&&(kind==='private'||kind==='apart')&&length>1.2&&
+       ledges.count<ledges.instanceMatrix.count&&wall.foundation.length){
+     const exposed=wall.foundation.every(s=>s.y+Math.abs(s.rise)*.5<base-.92)
+     if(exposed)place(ledges,wall,x,base,z,length-.84,1)
     }
     // Keep the pipe inside the space between the corner and the first jamb.
     if(wall.foundation.length&&length/bays>=2.6&&top-base<=15&&

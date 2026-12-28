@@ -1,9 +1,9 @@
 import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {rockMaterial} from './crags.js?v=7'
-import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=495'
+import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=496'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
-import {architectureMaterial} from './architecture-material.js?v=4'
+import {architectureMaterial} from './architecture-material.js?v=5'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=1'
 const {cos,sin,PI,floor,hypot,max,min}=Math

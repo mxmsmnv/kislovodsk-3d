@@ -17,6 +17,22 @@ import {village} from './gum.js?v=14'
 
 const {hypot,atan2,PI}=Math
 
+// Cubic interpolation on the surveyed 400 m grid. The centre and the
+// two triangle centroids are the only sample positions on each axis.
+const third=[-2/27,21/27,9/27,-1/27]
+const half=[-1/16,9/16,9/16,-1/16]
+const twoThirds=third.slice().reverse()
+function ridgeHeight(grid,key,x,z){
+ const left=Math.floor(x/400)*400,north=Math.floor(z/400)*400
+ const wx=x-left<200?third:x-left>200?twoThirds:half
+ const wz=z-north<200?third:z-north>200?twoThirds:half
+ let height=0
+ for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+  height+=grid.get(key(left+(col-1)*400,north+(row-1)*400))*wz[row]*wx[col]
+ }
+ return height
+}
+
 // The outer mountain grid has 400 m cells. Either diagonal can connect
 // their four surveyed corners. Use the surrounding samples to choose the
 // one that better follows a ridge or gully. Refine the largest residuals.
@@ -49,13 +65,7 @@ function alignRidges(geometry){
     if(other.a!==b||other.b!==a||p.getX(c)+p.getX(d)!==x+u||p.getZ(c)+p.getZ(d)!==z+v)break
     if(protectedAreas.some(([l,t,r,s])=>left<=r&&left+400>=l&&north<=s&&north+400>=t))break
     const old=(p.getY(a)+p.getY(b))*.5,alternative=(p.getY(c)+p.getY(d))*.5
-    // Separable cubic interpolation at the centre of a 4 × 4 stencil.
-    // Skip cells missing any of the 16 samples.
-    let center=0
-    for(let row=-1;row<=2;row++)for(let col=-1;col<=2;col++){
-     const y=grid.get(key(left+col*400,north+row*400))
-     center+=y*(row===-1||row===2?-1:9)*(col===-1||col===2?-1:9)/256
-    }
+    const center=ridgeHeight(grid,key,left+200,north+200)
     if(!Number.isFinite(center))break
     const flip=Math.abs(old-alternative)>=20&&Math.abs(old-center)-Math.abs(alternative-center)>10
     if(flip){
@@ -147,14 +157,22 @@ function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals){
   const start=ab&&!ca?0:bc&&!ab?1:2
   const a=indices[i+start],b=indices[i+(start+1)%3],c=indices[i+(start+2)%3]
   const first=splits.get(i+start),second=splits.get(i+(start+1)%3)
-  next.set([a,first,c],offset)
-  offset+=3
   if(second){
-   next.set([first,b,second,first,second,c],offset)
-   offset+=6
+   // Both possible diagonals cross at the original triangle's centroid.
+   // Choose the one that follows the surrounding survey more closely.
+   const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3
+   const target=ridgeHeight(grid,key,x,z)
+   const old=(2*positions[3*(first-p.count)+1]+p.getY(c))/3
+   const alternative=(2*positions[3*(second-p.count)+1]+p.getY(a))/3
+   if(Math.abs(old-target)-Math.abs(alternative-target)>5){
+    next.set([a,first,second,first,b,second,a,second,c],offset)
+   }else{
+    next.set([a,first,c,first,b,second,first,second,c],offset)
+   }
+   offset+=9
   }else{
-   next.set([first,b,c],offset)
-   offset+=3
+   next.set([a,first,c,first,b,c],offset)
+   offset+=6
   }
  }
  for(const [name,extra] of [['position',positions],['color',tints]]){

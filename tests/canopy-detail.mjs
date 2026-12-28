@@ -96,6 +96,35 @@ test('Pine needles retain their branch tips between LODs and leave the lower tru
  for(const point of mid)assert.ok(near.has(point))
 })
 
+test('Pines sharing a species seed retain individual orientations and the same shadow geometry across LODs',()=>{
+ const batch=(g,m,n)=>{
+  const mesh=new T.InstancedMesh(g,m,n)
+  mesh.count=0
+  return mesh
+ }
+ const {draw}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial())
+ const orientations=new Set()
+ const obstacles={crown(){}}
+ for(let i=0;i<12;i++){
+  const models=[]
+  for(const distance of [12,80,250]){
+   draw((mesh,x,y,z,w,h,d,tint,angle)=>{
+    models.push({mesh,angle})
+    mesh.count++
+   },obstacles,220+i,30,805,'pine',7,9,distance**2,true)
+  }
+  const [near,mid,far]=models
+  orientations.add(near.angle)
+  assert.equal(near.angle,mid.angle)
+  assert.equal(near.angle,far.angle)
+  assert.equal(near.mesh.material,mid.mesh.material)
+  assert.ok(near.mesh.customDepthMaterial)
+  assert.equal(near.mesh.customDepthMaterial,mid.mesh.customDepthMaterial)
+  assert.ok(near.mesh.geometry.attributes.position.count<=2024*3)
+ }
+ assert.equal(orientations.size,12)
+})
+
 test('Winter hides the deciduous canopy and summer restores the full geometry',()=>{
  const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
  const {meshes,setWinter}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial())

@@ -140,7 +140,7 @@ test('No foundation or downpipe projects into a road or under a passage',()=>{
  camera.position.set(6,4,20)
  camera.lookAt(6,4,5)
  detail.update(camera,{houses:true,private:true})
- assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0,0,0,0])
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0,0,0,0,0])
 })
 
 test('Only unoccupied apartment fronts receive projecting balconies above street level',()=>{
@@ -405,4 +405,29 @@ test('Residential floors clear a crest between corners and the foundation reache
  assert.equal(hillsideGrade(points,0,3,ground).base,0)
  assert.deepEqual(hillsideGrade(points,0,3.7,()=>31),{base:0,low:Infinity})
  assert.deepEqual(hillsideGrade(points,0,3.7,()=>NaN),{base:0,low:Infinity})
+})
+
+test('The drip edge sits level above the sloping base and leaves the pipe clear',()=>{
+ for(const reverse of [false,true])for(const depth of [2,.35]){
+  const points=[[0,0],[12,0],[12,10],[0,10]].map(p=>new T.Vector2(...p))
+  if(reverse)points.reverse()
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,500)
+  const detail=facadeRelief(scene,false,x=>-depth+x*.04)
+  detail.add(0,'private',points,reverse?0:2,0,8,2,3)
+  camera.position.set(6,4,22)
+  camera.lookAt(6,4,10)
+  detail.update(camera,{houses:true,private:true})
+  const ledge=scene.children.at(-1)
+  assert.equal(ledge.count,depth>1?1:0)
+  if(!ledge.count)continue
+  const m=new T.Matrix4(),p=ledge.geometry.attributes.position
+  ledge.getMatrixAt(0,m)
+  for(let i=0;i<p.count;i++){
+   const v=new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(m)
+   assert.ok(v.x>.4&&v.x<12&&v.z>=10&&v.z<10.11)
+   assert.ok(v.y<=.01&&v.y>-.08)
+  }
+  detail.update(camera,{houses:true,private:false})
+  assert.equal(ledge.count,0)
+ }
 })

@@ -21,6 +21,19 @@ export function architectureMaterial(material){
    #endif
    cityPosition=(modelMatrix*cityPoint).xyz;
   `)
+  // A foundation uses metre coordinates instead of an atlas cell. Leave
+  // the window texture and its night lights out of these triangles.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   #if defined(USE_MAP) && !defined(USE_INSTANCING)
+    if(vMapUv.x<0.)diffuseColor.rgb=vec3(.63,.65,.66);
+   #endif
+  `).replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   #if defined(USE_MAP) && !defined(USE_INSTANCING)
+    if(vMapUv.x<0.)totalEmissiveRadiance=vec3(0.);
+   #endif
+  `)
   shader.fragmentShader=`varying vec3 cityPosition;
    uniform float cityDaylight,citySnow;
    uniform sampler2D cityGrain;
@@ -48,12 +61,25 @@ export function architectureMaterial(material){
      #ifdef USE_MAP
       // Dirt collects below sills and in the seams between the window and plaster.
       vec2 pane=fract(vMapUv*8.);
+      // Stagger the vertical joints and keep every course level on slopes.
+      if(vMapUv.x<0.){
+       vec2 block=-vMapUv/vec2(.86,.4);
+       block.x+=.5*mod(floor(block.y),2.);
+       vec2 joint=abs(fract(block+.5)-.5);
+       vec2 aa=max(fwidth(block),vec2(.001));
+       vec2 mortar=1.-smoothstep(vec2(.008,.018),vec2(.008,.018)+aa,joint);
+       float fade=1.-smoothstep(.05,.32,max(aa.x,aa.y));
+       float tint=texture2D(cityGrain,floor(block)*.13).r-.5;
+       float seam=max(mortar.x,mortar.y);
+       outgoingLight*=1.+fade*(.22*tint-.38*seam);
+       outgoingLight*=1.-.23*(1.-smoothstep(.0,.14,-vMapUv.y));
+      }
       float sill=1.-smoothstep(.09,.24,abs(pane.x-.5));
       float streak=(1.-smoothstep(.02,.18,pane.y))*sill;
       float recessed=1.-smoothstep(.025,.085,abs(pane.y-.835));
       float trim=smoothstep(.18,.26,pane.x)*(1.-smoothstep(.74,.82,pane.x));
       float wall=1.-smoothstep(.18,.52,abs(cityNormal.y));
-      outgoingLight*=1.-wall*proximity*(.14*streak*(.7+weather)+.15*recessed*trim);
+      if(vMapUv.x>=0.)outgoingLight*=1.-wall*proximity*(.14*streak*(.7+weather)+.15*recessed*trim);
      #endif
      float pitch=length(cityNormal.xz);
      if(cityNormal.y>.45&&pitch>.06){

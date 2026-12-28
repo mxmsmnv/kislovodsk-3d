@@ -214,3 +214,36 @@ test('Chimney aprons meet both pitches and their hoods cover a clear flue',()=>{
   assert.ok(hits>0)
  }
 })
+
+test('Chimney faces are visible from outside and the hood is seated on four brackets',()=>{
+ const scene=new T.Scene()
+ roofDetails(scene,true)
+ const {position}=scene.children[1].geometry.attributes
+ const faces=[]
+ for(let i=0;i<position.count;i+=3){
+  faces.push([0,1,2].map(k=>new T.Vector3().fromBufferAttribute(position,i+k)))
+ }
+ const ray=new T.Ray(),point=new T.Vector3()
+ for(const axis of ['x','z'])for(const sign of [-1,1]){
+  ray.origin.set(0,.4,0)
+  ray.origin[axis]=sign
+  ray.direction.set(0,0,0)
+  ray.direction[axis]=-sign
+  const expected=axis==='x'?.275:.295
+  assert.ok(faces.some(face=>ray.intersectTriangle(...face,true,point)&&
+   Math.abs(point[axis]-sign*expected)<1e-5))
+ }
+ const brackets=faces.filter(face=>face.every(p=>p.y>1.12)&&face.some(p=>p.y<1.2)&&face.some(p=>p.y>1.2))
+ assert.equal(brackets.length,8)
+ for(const face of brackets){
+  const [a,b,c]=face
+  assert.ok(new T.Triangle(a,b,c).getNormal(point).z*a.z>0)
+  for(const p of face){
+   assert.ok(Math.abs(p.x)>.23&&Math.abs(p.x)<.34&&Math.abs(p.z)>.25&&Math.abs(p.z)<.36)
+   if(p.y>1.2){
+    const hood=1.4-.08*Math.max(Math.abs(p.x)/.34,Math.abs(p.z)/.36)
+    assert.ok(Math.abs(p.y-hood)<1e-5)
+   }
+  }
+ }
+})
