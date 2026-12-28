@@ -3,6 +3,7 @@ import {inHighlands,inGum,roadAt} from './jily.js?v=35'
 import {inElbrus} from './elbrus-places.js?v=4'
 import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=13'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=7'
+import {bladeGeometry,bladeMaterial,bladeFade,bladeWind} from './grass-blades.js?v=1'
 
 // A single mask of bent, tapered blades serves all three crossing sprays.
 // Vary the direction and brightness within the clump, including its base.
@@ -75,12 +76,13 @@ function grassSprays(){
  return geometry
 }
 
-function meadow(capacity,reach,clock){
+function meadow(capacity,reach,clock,bladeReach){
  const material=new T.MeshLambertMaterial({map:grassMask(),side:T.DoubleSide,alphaTest:.23})
  material.onBeforeCompile=shader=>{
   shader.uniforms.meadowTime=clock
   shader.uniforms.meadowReach={value:reach}
-  shader.vertexShader='varying float bladeCoverage,bladeHeight; uniform float meadowTime,meadowReach; attribute float tuftReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.bladeReach=bladeReach
+  shader.vertexShader='varying float bladeCoverage,bladeHeight; uniform float meadowTime,meadowReach,bladeReach; attribute float tuftReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 root=instanceMatrix[3].xyz;
    float farEdge=min(tuftReach,meadowReach);
@@ -89,13 +91,12 @@ function meadow(capacity,reach,clock){
    // At steep viewing angles the thin cards project as straight lines.
    // Let the textured ground take over before the blades become subpixel.
    float aerial=smoothstep(.35,.78,abs(cameraPosition.y-root.y)/max(range,.01));
-   bladeCoverage=fade*(1.-aerial*smoothstep(25.,77.,range));
+   float spray=1.-(${bladeFade});
+   bladeCoverage=fade*(1.-aerial*smoothstep(25.,77.,range))*spray;
    float tip=max(position.y,0.);
    bladeHeight=tip;
-   float phase=meadowTime*1.55+root.x*.18+root.z*.13;
-   float breeze=sin(phase)+.32*sin(2.63*phase+position.z*2.5);
-   transformed.xz+=vec2(.048,.026)*breeze*tip*tip*fade;
-   transformed.y*=fade;
+   ${bladeWind}
+   transformed.y*=fade*(.45+.55*spray);
    // Shrink the blade width as the grass fades into the ground.
    transformed.xz*=sqrt(fade)*(1.-.29*aerial);
   `)
@@ -193,9 +194,13 @@ export function slopeLife(scene,height,mobile,treeNearby){
  const flowers=new T.InstancedMesh(wildflower(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),capacity*4)
  flowers.name='Горные цветы'
  const clock={value:0},reach=mobile?94:154
- const grass=meadow(mobile?1150:3400,reach,clock)
+ const maxReach=mobile?11:17,bladeReach={value:maxReach}
+ const grass=meadow(mobile?1150:3400,reach,clock,bladeReach)
+ const blades=new T.InstancedMesh(bladeGeometry(mobile?24:36),bladeMaterial(clock,bladeReach),mobile?110:240)
+ blades.name='Горные травинки'
+ blades.receiveShadow=true
  const layers=[trees,shrubs,flowers]
- for(const mesh of [...layers,grass]){
+ for(const mesh of [...layers,grass,blades]){
   mesh.frustumCulled=false
   mesh.visible=false
   mesh.count=0
@@ -255,13 +260,45 @@ export function slopeLife(scene,height,mobile,treeNearby){
   return {seed,u,v,h,size,moisture,dx,dz}
  }
  let meadowKey=''
+ // Keep the detailed ring centred on the camera even between the 12 m
+ // meadow updates. Copy the original clumps, including slope and tint,
+ // so that neither the roots nor the wind jump when switching levels.
+ let bladeKey=''
+ const matrix=new T.Matrix4()
+ function growBlades(x,y,z){
+  const i=Math.round(x/4),j=Math.round(y/4),k=Math.round(z/4)
+  const key=i+','+j+','+k
+  if(key===bladeKey)return
+  bladeKey=key
+  const near=[],m=grass.instanceMatrix.array
+  for(let n=0;n<grass.count;n++){
+   const offset=n*16
+   const distance=(m[offset+12]-i*4)**2+(m[offset+13]-j*4)**2+(m[offset+14]-k*4)**2
+   if(distance<(maxReach+4)**2)near.push({n,distance})
+  }
+  near.sort((a,b)=>a.distance-b.distance)
+  blades.count=Math.min(near.length,blades.instanceMatrix.count)
+  // If the budget fills, finish the fade before the first omitted root.
+  // The eye can move at most sqrt(3)*2 m within its current 4 m cell.
+  const omitted=near[blades.count]
+  bladeReach.value=omitted?Math.min(maxReach,Math.sqrt(omitted.distance)-4):maxReach
+  for(let n=0;n<blades.count;n++){
+   const source=near[n].n
+   grass.getMatrixAt(source,matrix)
+   grass.getColorAt(source,tint)
+   blades.setMatrixAt(n,matrix)
+   blades.setColorAt(n,tint)
+  }
+  update(blades)
+ }
  function growGrass(x,y,z,season,altitude){
   const visible=season!=='winter'&&altitude<reach
   grass.visible=visible&&grass.count>0
+  blades.visible=visible&&blades.count>0
   if(!visible)return
   const i=Math.round(x/12),j=Math.round(z/12),k=Math.round(y/12)
   const key=i+','+j+','+k+season
-  if(key===meadowKey)return
+  if(key===meadowKey)return growBlades(x,y,z)
   meadowKey=key
   grass.count=0
   const active=new Map()
@@ -289,15 +326,15 @@ export function slopeLife(scene,height,mobile,treeNearby){
   nearby.sort((a,b)=>a.distance-b.distance)
   for(const {item,distance} of nearby){
    const {u,v,h,seed,size,moisture,dx,dz}=item
-   const count=distance<(close+13)**2?8+Math.floor(6*moisture):2
+   const count=distance<(close+13)**2?11+Math.floor(9*moisture):2
    for(let n=0;n<count;n++){
     const angle=seed*2.4+n*2.4
-    const radius=.87+.76*Math.sqrt(n)
+    const radius=.76+.72*Math.sqrt(n)
     const px=u+radius*Math.cos(angle),pz=v+radius*Math.sin(angle)
     if(blocked(px,pz))continue
     const level=height(px,pz)
     if(!Number.isFinite(level)||level>1520||Math.abs(level-h)>.69*radius)continue
-    const growth=.75+.18*Math.sin(seed+n*7.3)
+    const growth=.78+.19*Math.sin(seed+n*7.3)
     shade.copy(green).lerp(dry,1-moisture)
     shade.multiplyScalar(.85+.17*Math.cos(n*3.7+seed))
     plantGrass(px,level,pz,size*growth,angle+.36,n<2?mid:close,dx,dz)
@@ -308,6 +345,8 @@ export function slopeLife(scene,height,mobile,treeNearby){
   tuftReach.addUpdateRange(0,grass.count)
   tuftReach.needsUpdate=true
   update(grass)
+  bladeKey=''
+  growBlades(x,y,z)
  }
  let last=''
  return (cam,season,enabled,time=0)=>{
@@ -317,6 +356,7 @@ export function slopeLife(scene,height,mobile,treeNearby){
   const visible=altitude<1150
   for(const mesh of layers)mesh.visible=visible&&mesh.count>0
   grass.visible=false
+  blades.visible=false
   if(!visible)return
   clock.value=time
   growGrass(x,y,z,season,altitude)

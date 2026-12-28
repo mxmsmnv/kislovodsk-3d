@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {bladeGeometry,bladeMaterial} from './grass-blades.js?v=1'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {rockMaterial} from './crags.js?v=15'
 import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=503'
@@ -61,6 +62,10 @@ export function studio(scene,record,compact=false){
    if((geo==='trunk'||geo==='branch')&&!geometries[geo]){
     geometries[geo]=woodGeometry(geo==='branch')
     materials.set(geo,barkMaterial())
+   }
+   if(geo==='parkGrass'&&!geometries[geo]){
+    geometries[geo]=bladeGeometry(compact?8:12)
+    materials.set(geo,bladeMaterial({value:0},46))
    }
    if(record)return record.part(geo,geometries[geo],matrix,col,layer,far,lit,detail?.name)
    if(lit&&indoorLayers.has(layer)&&litIndex++%5)lit+=10
@@ -148,6 +153,7 @@ export function studio(scene,record,compact=false){
   tree(p,seed%3?'ash':'beech',5.2+.32*sin(seed),2.14,seed,true)
  }
  function setWinter(winter){
+  geometries.parkGrass?.setDrawRange(0,winter?0:Infinity)
   for(const kind of ['ash','beech','birch','ashNear','beechNear','birchNear']){
    const g=geometries[kind]
    if(g)g.setDrawRange(0,winter?g.userData.woodCount:g.attributes.position.count)
@@ -159,7 +165,7 @@ export function studio(scene,record,compact=false){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
    const tree=!!geometries[geo]?.attributes.leafUV
-   const key=tree||geo==='trunk'||geo==='branch'||geo.startsWith('outcrop')||geo==='crown'||geo==='foliage'||geo==='hillsideFir'?geo:indoor&&!lit?'walls':indoor?-lit:lit
+   const key=tree||geo==='parkGrass'||geo==='trunk'||geo==='branch'||geo.startsWith('outcrop')||geo==='crown'||geo==='foliage'||geo==='hillsideFir'?geo:indoor&&!lit?'walls':indoor?-lit:lit
    if((key==='crown'||key==='foliage')&&!geometries[key]){
     geometries[key]=gardenCrown(key==='foliage'?1:2)
     materials.set(key,gardenMaterial())
@@ -182,7 +188,7 @@ export function studio(scene,record,compact=false){
    }
    if(geo==='box'&&indoorLayers.has(layer))m.userData.buildingParts=true
    if(labels)m.userData.labels=labels
-   m.castShadow=(far>900||layer==='trees')&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
+   m.castShadow=geo!=='parkGrass'&&(far>900||layer==='trees')&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
    const parts=cityParts(m)
    for(const part of parts){part.userData.staticCity=true;part.matrixAutoUpdate=false;scene.add(part)}
    groups.push({parts,layer,far,bounds:m.boundingSphere})

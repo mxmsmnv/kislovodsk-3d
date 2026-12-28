@@ -179,20 +179,20 @@ export function parkShrubs(art,city,height){
    }
    count++
   }
-  if(a[i]<1200&&grass()<.32)tufts.push([a[i],a[i+1],angle])
+  if(a[i]<1200&&grass()<.58)tufts.push([a[i],a[i+1],angle])
  }
  // Use the same protected planting pockets. Keep the grass close to the
  // ground and draw it only at walking distance, in small irregular groups.
- art.level('trees',120)
+ art.level('trees',46)
  for(const [x,z,angle] of tufts){
-  for(let i=0;i<4;i++){
-   const phi=angle+1.76+grass()*2.8,d=1.45+grass()*.78
+  for(let i=0;i<9;i++){
+   const phi=angle+1.76+grass()*2.8,d=1.45+grass()*1.36
    const u=x+Math.sin(phi)*d,v=z+Math.cos(phi)*d
    const p=art.place(u,height(u,v),v,phi)
-   const h=.12+grass()*.21
-   for(const side of [-1,0,1]){
-    p.box(.059*side,h*.37,0,.042,h,.039,side?'#6d843b':'#83954c',0,-side*.35)
-   }
+   const h=.16+grass()*.21
+   // Reuse the hillside blades at lawn scale within the tree's clear pocket.
+   const width=.36+h*.42
+   p.part('parkGrass',0,0,0,width,h,width,i%2?'#97b153':'#88a446')
   }
  }
  return count
