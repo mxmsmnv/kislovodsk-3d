@@ -124,6 +124,12 @@ export const guideData={
   '从停车处沿小路走到悬崖上的木质观景台，可以眺望厄尔布鲁士山。',
   'Otoparktan patikayı izleyerek uçurumun üzerindeki ahşap seyir terasına ulaşabilir ve Elbruz’u görebilirsiniz.'
  ]),
+ 'bermamyt-2138':guide(['Плантариум','https://www.plantarium.ru/page/landscape/id/86811.html',
+  'С юго-запада видны слои камня под краем плато. Вода и ветер расширяют трещины, а у подножия стены скапливаются обломки.',
+  'From the southwest you can see the beds of rock beneath the plateau rim. Water and wind widen the cracks, and loose fragments collect below the cliff.',
+  '从西南方向可以看到高原边缘下方的岩层。风和水扩大了裂缝，碎石堆积在崖脚。',
+  'Güneybatıdan platonun kenarındaki kaya katmanları görülür. Su ve rüzgâr çatlakları genişletir, kaya parçaları uçurumun dibinde birikir.'
+ ]),
  'bermamyt-2137':guide([null,null,
   'Кисловодск находится к северо-востоку от плато. В этом ракурсе камера поднята над гребнем, чтобы показать город в долине.',
   'Kislovodsk lies northeast of the plateau. This view rises above the ridge to show the city in the valley.',
