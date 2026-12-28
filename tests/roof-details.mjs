@@ -116,6 +116,49 @@ test('Eaves close at hip corners and follow only the two slopes of a gable',()=>
  }
 })
 
+test('The gutter has an open trough, a closed rear lip and a separate soffit',()=>{
+ for(const reverse of [false,true]){
+  const pts=[[0,0],[18,0],[18,8],[0,8]].map(p=>new T.Vector2(...p))
+  if(reverse)pts.reverse()
+  const scene=new T.Scene(),details=roofDetails(scene,false)
+  const camera=new T.PerspectiveCamera(55,1,.1,500)
+  const palette=[0,0,new T.Color('#a39991'),new T.Color('#77422f')]
+  roofscape(pts,T.ShapeUtils.triangulateShape(pts,[]),3,'private',2,()=>{},
+   (a,b,h,hips,corners)=>details.add(a,b,19+h,'private',3,palette,hips,h,corners))
+  camera.position.set(9,38,42)
+  camera.lookAt(9,19,4)
+  details.update(camera,{houses:true,private:true,real:true})
+  const geo=scene.children[2].geometry
+  const p=geo.attributes.position
+  assert.equal(geo.drawRange.count,2*11*6)
+  for(const start of [0,44]){
+   const z=p.getZ(start),sign=z===0?-1:1
+   const vertices=[]
+   for(let i=0;i<11;i++){
+    const k=start+i*4
+    vertices.push(new T.Vector2(sign*(p.getZ(k)-z),p.getY(k)-19))
+   }
+   vertices.push(new T.Vector2(sign*(p.getZ(start+42)-z),p.getY(start+42)-19))
+   // The drip edge meets the two sides of the fascia at one joint.
+   assert.ok(vertices[1].distanceTo(vertices[9])<.00001)
+   assert.ok(Math.abs(vertices[9].x-vertices[10].x)<.00001)
+   assert.ok(vertices[10].y<vertices[9].y&&vertices[10].y===vertices[11].y)
+   // A vertical section through the trough meets only the two metal
+   // skins, with the inner surface above the outer one throughout.
+   for(const x of [.265,.28,.31,.34,.37,.385]){
+    const hits=[]
+    for(let i=0;i<vertices.length-1;i++){
+     const a=vertices[i],b=vertices[i+1]
+     if((a.x<x)===(b.x<x))continue
+     hits.push(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x))
+    }
+    assert.equal(hits.length,2)
+    assert.ok(hits[0]>hits[1]+.01)
+   }
+  }
+ }
+})
+
 test('Dormers face downhill, intersect the roof and stay below its ridge',()=>{
  for(const id of [1,5,9,21])for(const reverse of [false,true]){
   const pts=[[0,0],[19,1],[20,15],[1,14]].map(p=>new T.Vector2(...p))

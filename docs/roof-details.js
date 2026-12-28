@@ -120,9 +120,13 @@ function dormer(){
 
 // A folded eave, from the roof edge through the gutter to the soffit.
 // The same corner bisector on both sides closes the mitred hip joints.
+// Start at the drip edge and follow the lining down into the gutter,
+// around its outer wall and back to the fascia. Both folds meet the same
+// rear lip so the return cannot cut through the gutter or the soffit.
+const backLip=[.24,-.09]
 const section=[
- [0,0],[.24,-.09],[.24,-.15],[.29,-.21],[.36,-.21],[.41,-.13],
- [.39,-.13],[.35,-.19],[.30,-.19],[.24,-.11],[.23,-.22],[0,-.22]
+ [0,0],backLip,[.26,-.09],[.30,-.19],[.35,-.19],[.39,-.13],
+ [.41,-.13],[.36,-.21],[.29,-.21],backLip,[.24,-.22],[0,-.22]
 ]
 const faces=section.length-1
 function eaves(scene,limit){

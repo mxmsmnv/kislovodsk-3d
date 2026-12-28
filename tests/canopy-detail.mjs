@@ -173,6 +173,31 @@ test('Root collars remain connected and embedded on steep ground at both tree LO
  }
 })
 
+test('Bent boughs share their entire middle ring at each change of direction',()=>{
+ for(const kind of ['spruce','fir','pine','beech','ash','birch'])for(const detailed of [true,false]){
+  const {position,normal,color,leafUV}=canopyGeometry(kind,detailed).attributes
+  const edges=new Map()
+  const vertex=i=>[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v*1e5)).join(',')
+  for(let i=0;i<position.count;i+=3){
+   if(leafUV.getY(i)>0||color.getX(i)<color.getY(i))continue
+   assert.ok(new T.Vector3().fromBufferAttribute(normal,i).length()>.99,kind)
+   const points=[vertex(i),vertex(i+1),vertex(i+2)]
+   for(let j=0;j<3;j++){
+    const edge=[points[j],points[(j+1)%3]].sort().join('|')
+    edges.set(edge,(edges.get(edge)??0)+1)
+   }
+  }
+  // Only the two ends of each bough should have unpaired edges.
+  const trunk=detailed?12+8:10
+  const boughs=kind==='spruce'||kind==='fir'?(detailed?83*6:0):
+   detailed?10*(5+4+4*(4+3)):kind==='pine'?6*6:10*6
+  const leaders=kind==='pine'&&detailed?2*6:0
+  const scars=kind==='birch'&&detailed?76:0
+  assert.equal([...edges.values()].filter(count=>count===1).length,trunk+boughs+leaders+scars,kind)
+  assert.ok([...edges.values()].every(count=>count<=2),kind)
+ }
+})
+
 test('Tree levels retain the same height and crown spread without adding triangles',()=>{
  const radius=geometry=>{
   const p=geometry.attributes.position

@@ -668,6 +668,7 @@ function renderStreet(){
  if(groundMode==='bike'&&tripView?.first)bars.draw(gl,performance.now(),cam.aspect,night,demo||keyboard?.moving?rider.steer:0,measuredKph,gaze)
 }
 import {walkingAccess} from './walking-access.js?v=3'
+import {entrancePaths} from './entrance-paths.js?v=3'
 let footAccess,obstacles,walkers,nearCars,updateBoulevardPair,fountainAmbience,horn,passerbySpeech
 const rideNotice=document.getElementById("rideNotice")
 import {busTerminal,busTerminalAlias,drawTerminal,prepareTerminal,terminalBays,terminalBuilding,terminalView,terminalWalks} from './bus-terminal.js?v=352'
@@ -691,7 +692,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=544'
+import {studio} from './studio.js?v=545'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -738,7 +739,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=24'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=25'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -1539,10 +1540,10 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief,hillsideGrade} from './facade-relief.js?v=14'
+import {facadeRelief,hillsideGrade} from './facade-relief.js?v=15'
 import {crags} from './crags.js?v=10'
-import {roofDetails} from './roof-details.js?v=8'
-let facadeDetails,updateCrags,roofTrim
+import {roofDetails} from './roof-details.js?v=9'
+let facadeDetails,updateCrags,roofTrim,approaches
 function buildings(){
  facadeDetails=facadeRelief(scene,touchDevice,bridgeGround,(x,z)=>walkers?.roads(x,z))
  roofTrim=roofDetails(scene,touchDevice)
@@ -1896,7 +1897,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=499'
+import {canopyBatches,speciesAt} from './canopy.js?v=500'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity
@@ -2669,6 +2670,7 @@ function camera(){
    (sphere.center.x-X)**2+(sphere.center.z-Z)**2<(radiusLimit+sphere.radius)**2)
  }
  facadeDetails?.update(cam,on)
+ if(approaches)approaches.visible=on.houses&&on.apart
  roofTrim?.update(cam,on)
  relays.update(X,Z,max(dist,2850),on,night,exposure?.buildingLight||0,exposure?.late||0,viewRange)
  airRoads(cam,cam.position.y-height(cam.position.x,cam.position.z))
@@ -3166,6 +3168,11 @@ async function setup(){
   return access.blocked(x,z)
  }
  const walkways=[...promenade.p,...d.r.filter(([w,name])=>w<3.5&&name==='Курортный бульвар')]
+ // Use the actual pedestrian footprints. The flight clearance grid
+ // intentionally overestimates roofs, including the space by a doorway.
+ approaches=entrancePaths(facadeDetails.entrances(),walkways,streetsByPath,bridgeGround,
+  (x,z)=>walkers.roads(x,z)||footAccess(x,z))
+ if(approaches)scene.add(approaches)
  details=seasonalDetails(scene,seasonalRoads,walkways,obstacles.ground,
   (x,z)=>walkers.roads(x,z)||obstacles.blocked(x,z),touchDevice,zebraSites)
  updateBoulevardPair=boulevardPair(scene,height)

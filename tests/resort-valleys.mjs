@@ -46,6 +46,27 @@ test('Ridge diagonals follow the surrounding survey across the refined slopes',(
  }
 })
 
+test('A Teberda saddle uses the diagonal closer to the nine interpolated heights',()=>{
+ const x=-89200,z=48400
+ const sample=(u,v)=>resort.surface(u,v,true)
+ const nw=sample(x,z),ne=sample(x+400,z),sw=sample(x,z+400),se=sample(x+400,z+400)
+ const weights=[[-2,21,9,-1],[-1,9,9,-1],[-1,9,21,-2]]
+ const totals=[27,16,27]
+ let previous=0,current=0
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+  const u=(i+2)/6,v=(j+2)/6
+  let target=0
+  for(let a=0;a<4;a++)for(let b=0;b<4;b++){
+   target+=sample(x+(a-1)*400,z+(b-1)*400)*weights[i][a]*weights[j][b]/(totals[i]*totals[j])
+  }
+  const former=u<=v?nw*(1-v)+sw*(v-u)+se*u:nw*(1-u)+ne*(u-v)+se*v
+  previous+=(former-target)**2
+  current+=(sample(x+400*u,z+400*v)-target)**2
+ }
+ assert.ok(Math.abs(sample(x+200,z+200)-(ne+sw)*.5)<.001)
+ assert.ok(current<previous*.25)
+})
+
 test('A strong bend across the diagonal takes priority over shallow grid edges',()=>{
  const x=-92200,z=63800
  const sample=(u,v)=>resort.surface(u,v,true)

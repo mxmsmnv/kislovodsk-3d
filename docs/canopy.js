@@ -47,29 +47,47 @@ export function canopyGeometry(kind,detailed){
    rgb.push(tint.r*gain,tint.g*gain,tint.b*gain)
   }
  }
- // Local rings follow the bough, including nearly horizontal twigs.
- function stem(a,b,w,d,n=6,color=wood,upright=false,topSides=n){
-  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
-  const yaw=upright?0:Math.atan2(dz,dx),tilt=upright?0:Math.atan2(Math.hypot(dx,dz),dy)
-  const co=cos(yaw),si=sin(yaw),rise=cos(tilt),slope=sin(tilt)
-  const point=(p,r,t)=>{
-   const x=r*cos(t),z=r*sin(t)
-   return [p[0]+x*rise*co-z*si,p[1]-x*slope,p[2]+x*rise*si+z*co]
+ // A ring lies perpendicular to the local growth direction. All sections
+ // of a bent branch share the same side axis to avoid twisting the bark.
+ function ring(p,r,n,axis,side){
+  const across=new T.Vector3().crossVectors(axis,side)
+  const points=[]
+  for(let i=0;i<=n;i++){
+   const x=r*cos(i*tau/n),z=r*sin(i*tau/n)
+   points.push([p[0]+x*across.x+z*side.x,p[1]+x*across.y+z*side.y,p[2]+x*across.z+z*side.z])
   }
-  // Join the two rings directly, even where the root collar has more
-  // sides than the trunk. Each edge advances exactly once around its ring.
-  let p=point(a,w,0),r=point(b,d,0),j=0
+  return points
+ }
+ function connect(lower,upper,color){
+  // Each edge advances once, even where the trunk narrows from 12 sides.
+  const n=lower.length-1,m=upper.length-1
+  let j=0
   for(let i=0;i<n;i++){
-   const q=point(a,w,(i+1)*tau/n)
    const shade=.72+.47*random()
-   face(p,r,q,color,shade)
-   if((j+1)*n<=(i+1)*topSides){
-    const s=point(b,d,++j*tau/topSides)
-    face(q,r,s,color,shade*1.05)
-    r=s
+   face(lower[i],upper[j],lower[i+1],color,shade)
+   if((j+1)*n<=(i+1)*m){
+    face(lower[i+1],upper[j],upper[j+1],color,shade*1.05)
+    j++
    }
-   p=q
   }
+ }
+ function direction(a,b){
+  return new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
+ }
+ function stem(a,b,w,d,n=6,color=wood,upright=false,topSides=n){
+  const axis=upright?new T.Vector3(0,1,0):direction(a,b)
+  const side=new T.Vector3(-axis.z,0,axis.x).normalize()
+  if(!side.lengthSq())side.z=1
+  connect(ring(a,w,n,axis,side),ring(b,d,topSides,axis,side),color)
+ }
+ function bough(a,joint,b,w,d,tip,n,m=n){
+  const first=direction(a,joint),last=direction(joint,b)
+  const side=new T.Vector3().crossVectors(first,last).normalize()
+  const bisector=new T.Vector3().addVectors(first,last).normalize()
+  // Both sections meet at one ring, including on steeply bent twigs.
+  const middle=ring(joint,d,m,bisector,side)
+  connect(ring(a,w,n,first,side),middle,wood)
+  connect(middle,ring(b,tip,m,last,side),wood)
  }
  // Two intersecting sheets per twig. Each side follows the same texture
  // coordinates, so the leaves keep their shape when viewed from below.
@@ -185,8 +203,7 @@ export function canopyGeometry(kind,detailed){
     const bend=(fir?.017:.036)*spread
     const joint=pt(.56,0,-bend)
     const tip=pt(.86,0,bend*.52)
-    stem(pt(0),joint,.029*r,.016*r,3)
-    stem(joint,tip,.016*r,.005*r,3)
+    bough(pt(0),joint,tip,.029*r,.016*r,.005*r,3)
     for(let k=0;k<3;k++)for(const side of [-1,1]){
      const t=.11+k*.22
      const start=pt(t,0,-bend*t/.56)
@@ -267,8 +284,7 @@ export function canopyGeometry(kind,detailed){
    for(const {angle,joint,tip,light,origin} of limbs){
     const [x,y,z]=tip
     const thickness=.029-.014*(y-.62)/.3
-    stem(origin,joint,thickness,thickness*.67,detailed?5:3)
-    stem(joint,tip,thickness*.67,.006,detailed?4:3)
+    bough(origin,joint,tip,thickness,thickness*.67,.006,detailed?5:3,detailed?4:3)
     // Overlapping fans keep the outer silhouette at distance. The two
     // side fans emerge lower on the branch, leaving the trunk exposed.
     const reach=.44-.46*(y-.62)
@@ -288,8 +304,7 @@ export function canopyGeometry(kind,detailed){
      const length=.19+.09*random()
      const u=x+length*cos(t),v=y+.082*(random()-.5),w=z+length*sin(t)
      const end=[u+.092*cos(t),v+.024,w+.092*sin(t)]
-     stem(start,[u,v,w],.012,.004,4)
-     stem([u,v,w],end,.005,.001,3)
+     bough(start,[u,v,w],end,.012,.004,.001,4,3)
      const tint=light*(.95+.25*random())
      for(const side of [-1,1]){
       const a=t+side*.97
@@ -328,8 +343,7 @@ export function canopyGeometry(kind,detailed){
    if(!detailed)branches=limbs
    for(const {a,start,tip,joint,twigs} of limbs){
     const [x,y,z]=tip
-    stem(start,joint,.034,.021,detailed?5:3)
-    stem(joint,tip,.022,.007,detailed?4:3)
+    bough(start,joint,tip,.034,.021,.007,detailed?5:3,detailed?4:3)
     if(!detailed)continue
     for(let j=0;j<4;j++){
      const t=a+(j%2?1:-1)*(.43+.57*j+.25*random())
@@ -337,8 +351,7 @@ export function canopyGeometry(kind,detailed){
      const start=joint.map((v,k)=>v+(tip[k]-v)*(.44+j*.18))
      const u=x+reach*cos(t),v=y+(random()-.45)*(birch?.14:.16),w=z+reach*sin(t)
      const end=[u+.095*cos(t),v+(birch?-.14:ash?.082:.053),w+.095*sin(t)]
-     stem(start,[u,v,w],.012,.004,4)
-     stem([u,v,w],end,.005,.001,3)
+     bough(start,[u,v,w],end,.012,.004,.001,4,3)
      twigs.push({t,point:[u,v,w],end})
     }
    }

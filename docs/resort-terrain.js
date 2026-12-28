@@ -18,7 +18,7 @@ import {village} from './gum.js?v=15'
 const {hypot,atan2,PI}=Math
 
 // Cubic interpolation on the surveyed 400 m grid. The centre and the
-// two triangle centroids are the only sample positions on each axis.
+// two one-third positions also serve as the triangle centroids.
 const third=[-2/27,21/27,9/27,-1/27]
 const half=[-1/16,9/16,9/16,-1/16]
 const twoThirds=third.slice().reverse()
@@ -31,6 +31,25 @@ function ridgeHeight(grid,key,x,z){
   height+=grid.get(key(left+(col-1)*400,north+(row-1)*400))*wz[row]*wx[col]
  }
  return height
+}
+
+// For a shallow saddle the centre alone can hide a change in direction
+// on either side. Compare both triangulations on the same nine samples.
+function preferOtherDiagonal(grid,key,left,north,main){
+ const nw=grid.get(key(left,north)),ne=grid.get(key(left+400,north))
+ const sw=grid.get(key(left,north+400)),se=grid.get(key(left+400,north+400))
+ let diagonal=0,cross=0
+ for(let i=2;i<=4;i++)for(let j=2;j<=4;j++){
+  const u=i/6,v=j/6
+  const target=ridgeHeight(grid,key,left+400*u,north+400*v)
+  const a=u<=v?nw*(1-v)+sw*(v-u)+se*u:nw*(1-u)+ne*(u-v)+se*v
+  const b=u+v<=1?nw*(1-u-v)+ne*u+sw*v:se*(u+v-1)+ne*(1-v)+sw*(1-u)
+  diagonal+=(a-target)**2
+  cross+=(b-target)**2
+ }
+ // Avoid flipping a nearly flat cell over sub-metre differences.
+ const gain=(Math.sqrt(diagonal)-Math.sqrt(cross))/3
+ return main?gain>3:gain< -3
 }
 
 // The outer mountain grid has 400 m cells. Either diagonal can connect
@@ -67,7 +86,12 @@ function alignRidges(geometry){
     const old=(p.getY(a)+p.getY(b))*.5,alternative=(p.getY(c)+p.getY(d))*.5
     const center=ridgeHeight(grid,key,left+200,north+200)
     if(!Number.isFinite(center))break
-    const flip=Math.abs(old-alternative)>=20&&Math.abs(old-center)-Math.abs(alternative-center)>10
+    const difference=Math.abs(old-alternative)
+    // Leave the midpoint allocation unchanged. Only compare shallow cells
+    // where neither possible diagonal would qualify for subdivision.
+    const shallow=Math.max(Math.abs(old-center),Math.abs(alternative-center))<30
+    const flip=difference>=20?Math.abs(old-center)-Math.abs(alternative-center)>10:
+     difference>5&&shallow&&preferOtherDiagonal(grid,key,left,north,(x-left)===(z-north))
     if(flip){
      indices.set([c,a,d],i)
      indices.set([d,b,c],other.offset)

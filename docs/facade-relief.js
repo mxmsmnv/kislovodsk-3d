@@ -602,5 +602,22 @@ export function facadeRelief(scene,compact=false,ground,road){
    mesh.instanceMatrix.needsUpdate=true
   }
  }
- return {add,reserveFronts,update}
+ // Resolve the same entrances used by the detail layer, independent of
+ // the first camera position. Call only after the road index is ready.
+ function entrances(){
+  const result=[]
+  for(const group of frontsByBuilding.values()){
+   entryFront(group.faces[0])
+   const face=group.preferred
+   if(!face)continue
+   const {x,z,dx,dz,length,bays}=face
+   for(let j=0;j<bays;j++){
+    if(!face.sites?.[j])continue
+    const offset=(j+.5-bays/2)*length/bays
+    result.push({x:x+dx*offset,z:z+dz*offset,dx,dz})
+   }
+  }
+  return result
+ }
+ return {add,reserveFronts,update,entrances}
 }

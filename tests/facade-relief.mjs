@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
+import {entrancePaths} from '../docs/entrance-paths.js'
 import {facadeRelief,hillsideGrade} from '../docs/facade-relief.js'
 
 test('Street details follow the window grid on both footprint windings',()=>{
@@ -497,4 +498,28 @@ test('The drip edge sits level above the sloping base and leaves the pipe clear'
   detail.update(camera,{houses:true,private:false})
   assert.equal(ledge.count,0)
  }
+})
+
+test('An entrance path meets a mapped sidewalk, follows grade and stops outside the road',()=>{
+ const scene=new T.Scene(),ground=(x,z)=>.024*(z-10)
+ const road=(x,z)=>z>18.15
+ const detail=facadeRelief(scene,false,ground,road)
+ const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+ detail.add(0,'apart',points,2,0,16,5,7)
+ detail.reserveFronts()
+ const doors=detail.entrances()
+ assert.equal(doors.length,1)
+ const streets=new Map([[1,{w:5.5,name:'Street',curve:[0,21.5,24,21.5]}]])
+ const path=entrancePaths(doors,[],streets,ground,road)
+ const {position,normal}=path.geometry.attributes
+ assert.ok(Math.abs(position.getZ(0)-11.29)<.001)
+ assert.ok(position.getZ(position.count-1)>17.78)
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),z=position.getZ(i)
+  assert.ok(!road(x,z)&&normal.getY(i)>.95)
+  assert.ok(Math.abs(position.getY(i)-ground(x,z)-.045)<.001)
+ }
+ assert.equal(entrancePaths(doors,[],streets,ground,(x,z)=>z>13&&z<15),undefined)
+ assert.equal(entrancePaths(doors,[],new Map(),ground,road),undefined)
+ assert.equal(entrancePaths(doors,[],streets,(x,z)=>z*.3,road),undefined)
 })
