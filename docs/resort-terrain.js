@@ -12,7 +12,7 @@ import {sofiaFalls,sofiaPoint} from './sofia.js?v=1'
 import {resortActivity} from './resort-activity.js?v=1'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
-import {resortLife} from './resort-life.js?v=7'
+import {resortLife} from './resort-life.js?v=9'
 import {village} from './gum.js?v=15'
 
 const {hypot,atan2,PI}=Math
@@ -290,6 +290,74 @@ function highway(road,art,line,bridges,name,signs){
  }
 }
 
+// Each river cross section has a centre, two water edges and two bank
+// toes. The constant 70 cm drop in the shared ribbon is enough on level
+// ground, but can leave an open side several metres above a valley floor.
+// Seat the toes independently on the surveyed bed. A flat source profile
+// over a descending valley must not create a wall of suspended water.
+export function resortRiver(group,terrain,name,width,line){
+ const profile=[]
+ function level(x,z,h){
+  // Sample the same coordinates that the Float32 mesh will render.
+  const bed=terrain.surface(Math.fround(x),Math.fround(z),true)
+  if(!Number.isFinite(bed))return h
+  // The source sometimes repeats one elevation along a descending valley.
+  return 880+T.MathUtils.clamp(h-880,bed,bed+.4)
+ }
+ function segment(a,b,depth){
+  // A valley edge can cross a segment well away from its midpoint.
+  // Split at the largest local error, ignoring major survey conflicts.
+  let split,largest=.1
+  if(depth<4)for(const t of [.25,.5,.75]){
+   const x=T.MathUtils.lerp(a[0],b[0],t),z=T.MathUtils.lerp(a[1],b[1],t)
+   const h=T.MathUtils.lerp(a[2],b[2],t),y=level(x,z,h)
+   const error=Math.abs(y-h)
+   if(error>largest&&error<3){
+    split=[x,z,y]
+    largest=error
+   }
+  }
+  if(split){
+   segment(a,split,depth+1)
+   segment(split,b,depth+1)
+  }else profile.push(b)
+ }
+ for(const [x,z,h] of line){
+  const point=[x,z,level(x,z,h)]
+  if(profile.length)segment(profile.at(-1),point,0)
+  else profile.push(point)
+ }
+ river(group,name,width,profile)
+ const geometry=group.children.at(-1).geometry
+ const p=geometry.attributes.position
+ for(let i=0;i<p.count;i+=5){
+  for(const bank of [i,i+4]){
+   const ground=terrain.surface(p.getX(bank),p.getZ(bank),true)
+   if(Number.isFinite(ground)&&p.getY(bank)>ground-.14)p.setY(bank,ground-.14)
+  }
+ }
+ // A 22 m segment may cross several triangles of the valley mesh. Keep
+ // the outer edge buried through those transitions as well as at the ends.
+ for(let i=5;i<p.count;i+=5){
+  for(const b of [i,i+4]){
+   const a=b-5
+   const y=p.getY(a),v=p.getY(b)
+   let excess=0
+   for(const t of [.25,.5,.75]){
+    const x=T.MathUtils.lerp(p.getX(a),p.getX(b),t)
+    const z=T.MathUtils.lerp(p.getZ(a),p.getZ(b),t)
+    const ground=terrain.surface(x,z,true)
+    if(Number.isFinite(ground))excess=Math.max(excess,T.MathUtils.lerp(y,v,t)-ground+.14)
+   }
+   if(excess>0){
+    p.setY(a,y-excess)
+    p.setY(b,v-excess)
+   }
+  }
+ }
+ geometry.computeVertexNormals()
+}
+
 function resortLake(road,name,y,outline){
  const mesh=new T.BufferGeometry()
  mesh.setAttribute('position',new T.Float32BufferAttribute(outline.flatMap(([x,z])=>[x,y-880,z]),3))
@@ -323,11 +391,7 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
  const land=new T.Mesh(terrain.geometry,material),road=new T.Group()
  land.name='Теберда · Домбай · Архыз'
  scene.add(land,road)
- for(const [name,width,line] of resortWater){
-  // Retain the survey profile unless it runs below the local valley floor.
-  const profile=line.map(([x,z,h])=>[x,z,Math.max(h,(terrain.surface(x,z,true)??-Infinity)+880)])
-  river(road,name,width,profile)
- }
+ for(const [name,width,line] of resortWater)resortRiver(road,terrain,name,width,line)
  for(const [name,y,outline] of resortLakes)resortLake(road,name,y,outline)
  for(const [name,width,line] of resortStreets){
   const w=width/2

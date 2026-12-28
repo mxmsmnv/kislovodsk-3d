@@ -37,29 +37,36 @@ export function entrancePaths(entrances,paths,streets,ground,blocked){
   for(const turn of [0,-.35,.35,-.72,.72,-1.05,1.05]){
    const sin=Math.sin(turn),cos=Math.cos(turn)
    const u=dx*cos-dz*sin,v=dz*cos+dx*sin
-   const rows=[]
-   let last
-   for(let i=0;i<=40&&(!best||i<best.length);i++){
-    // Resolve the narrow pavement before the next sample enters the road.
-    const reach=i*step
-    let start=reach
-    const a=x-1.29*dz-v*reach,b=z+1.29*dx+u*reach
-    if(i&&paved(a,b)){
-     for(let j=1;j<=4;j++)if(paved(a+v*j*.1,b-u*j*.1))start=reach-j*.1
-    }
-    const px=a+v*(reach-start),pz=b-u*(reach-start)
-    const sx=i?u:dx,sz=i?v:dz
-    const left=[px-sx*half,pz-sz*half],right=[px+sx*half,pz+sz*half]
-    if(blocked(px,pz)||blocked(...left)||blocked(...right))break
-    const y=ground(px,pz),l=ground(...left),r=ground(...right)
-    if(!Number.isFinite(y+l+r)||Math.abs(l-r)>.3||last!==undefined&&Math.abs(y-last)>.1)break
-    last=y
-    rows.push([left[0],l+.045,left[1],right[0],r+.045,right[1]])
-    if(paved(px,pz)){
-     if(i>1)best=rows
-     break
+   const startX=x-1.29*dz,startZ=z+1.29*dx
+   // A diagonal approach reaches the sidewalk at different distances
+   // on the two sides. Measure both edges against the pavement mask.
+   function contact(side){
+    const a=startX+side*u*half,b=startZ+side*v*half
+    for(let i=1;i<=200;i++){
+     const reach=i*.1,px=a-v*reach,pz=b+u*reach
+     if(paved(px,pz))return reach
     }
    }
+   const left=contact(-1),right=contact(1)
+   if(!left||!right||Math.min(left,right)<.8||Math.abs(left-right)>3)continue
+   const count=Math.ceil(Math.max(left,right)/step)
+   if(best&&count>=best.length-1)continue
+   const rows=[]
+   for(let i=0;i<=count;i++){
+    const t=i/count
+    const sx=i?u:dx,sz=i?v:dz
+    const lx=startX-sx*half-v*left*t,lz=startZ-sz*half+u*left*t
+    const rx=startX+sx*half-v*right*t,rz=startZ+sz*half+u*right*t
+    if(blocked(lx,lz)||blocked(rx,rz)||blocked((lx+rx)/2,(lz+rz)/2))break
+    const l=ground(lx,lz),r=ground(rx,rz)
+    if(!Number.isFinite(l+r)||Math.abs(l-r)>.3)break
+    const prev=rows.at(-1)
+    if(prev&&Math.max(Math.abs(l+.045-prev[1]),Math.abs(r+.045-prev[4]))>.1)break
+    rows.push([lx,l+.045,lz,rx,r+.045,rz])
+   }
+   if(rows.length!==count+1)continue
+   const [lx,,lz,rx,,rz]=rows[count]
+   if(paved((lx+rx)/2,(lz+rz)/2))best=rows
   }
   if(!best)continue
   // Two edge strips bound the slabs. Every row follows the local ground,

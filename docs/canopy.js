@@ -91,10 +91,11 @@ export function canopyGeometry(kind,detailed){
  }
  // Two intersecting sheets per twig. Each side follows the same texture
  // coordinates, so the leaves keep their shape when viewed from below.
+ const needleLength=.27
  function shoot(x,y,z,angle,drop,tint,needle,scale=1){
   const a=cos(angle),b=sin(angle)
   const point=(t,w,v)=>[x+scale*(a*t-b*w),y+v*scale,z+scale*(b*t+a*w)]
-  const length=needle?.27:.34,width=needle?.12:.19
+  const length=needle?needleLength:.34,width=needle?.12:.19
   const root=point(-.08,0,0),tip=point(length,0,drop)
   const sides=[
    [point(.1,-width,.015),point(.13,width,-.02)],
@@ -180,41 +181,50 @@ export function canopyGeometry(kind,detailed){
   const sides=detailed?8:5
   stem(origin,[0,.15,0],rootRadius,.071,detailed?12:5,wood,true,sides)
   stem([0,.15,0],[0,1,0],.071,.005,sides)
-  const tiers=detailed?11:5
-  // Preserve the span of the lowest boughs when five tiers replace eleven.
-  const reach=detailed?1:1.06
+  // Select five of the eleven whorls for the middle mesh. Sample the
+  // branch axes before shading the bark so both levels share their tips.
+  const tiers=11,middleTiers=[0,2,4,6,9],limbs=[]
+  seed=713+37*species.indexOf(kind)
   for(let i=0;i<tiers;i++){
    const f=i/tiers,level=(fir?.19:.225)+f*(fir?.81:.775)
-   const count=detailed?(i<7?9:5):5
+   const count=i<7?9:5
    const spread=pow(1-f,fir?.68:.88)
    for(let j=0;j<count;j++){
-    const a=tau*j/count+i*2.4+.22*random(),r=reach*spread*(.82+.2*random())
+    const a=tau*j/count+i*2.4+.22*random(),r=spread*(.82+.2*random())
     const stagger=random()-.5
-    const y=level+stagger*(detailed?.075:.115)
+    const y=level+stagger*.075
     const drop=(fir?.057:.112)*spread*(.76+.48*random())
-    const pt=(t,l=0,b=0)=>[r*t*cos(a)-l*sin(a),y-drop*t+b,r*t*sin(a)+l*cos(a)]
     const light=.74+f*.42+.26*random()
-    if(!detailed){
-     spray(pt(0,0,.03),pt(1),r*.8,.155*spread+.019,light,stagger)
-     continue
-    }
-    // The bough hangs beneath its attachment before the new growth
-    // turns up. Two wooden segments replace the solid central wedge.
-    const bend=(fir?.017:.036)*spread
-    const joint=pt(.56,0,-bend)
-    const tip=pt(.86,0,bend*.52)
-    bough(pt(0),joint,tip,.029*r,.016*r,.005*r,3)
-    for(let k=0;k<3;k++)for(const side of [-1,1]){
-     const t=.11+k*.22
-     const start=pt(t,0,-bend*t/.56)
-     const wing=(.36-.054*k)*r*side
-     const pitch=random()-.5
-     const lift=((fir?.018:-.038)+.088*pitch)*spread
-     spray(start,pt(t+.38,wing,lift),r*.25,.087*spread,light*(1+.11*k),pitch+stagger)
-    }
-    shoot(...tip,a,.058,light*1.28,true,r*.84)
-    shoot(...joint,a+.34*sin(i+j),.032,light*1.12,true,r*.84)
+    // Retain five evenly distributed limbs from each sampled whorl.
+    if(!detailed&&(!middleTiers.includes(i)||(count===9&&j%2!==0)))continue
+    limbs.push({i,j,a,r,stagger,y,drop,light,spread})
    }
+  }
+  for(const {i,j,a,r,stagger,y,drop,light,spread} of limbs){
+   const pt=(t,l=0,b=0)=>[r*t*cos(a)-l*sin(a),y-drop*t+b,r*t*sin(a)+l*cos(a)]
+   // The bough hangs beneath its attachment before the new growth turns up.
+   const bend=(fir?.017:.036)*spread
+   const joint=pt(.56,0,-bend)
+   const tip=pt(.86,0,bend*.52)
+   const growth=r*.84,tipRise=.058
+   if(!detailed){
+    // Keep the last needle, not just the end of the wooden section.
+    const end=[tip[0]+growth*cos(a)*needleLength,tip[1]+growth*tipRise,tip[2]+growth*sin(a)*needleLength]
+    const depth=Math.min(.155*spread+.019,y-.024)
+    spray(pt(0),end,r*.8,depth,light,stagger)
+    continue
+   }
+   bough(pt(0),joint,tip,.029*r,.016*r,.005*r,3)
+   for(let k=0;k<3;k++)for(const side of [-1,1]){
+    const t=.11+k*.22
+    const start=pt(t,0,-bend*t/.56)
+    const wing=(.36-.054*k)*r*side
+    const pitch=random()-.5
+    const lift=((fir?.018:-.038)+.088*pitch)*spread
+    spray(start,pt(t+.38,wing,lift),r*.25,.087*spread,light*(1+.11*k),pitch+stagger)
+   }
+   shoot(...tip,a,tipRise,light*1.28,true,growth)
+   shoot(...joint,a+.34*sin(i+j),.032,light*1.12,true,growth)
   }
   cluster(0,.949,0,.108,.059,1.1,5,3)
  }else if(kind==='thuja'){

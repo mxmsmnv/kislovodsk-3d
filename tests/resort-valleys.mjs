@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {resortTerrain} from '../docs/resort-terrain.js'
-import {resortLakes,dombayLine,arkhyzLine,resortStreets} from '../docs/resort-data.js'
+import {resortTerrain,resortRiver} from '../docs/resort-terrain.js'
+import {Group} from '../docs/three.module.min.js'
+import {hillsideFir} from '../docs/resort-life.js'
+import {resortWater,resortLakes,dombayLine,arkhyzLine,resortStreets} from '../docs/resort-data.js'
 import {elbrusTerrain,valleyRibbon} from '../docs/elbrus.js'
 import {elbrusBounds,registerElbrus} from '../docs/elbrus-places.js'
 import {valleyPaths} from '../docs/elbrus-sites.js'
@@ -168,6 +170,55 @@ test('The high ridge uses a shared, bounded midpoint on both sides of each split
  }
 })
 
+test('The two outer banks of the Teberda and Dombay rivers meet the sloping valley floor',()=>{
+ const group=new Group()
+ let corrected=0
+ for(const [name,width,line] of resortWater){
+  if(!['Теберда','Аманауз','Домбай-Ульген','Алибек'].includes(name))continue
+  resortRiver(group,resort,name,width,line)
+  const {geometry}=group.children.at(-1)
+  const p=geometry.attributes.position
+  assert.ok(p.count>=line.length*5&&p.count<line.length*10)
+  assert.equal(geometry.index.count,(p.count/5-1)*24)
+  let source=0
+  for(let i=0;i<p.count/5;i++){
+   const centre=5*i+2,x=p.getX(centre),z=p.getZ(centre)
+   const ground=resort.surface(x,z,true),level=p.getY(centre)-.15
+   const [u,v,h]=line[source]??[]
+   if(x===Math.fround(u)&&z===Math.fround(v)){
+    assert.ok(Math.abs(level-Math.min(ground+.4,Math.max(h-880,ground)))<.001)
+    source++
+   }
+   assert.ok(p.getY(centre)-ground<.57)
+   for(const bank of [centre-2,centre+2]){
+    const bed=resort.surface(p.getX(bank),p.getZ(bank),true)
+    assert.ok(p.getY(bank)<=bed-.139)
+    if(level-.7>bed)corrected++
+    if(i>0){
+     const x=(p.getX(bank-5)+p.getX(bank))*.5
+     const z=(p.getZ(bank-5)+p.getZ(bank))*.5
+     const y=(p.getY(bank-5)+p.getY(bank))*.5
+     assert.ok(y<resort.surface(x,z,true)-.139)
+    }
+   }
+  }
+  assert.equal(source,line.length)
+ }
+ assert.ok(corrected>500)
+})
+
+test('A flat river profile cannot leave a raised wall along a descending valley',()=>{
+ const group=new Group()
+ const line=[[0,0,900],[0,20,900],[0,40,900]]
+ const terrain={surface:(x,z)=>20-z*.25}
+ resortRiver(group,terrain,'Аманауз',12,line)
+ const p=group.children[0].geometry.attributes.position
+ assert.ok(Math.abs(p.getY(2)-20.15)<.001)
+ assert.ok(Math.abs(p.getY(p.count-3)-10.55)<.001)
+ for(let i=2;i<p.count;i+=5)assert.ok(p.getY(i)-terrain.surface(0,p.getZ(i))<.551)
+ assert.equal(line[2][2],900)
+})
+
 test('Kara-Kyol shoreline stays below the water surface',()=>{
  for(const [name,level,outline] of resortLakes){
   for(const [x,z] of outline)assert.ok(resort.surface(x,z,true)+880<level,name)
@@ -263,4 +314,17 @@ test('Every lift in Dombay and Arkhyz can board and arrive in both directions',a
    assert.equal(trip.position.y,trip.arrival.y+5.6)
   }
  }
+})
+
+test('The mountain fir has staggered branch tips and a buried trunk within the former cone budget',()=>{
+ const g=hillsideFir(),{position,normal}=g.attributes
+ assert.ok(g.index.count/3<=104)
+ assert.ok(normal.array.every(Number.isFinite))
+ assert.ok(position.getY(0)<0)
+ assert.equal(position.getY(position.count-1),1)
+ const tips=[]
+ for(let i=0;i<position.count;i++){
+  if(Math.hypot(position.getX(i),position.getZ(i))>.14)tips.push(position.getY(i))
+ }
+ assert.ok(Math.max(...tips)-Math.min(...tips)>.05)
 })

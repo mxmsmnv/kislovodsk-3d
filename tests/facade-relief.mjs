@@ -204,6 +204,29 @@ test('The supports, guard and glazing reach the wall on both sides of each loggi
  }
 })
 
+test('Tilted sashes hinge on the sill and stay inside the right half of the window',()=>{
+ const scene=new T.Scene()
+ facadeRelief(scene)
+ const {geometry}=scene.children[5]
+ const {position}=geometry.attributes
+ assert.equal(geometry.index.count/3,32)
+ const hinges=new Set()
+ let nearestTop=Infinity
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+  assert.ok(x>1/64&&x<15/64)
+  assert.ok(y>-.1875&&y<.28125)
+  assert.ok(z>=-1e-6)
+  if(z<1e-6){
+   assert.ok(y<-.16)
+   hinges.add(x<8/64?'mullion':'jamb')
+  }
+  if(y>.2)nearestTop=Math.min(nearestTop,z)
+ }
+ assert.equal(hinges.size,2)
+ assert.ok(nearestTop>.2)
+})
+
 test('Tilting sashes and glazed sections stay within existing bay and floor clearances',()=>{
  for(const compact of [false,true]){
   const scene=new T.Scene(),detail=facadeRelief(scene,compact)
@@ -224,7 +247,6 @@ test('Tilting sashes and glazed sections stay within existing bay and floor clea
    for(let i=0;i<p.count;i++){
     point.fromBufferAttribute(p,i).applyMatrix4(m)
     assert.ok(point.z>=10&&point.z<11.16)
-   if(mesh===sashes)assert.ok(point.z>10)
     assert.ok(point.y>3.2&&point.y<16)
     assert.ok(Math.abs(point.x-m.elements[12])<24/14)
    }
@@ -522,4 +544,16 @@ test('An entrance path meets a mapped sidewalk, follows grade and stops outside 
  assert.equal(entrancePaths(doors,[],streets,ground,(x,z)=>z>13&&z<15),undefined)
  assert.equal(entrancePaths(doors,[],new Map(),ground,road),undefined)
  assert.equal(entrancePaths(doors,[],streets,(x,z)=>z*.3,road),undefined)
+})
+
+test('Both edges of an oblique entrance path land on the existing pavement',()=>{
+ const entry={x:0,z:0,dx:1,dz:0}
+ const paths=[[2,'',[-10,6,10,12]]]
+ const mesh=entrancePaths([entry],paths,new Map(),()=>0,()=>false)
+ const p=mesh.geometry.attributes.position
+ for(const i of [p.count-4,p.count-1]){
+  const x=p.getX(i),z=p.getZ(i)
+  assert.ok(Math.abs(z-9-.3*x)<Math.hypot(1,.3))
+ }
+ assert.ok(Math.abs(p.getZ(p.count-4)-p.getZ(p.count-1))>.35)
 })

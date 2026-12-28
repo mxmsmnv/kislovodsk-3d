@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {rockMaterial} from './crags.js?v=10'
-import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=500'
+import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=501'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
 import {architectureMaterial} from './architecture-material.js?v=5'
 import {cityParts} from './tiles.js?v=521'
@@ -159,7 +159,7 @@ export function studio(scene,record,compact=false){
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
    const tree=!!geometries[geo]?.attributes.leafUV
-   const key=tree||geo==='trunk'||geo==='branch'||geo.startsWith('outcrop')||geo==='crown'||geo==='foliage'?geo:indoor&&!lit?'walls':indoor?-lit:lit
+   const key=tree||geo==='trunk'||geo==='branch'||geo.startsWith('outcrop')||geo==='crown'||geo==='foliage'||geo==='hillsideFir'?geo:indoor&&!lit?'walls':indoor?-lit:lit
    if((key==='crown'||key==='foliage')&&!geometries[key]){
     geometries[key]=gardenCrown(key==='foliage'?1:2)
     materials.set(key,gardenMaterial())

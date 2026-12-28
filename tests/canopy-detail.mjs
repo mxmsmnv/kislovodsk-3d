@@ -70,6 +70,28 @@ test('Every side spray has a needle mask, including at the middle distance',()=>
  }
 })
 
+test('Spruce and fir keep the same needle tips and trunk attachments at both distances',()=>{
+ for(const kind of ['spruce','fir']){
+  const {position:close,leafUV:full}=canopyGeometry(kind,true).attributes
+  const {position:middle,leafUV:thin}=canopyGeometry(kind,false).attributes
+  const tips=new Set()
+  const point=(p,i)=>[p.getX(i),p.getY(i),p.getZ(i)].join()
+  for(let i=0;i<close.count;i++)if(full.getX(i)===1)tips.add(point(close,i))
+  const retained=new Set()
+  for(let i=0;i<middle.count;i+=6){
+   if(thin.getY(i)===0)continue
+   const tip=point(middle,i+2)
+   assert.ok(tips.has(tip),kind)
+   retained.add(tip)
+   // The base of each spray straddles the trunk centre.
+   const a=new T.Vector3().fromBufferAttribute(middle,i)
+   const b=new T.Vector3().fromBufferAttribute(middle,i+1)
+   assert.ok(Math.hypot(a.x+b.x,a.z+b.z)<.00001,kind)
+  }
+  assert.equal(retained.size,25,kind)
+ }
+})
+
 test('Pine needles retain their branch tips between LODs and leave the lower trunk clear',()=>{
  const tips=detailed=>{
   const {position,leafUV,color}=canopyGeometry('pine',detailed).attributes

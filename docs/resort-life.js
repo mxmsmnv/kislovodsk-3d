@@ -5,6 +5,8 @@ import {gathering} from './seasonal-details.js?v=7'
 import {offset} from './dombay-lifts.js?v=5'
 import {roadAt} from './jily.js?v=35'
 import {resortLakes} from './resort-data.js?v=4'
+import {resortRivers} from './resort-roads.js?v=4'
+import {carriageway} from './crosswalks.js?v=9'
 import {groundWalls} from './ground-walls.js?v=216'
 
 const timber='#71452d',metal='#363d46',warm='#fff4c5'
@@ -60,6 +62,50 @@ function terrace(art,station){
  }
 }
 
+// A single mesh per tree. Stagger the tips between tiers and expose the
+// darker branch undersides. The trunk reaches into the hillside.
+export function hillsideFir(){
+ const points=[],colours=[],indices=[]
+ const sides=6
+ function ring(y,r,turn,tint,ragged=false){
+  const start=points.length/3,colour=new T.Color(tint)
+  for(let i=0;i<sides;i++){
+   const a=i*2*PI/sides+turn
+   const tip=ragged?sin(i*2.3+turn*9):0
+   const width=r*(1+.16*tip)
+   points.push(width*cos(a),y-.04*tip,width*sin(a))
+   colour.toArray(colours,colours.length)
+  }
+  return start
+ }
+ function join(a,b){
+  for(let i=0;i<sides;i++){
+   const j=(i+1)%sides
+   indices.push(a+i,b+i,a+j,a+j,b+i,b+j)
+  }
+ }
+ join(ring(-.08,.016,0,'#564536'),ring(.48,.009,0,'#75614b'))
+ const tiers=[[.22,.19],[.43,.145],[.64,.092]]
+ let lower=ring(.31,.012,0,'#23392d')
+ for(const [y,r] of tiers){
+  const outer=ring(y,r,y*1.9,'#315848',true)
+  const inner=ring(y+.19,r*.47,y*1.9,'#4b7053')
+  join(lower,outer)
+  join(outer,inner)
+  lower=inner
+ }
+ const apex=points.length/3
+ points.push(.012,1,0)
+ colours.push(...new T.Color('#62815b').toArray())
+ for(let i=0;i<sides;i++)indices.push(lower+i,apex,lower+(i+1)%sides)
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3))
+ geometry.setIndex(indices)
+ geometry.computeVertexNormals()
+ return geometry
+}
+
 // Keep the vegetation on the banks and lower slopes. The ridges above
 // the tree line get exposed stone, with the same height lookup as the terrain.
 function hillside(art,height,x,z,radius,count,rocks,water){
@@ -75,16 +121,20 @@ function hillside(art,height,x,z,radius,count,rocks,water){
    f.part('stone',0,0,0,size*4,size*2.4,size*3,n%3?'#737476':'#86847f')
    continue
   }
-  if(r<110||Math.abs(height(u+2,v)-y)>3)continue
-  const h=7+size*9
-  f.cyl(0,h*.25,0,.25,h*.5,'#604533')
-  for(let j=0;j<3;j++)f.part('spire',0,h*(.43+j*.19),0,h*(.38-j*.08),h*.49,h*(.38-j*.08),
-   ['#233e37','#305548','#436a51'][(n+j)%3])
+  const slope=hypot(height(u+2,v)-height(u-2,v),height(u,v+2)-height(u,v-2))/4
+  if(r<110||!Number.isFinite(slope)||slope>1.15)continue
+  const h=7+size*9,spread=.86+.21*sin(n*3.46)
+  f.part('hillsideFir',0,0,0,h*spread,h,h*(1.9-spread),n%3?'#ebf3ef':'#d9e2dc',0,0,0,.04*sin(n))
  }
 }
 
 export function resortLife(art,road,height,stations){
- const water=groundWalls([],resortLakes.map(([, ,ring])=>[...ring.flat(),...ring[0]]),undefined,5).footprint
+ art.geometry('hillsideFir',hillsideFir())
+ const lake=groundWalls([],resortLakes.map(([, ,ring])=>[...ring.flat(),...ring[0]]),undefined,5).footprint
+ // Reserve the river strip and its two-metre banks for the full width
+ // of each channel, including bends between the original samples.
+ const river=carriageway({r:resortRivers.map(([name,width,axis])=>[width,name,axis])},2)
+ const water=(x,z)=>lake(x,z)||river(x,z)
  for(const station of stations){
   terrace(art,station)
   if(station.level>2200)hillside(art,height,station.x,station.z,180,85,true,water)

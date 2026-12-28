@@ -83,16 +83,24 @@ function windowFrame(strip){
 function tiltedSash(){
  const g=profile(strip=>{
   const trim='#e6e4da'
+  // The opening runs from the centre mullion at 1/64 to the reveal
+  // at 15/64. Leave half a pixel of clearance on both sides.
+  const width=13/64,post=.022,inside=width-2*post
   for(const side of [-1,1]){
-   strip(side*.108,.215,.038,.022,.43,.056,trim,0,19)
-   strip(0,.215+side*.205,.038,.194,.02,.056,trim,0,28)
+   const x=side*(width-post)/2
+   strip(x,.215,.038,post,.43,.056,trim,0,19)
+   // Both hinge tabs meet the wall at the lower edge and extend
+   // through the back of the sash rail.
+   strip(x,.005,-.0196,.024,.01,.0592,'#8b8b80',0,20)
   }
-  strip(0,.215,.025,.194,.39,.012,'#526d7b',0,16)
-  strip(-.083,.2,.074,.015,.068,.021,'#d1cfc1',0,19)
+  strip(0,.42,.038,inside,.02,.056,trim,0,20)
+  strip(0,.01,.038,inside,.02,.056,trim,0,24)
+  strip(0,.215,.025,inside,.39,.012,'#526d7b',0,16)
+  strip(-.07,.2,.074,.015,.068,.021,'#d1cfc1',0,16)
  })
  // Work in cell-height units along the wall and metres across the sill.
  // Shear the profile about the lower hinge so that the top opens outwards.
- g.applyMatrix4(new T.Matrix4().set(1,0,0,.142,0,1,0,-.182,0,.42,1,.045,0,0,0,1))
+ g.applyMatrix4(new T.Matrix4().set(1,0,0,8/64,0,1,0,-.182,0,.42,1,.045,0,0,0,1))
  return g
 }
 
