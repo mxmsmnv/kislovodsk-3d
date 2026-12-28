@@ -1,7 +1,7 @@
 import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
 import {relief} from './ranges.js?v=579'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=580'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=603'
 import {river,bridge} from './mara-terrain.js?v=10'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=6'

@@ -118,6 +118,18 @@ export const guideData={
   '大别尔马梅特高原属于高加索岩石山脉。站在海拔2592米的高原上，可以眺望厄尔布鲁士山全景。',
   'Büyük Bermamıt, Kafkasya’daki Kayalık Sıradağlar’ın bir parçasıdır. 2.592 metre yükseklikteki platodan Elbruz panoraması görülür.'
  ]),
+ 'bermamyt-2133':guide([caucasus,plateau,
+  'По тропе от стоянки можно дойти до деревянного мостика над обрывом. С него открывается вид на Эльбрус.',
+  'Follow the trail from the parking area to the wooden deck above the cliff for a view of Elbrus.',
+  '从停车处沿小路走到悬崖上的木质观景台，可以眺望厄尔布鲁士山。',
+  'Otoparktan patikayı izleyerek uçurumun üzerindeki ahşap seyir terasına ulaşabilir ve Elbruz’u görebilirsiniz.'
+ ]),
+ 'bermamyt-2137':guide([null,null,
+  'Кисловодск находится к северо-востоку от плато. В этом ракурсе камера поднята над гребнем, чтобы показать город в долине.',
+  'Kislovodsk lies northeast of the plateau. This view rises above the ridge to show the city in the valley.',
+  '基斯洛沃茨克位于高原东北方。此视角从山脊上方俯瞰山谷中的城市。',
+  'Kislovodsk platonun kuzeydoğusundadır. Bu açı, vadideki şehri göstermek için sırtın üzerinden bakar.'
+ ]),
  'bermamyt-2134':guide([caucasus,plateau,
   'Две скальные стенки образуют почти правильный полукруг. С высоты хорошо видно, почему это место назвали Амфитеатром.',
   'Two rock walls form an almost perfect semicircle. From above, the reason for the name Amphitheatre is easy to see.',

@@ -81,14 +81,16 @@ const khasautStops=[
  [2243,'Старая мечеть · Хасаут',115,.43,'Мечеть аул Хасаут',[-16408,21686],-.26],
  [2314,'Слияние рек · Хасаут',355,.61,'Бермамыт Каинтюбе Хасаут',[-16723,21932],.77]
 ]
+const cityView=[2137,'Вид на Кисловодск · Бермамыт',450,.15,'Бермамыт панорама Кисловодска',[-22280,21809],-.795]
 const plateauStops=[
  [0,plateauRoad[1],850,.69,'Кичи-Балык развилка на плато Бермамыт'],
  [144,'Поворот к Кичи-Балыку',640,.59,'Кичи Балык Бермамыт'],
  [1114,'Дорога по хребту · Бермамыт',1340,.61,'Бермамыт хребет'],
  [1402,'Подъём на Бермамыт',1150,.64,'Бермамыт'],
  [1999,'Подъезд к плато Бермамыт',880,.61,'Плато Бермамыт'],
- [2132,'Плато Бермамыт',1200,.6,'Большой Бермамыт смотровая площадка',[-22285,21823],.36],
- [2133,'Обзорный мостик · Бермамыт',67,.39,'Смотровой мостик Бермамыт',[-22283,21934],.29],
+ [2132,'Плато Бермамыт',106,.25,'Большой Бермамыт смотровая площадка',[-22285,21823],2.93],
+ [2133,'Обзорный мостик · Бермамыт',67,.39,'Смотровой мостик Бермамыт Эльбрус',[-22283,21934],3.133],
+ cityView,
  [2134,'Амфитеатр · Бермамыт',460,.48,'Амфитеатр Бермамыт',[-22606,21447],.64],
  [2135,'Скалы Монахи',460,.52,'Монахи Бермамыт',[-23097,20858],.72],
  [2136,'Малый Бермамыт',1100,.53,'Малый Бермамыт',[-21365,23669],2.76]
@@ -140,6 +142,7 @@ export function registerJily(places,atlas,hasGum=true,hasHighlands=true,hasAirpo
   if((prefix==='gum-'||prefix==='mara-')&&!hasGum)continue
   if(!hasHighlands&&!resort&&!['gum-','mara-','honey-','airport-','rail-'].includes(prefix))continue
   for(const [index,name,r,p,alias,position,yaw] of stops){
+   if(prefix==='bermamyt-'&&index===cityView[0])continue
    if(prefix==='honey-'&&index===2341){
     if(!atlas)places.push([name,...position,'pin'])
     continue
@@ -155,11 +158,28 @@ export function registerJily(places,atlas,hasGum=true,hasHighlands=true,hasAirpo
    if(name===telescopeName)rec.top=15
    if(resort||prefix==='rail-'||prefix==='airport-'||prefix==='mara-'||prefix==='lab-'||fallStops.some(stop=>stop[1]===name)||valleyStops.some(stop=>stop[1]===name)||[hotelName,stationName,universityName,telescopeName].includes(name))rec.panorama=true
    if(name===viewpointName)rec.eye=4.85
+   if(code==='bermamyt-2133'){
+    rec.eye=.6
+    rec.panorama=true
+   }
    atlas.keys.set(code,rec)
    atlas.index.set(i,rec)
    atlas.records.push(rec)
   }
  }
+}
+
+// Append after the original places so saved links keep their numeric IDs.
+export function registerBermamytView(places,atlas){
+ const [id,n,r,p,alias,[x,z],a]=cityView
+ const i=places.length,k=atlas?'sight':'pin'
+ places.push([n,x,z,k,null,alias])
+ if(!atlas)return
+ const code='bermamyt-'+id
+ const rec={code,i,n,x,z,r,a,p,k,alias,top:3,eye:1,lift:440,panorama:true}
+ atlas.keys.set(code,rec)
+ atlas.index.set(i,rec)
+ atlas.records.push(rec)
 }
 
 const cell=(x,z)=>Math.floor(x/100)*2048+Math.floor(z/100)

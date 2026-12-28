@@ -1,3 +1,5 @@
+import {buildBermamyt} from './bermamyt.js?v=1'
+import {reliefNoise} from './relief-noise.js?v=206'
 import {relief} from './ranges.js?v=579'
 import * as T from './three.module.min.js'
 import {buildValley} from './narzan-valley.js?v=1'
@@ -5,7 +7,7 @@ import {buildObservatory} from './observatory.js?v=1'
 import {buildViewpoint} from './shadzhatmaz.js?v=1'
 import {line,bridges,gravel,channels} from './jily-road.js?v=4'
 import {bermamytLine} from './bermamyt-road.js?v=1'
-import {roadAt,roadGrade,connectApproach,plateauPaths,indexRoad} from './jily.js?v=35'
+import {roadAt,roadGrade,connectApproach,plateauPaths,indexRoad} from './jily.js?v=36'
 
 // The terrain is a triangular network with extra samples on the road and its shoulders.
 export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=54000,refine}={}){
@@ -153,15 +155,34 @@ function limestone(seed){
 }
 
 function buildPlateau(road,art,terrain){
+ // Share the highland grain between the track and the footpaths. World
+ // coordinates keep the gravel continuous at the joins between sections.
+ const surface=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ surface.onBeforeCompile=shader=>{
+  shader.uniforms.gravelNoise={value:reliefNoise()}
+  shader.vertexShader='varying vec2 gravelXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   gravelXZ=position.xz;`)
+  shader.fragmentShader='varying vec2 gravelXZ; uniform sampler2D gravelNoise;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float grain=texture2D(gravelNoise,gravelXZ*.32).r;
+   float patches=texture2D(gravelNoise,gravelXZ*.028).r;
+   diffuseColor.rgb*=.62+.48*grain+.28*patches;`)
+ }
+ const addTrack=(mesh,name)=>{
+  mesh.material.dispose()
+  mesh.material=surface
+  mesh.name=name
+  road.add(mesh)
+ }
  // The unpaved track widens at the ridge, with a grassy strip between the two ruts.
  const sections=[[-4,-.48],[-3,.08],[-2.2,.13],[-1.65,.08],[-1.15,.1],[-.5,.2],[.5,.2],[1.15,.1],[1.65,.08],[2.2,.13],[3,.08],[4,-.48]]
- const soil='#a5987b',rut='#82745e',grass='#8e965d',edge='#b6a482'
+ const soil='#978b73',rut='#75664e',grass='#7c8355',edge='#82785c'
  const color=[edge,soil,soil,rut,soil,grass,grass,soil,rut,soil,soil,edge]
  for(let i=0;i<bermamytLine.length-1;i+=230){
   const part=bermamytLine.slice(i,i+231)
   const mesh=roadMesh(part,sections,color)
-  mesh.name='Дорога на Бермамыт'
-  road.add(mesh)
+  addTrack(mesh,'Дорога на Бермамыт')
  }
  for(const path of plateauPaths){
   const trail=[]
@@ -175,28 +196,11 @@ function buildPlateau(road,art,terrain){
   }
   const [x,z]=path.at(-1)
   trail.push([x,z,terrain.surface(x,z)+880])
-  const mesh=roadMesh(trail,[[-.95,.12],[0,.17],[.95,.12]],['#a9956c','#baa883','#a9956c'])
-  mesh.name='Тропа на Бермамыте'
-  road.add(mesh)
+  const mesh=roadMesh(trail,[[-1.12,-.14],[-.67,.07],[0,.1],[.67,.07],[1.12,-.14]],
+   ['#807454','#9b8969','#b0a185','#998766','#807454'])
+  addTrack(mesh,'Тропа на Бермамыте')
  }
  art.level('land',1500)
- const wood='#806344',rail='#66533f',light='#ba9870'
- // Wooden viewing deck on the lip of the escarpment.
- const deck=art.place(-22283,terrain.surface(-22283,21934)+.24,21934,.77)
- deck.box(0,-.18,0,3.3,.28,7.8,wood)
- for(let i=0;i<35;i++)deck.box(0,.02,(i-17)*.22,3.22,.14,.211,i%3?light:'#a98960')
- for(const side of [-1,1]){
-  deck.box(side*1.52,1.08,0,.14,.13,7.82,wood)
-  for(let i=-2;i<=2;i++){
-   deck.box(side*1.51,.57,i*1.87,.13,1.05,.13,rail)
-   if(i<2)deck.rod(side*1.51,.1,i*1.87,side*1.51,1.05,(i+1)*1.87,.09,wood)
-  }
-  deck.box(side*1.27,-.32,-1.25,.23,.32,10.2,rail)
-  deck.rod(side*1.27,-.44,3.48,side*1.27,-2.55,-1.45,.21,rail)
-  deck.rod(side*1.27,-.38,2.1,side*1.27,-1.23,-.72,.17,wood)
- }
- deck.box(0,1.08,3.74,3.2,.13,.15,wood)
- deck.box(0,.6,3.74,3.1,.07,.1,wood)
  // Wind-eroded rock shoulders at the two viewpoints.
  const formations=[[-23097,20858,8,18],[-23087,20853,6,15],[-22606,21447,13,9]]
  for(const [i,[x,z,w,h]] of formations.entries()){
@@ -216,6 +220,7 @@ export function buildHighlands(scene,art,terrain,road841,height,hasGum,guardrail
  const road=new T.Group()
  scene.add(road)
  buildPlateau(road,art,terrain)
+ const bermamyt=buildBermamyt(road,art,terrain)
  buildViewpoint(road,art,terrain,roadMesh)
  buildObservatory(road,art,terrain,roadMesh,indexRoad)
  buildValley(road,art,terrain,roadMesh,indexRoad)
@@ -282,5 +287,5 @@ export function buildHighlands(scene,art,terrain,road841,height,hasGum,guardrail
    for(let k=0;k<d;k+=4)f.box(k-d*.5,.37+(y-h)*(k/d-.5),0,.1,.95,.11,'#777d7a')
   }
  }
- return {land,road}
+ return {land,road,bermamyt}
 }

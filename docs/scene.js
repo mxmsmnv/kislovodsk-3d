@@ -4,7 +4,7 @@ import {carCluster} from './car-cluster.js?v=270'
 import {instruments} from './instruments.js?v=270'
 import {diagnostic} from './diagnostic.js?v=277'
 import {t,language,distance} from './language.js?v=521'
-import {translatePlace} from './place-languages.js?v=26'
+import {translatePlace} from './place-languages.js?v=27'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
@@ -34,7 +34,7 @@ import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheel
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
-import {guideLayer} from './guide-layer.js?v=2732'
+import {guideLayer} from './guide-layer.js?v=2733'
 import {glass} from './glass.js?v=2761'
 import {jeepTours} from './jeep-tours.js?v=2761'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
@@ -757,19 +757,19 @@ import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
 import {gumTerrain,buildGum,village} from './gum.js?v=15'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
-import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=35'
+import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,registerBermamytView,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=36'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
 import {labStreams} from './labyrinth-data.js?v=1'
 import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=580'
+import {roadMesh} from './jilyTerrain.js?v=603'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=580'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=603'
 let elbrus,elbrusScene
 let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
@@ -2615,10 +2615,15 @@ function camera(){
  }
  const lookout=atlas.index.get(chosen)
  if(lookout?.eye&&!flight&&!flying&&!modes?.ground&&dist===lookout.r&&pitch===lookout.p&&hypot(X-lookout.x,Z-lookout.z)<.5){
-  // At a scenic stop, show the view from behind the bench at eye level.
+  // Scenic stops use the surveyed deck or a raised view over the ridge.
   const x=X+lookout.eye*sin(yaw),z=Z+lookout.eye*cos(yaw)
-  cam.position.set(x,height(x,z)+1.55,z)
-  cam.rotation.set(-.098,yaw,0,'YXZ')
+  const deck=alpine?.bermamyt.deckHeight(x,z)
+  cam.position.set(x,(deck??height(x,z))+1.55+(lookout.lift??0),z)
+  cam.rotation.set(lookout.lift?-.081:-.098,yaw,0,'YXZ')
+  if(lookout.lift){
+   cam.fov=14
+   cam.updateProjectionMatrix()
+  }
   cam.clearViewOffset()
  }
  if(modes?.ground){
@@ -2664,6 +2669,11 @@ function camera(){
  // At grazing angles keep the local survey from whitening before the foothills.
  const panorama=(1-T.MathUtils.smoothstep(pitch,.29,.55))*T.MathUtils.smoothstep(cam.position.y,40,265)
  scene.fog.far=max(scene.fog.far,panorama*41000*viewRange)
+ const plateauView=1-T.MathUtils.smoothstep(hypot(cam.position.x+22283,cam.position.z-21900),250,950)
+ if(plateauView){
+  scene.fog.near=max(scene.fog.near,plateauView*(lookout?.lift?28500:16500))
+  scene.fog.far=max(scene.fog.far,plateauView*60000)
+ }
  if(cam.position.y>600){
   const high=T.MathUtils.smoothstep(cam.position.y,600,2300)
   scene.fog.near=max(scene.fog.near,high*5200)
@@ -3119,7 +3129,7 @@ async function setup(){
  const valleyRiver=riverBarrier([[valleyWater[0],valleyWater[2],1.34]])
  const inValley=(x,z)=>x> -3900&&x< -1350&&z>22360&&z<23900
  const aulWater=riverBarrier(khasautStreams.filter(([name])=>name).map(([name,w,axis])=>[name,axis,w/6]))
- obstacles.ground=(x,z)=>(resortScene?resortScene.lifts.platform(x,z)??shoreLevel(x,z):undefined)??(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
+ obstacles.ground=(x,z)=>alpine?.bermamyt.deckHeight(x,z)??(resortScene?resortScene.lifts.platform(x,z)??shoreLevel(x,z):undefined)??(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
  obstacles.blocked=(x,z,driving=false)=>{
   if(highlands&&!driving){
    if(hypot(x-fallPoint[0],z-fallPoint[1])<155)return !roadAt(x,z,2.8,true)
@@ -3134,7 +3144,7 @@ async function setup(){
    if(x> -3600&&x< -2900&&z>22550&&z<23050)return false
   }
   if(highlands&&!driving){
-   const walkable=viewpointGround(x,z)
+   const walkable=alpine.bermamyt.walkable(x,z)??viewpointGround(x,z)
    if(walkable!==undefined)return !walkable
   }
   if(highlands&&!driving&&x> -17300&&x< -15900&&z>21200&&z<21980){
@@ -3379,6 +3389,7 @@ function frame(t){
  if(on.cars)drive(t*.001)
  if(needsShadow){gl.shadowMap.needsUpdate=true;needsShadow=false}
  updateCable(t*.001,on.public&&dist<6100)
+ if(alpine)alpine.bermamyt.update(t*.001,cam.position,walkers.enabled,on.cars,exposure.day)
  if(alpine?.karakaya&&hypot(cam.position.x-fallPoint[0],cam.position.z-fallPoint[1])<1500)alpine.karakaya.update(t*.001)
  honeyWaters.update(t*.001,night,cam.position)
  updateEarth.tick(t,exposure.solar,night);waters.update(t*.001,night,exposure.snow,season,time,cam.position,walkers.enabled);glassJet.update(t*.001,night,exposure.snow);parkJets(t,winter);resortJets(t,winter||!on.houses||!on.spa);renderStreet();last=t;countFrame(t)
@@ -5506,6 +5517,10 @@ function interact(){
   blockedOnFoot(x,z,feet,from){
    if(resortScene&&resortScene.lifts.platform(x,z)!=null)return false
    if(highlands&&!rider&&labBlocked(x,z))return true
+   if(highlands&&!rider){
+    const allowed=alpine.bermamyt.walkable(x,z)
+    if(allowed!==undefined)return !allowed
+   }
    if(inElbrus(x,z)&&!inHighlands(x,z))return !elbrus||!onSummit(x,z)
    if(regionalTerrain(x,z)&&!airportLot(x,z)&&!terminalSquare(x,z))return true
    if((!rider?footAccess(x,z):streetBlocked(x,z))||walkers.blocked(x,z,feet,from))return true
@@ -6481,6 +6496,7 @@ async function start(){
  for(const [i,name] of addresses.extra.entries())houseNames[city.b.length+i]=name
  for(const [name,x,z] of index.search)places.push([name,round(x),round(z),'pin'])
  registerNarsana(atlas,places)
+ if(highlands)registerBermamytView(places,atlas)
  applyBuildingCoverage(city.b,await coverage,roofs,atlas.facades)
  if(embedded){
   // Fetch in the background, but keep the heavy geometry build off the first screen.

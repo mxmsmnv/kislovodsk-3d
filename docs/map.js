@@ -19,8 +19,8 @@ import {yanChannel} from './yanovsky.js?v=2'
 import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.js?v=2'
 import {registerResortFeatures} from './resort-features.js?v=6'
 import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
-import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,honeyRoad} from './jily.js?v=35'
-import {translatePlace} from './place-languages.js?v=26'
+import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,registerBermamytView,honeyRoad} from './jily.js?v=36'
+import {translatePlace} from './place-languages.js?v=27'
 import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=5'
 import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=7'
 import {prepareBoulevard} from './boulevard-buildings.js?v=1'
@@ -470,6 +470,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  houseSearch=index.search
  for(const [i,name] of addresses.extra.entries())houseNames[raw.b.length+i]=name
  applyBuildingCoverage(raw.b,coverage)
+ registerBermamytView(p)
  places=p;places[6][0]='Плаза СПА';streetsRaw=raw.r;streets=streetGroups(raw.r);data=prepare(raw)
  chosen=6;X=p[6][1];Y=p[6][2];S=mobile.matches?1.8:3.2
  const parts=location.hash.slice(1).split(',')
