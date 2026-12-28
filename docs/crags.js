@@ -99,12 +99,75 @@ function rubble(){
  return geometry
 }
 
-export function rockMaterial(coverage){
+// Share the mountain projection and its directional lighting with the
+// exposed slabs so that a stratum continues through the contact line.
+export const cliffProjection=`
+ vec3 cliffSurface(vec3 p,vec3 n,float rangeM,float broad,float variation,vec2 fieldUV,out vec3 face){
+  float nearWeight=1.-smoothstep(60.,420.,rangeM);
+  vec3 weights=pow(abs(n),vec3(4.));
+  weights/=max(.001,dot(weights,vec3(1.)));
+  vec3 q=p/21.;
+  q.xz+=vec2(.52,-.42)*variation;
+  q.y+=.082*q.x-.037*q.z+.27*broad+.13*variation;
+  face=texture2D(cliffColor,q.zy).rgb*weights.x+
+            texture2D(cliffColor,q.xz).rgb*weights.y+
+            texture2D(cliffColor,q.xy).rgb*weights.z;
+  vec3 scree=texture2D(stoneMap,fieldUV/39.).rgb;
+  vec3 stone=mix(scree,face,.59+.27*nearWeight);
+  // Cooler limestone in the Caucasus, with a little warm staining.
+  float luma=dot(stone,vec3(.22,.69,.09));
+  stone=mix(stone,vec3(luma)*vec3(.94,.99,1.10),.59);
+  // Transform each normal sample into the corresponding world plane.
+  // Apply only the change in direct light; shadows stay on the surface.
+  vec2 side=texture2D(cliffNormal,q.zy).xy-.5;
+  vec2 front=texture2D(cliffNormal,q.xy).xy-.5;
+  vec2 top=texture2D(cliffNormal,q.xz).xy-.5;
+  vec3 bump=vec3(0.,side.y,side.x)*weights.x+
+            vec3(front.x,front.y,0.)*weights.z+
+            vec3(top.x,0.,top.y)*weights.y;
+  float pores=0.;
+  #if NUM_DIR_LIGHTS > 0
+   vec3 sunDir=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+   vec3 roughNormal=normalize(n+1.32*bump);
+   pores=clamp(dot(roughNormal-n,sunDir),-.38,.38);
+  #endif
+  stone*=clamp(1.14+.49*broad+.27*variation+pores*nearWeight,.62,1.6);
+  return stone;
+ }
+`
+
+const cliffDetail=`
+ uniform sampler2D cliffColor,cliffNormal,stoneMap;
+ uniform float cliffReady,detailReady;
+ varying vec3 bedNormal;
+ ${cliffProjection}
+ vec3 bedSurface(vec3 p,vec3 n,float rangeM){
+  vec2 xy=p.xz+p.y*vec2(.41,-.34);
+  float broad=texture2D(rockNoise,xy/1080.).r-.5;
+  float variation=texture2D(rockNoise,(xy+vec2(21.,-17.)*broad)/190.).r-.5;
+  vec2 fieldUV=mat2(.78,.63,-.63,.78)*(p.xz+vec2(9.,-6.)*variation);
+  vec3 face;
+  return cliffSurface(p,n,rangeM,broad,variation,fieldUV,face);
+ }
+`
+
+export function rockMaterial(coverage,imagery){
  const material=new T.MeshLambertMaterial({vertexColors:true})
  // Static outcrops and the camera-relative beds need distinct shader programs.
- material.customProgramCacheKey=()=>coverage?'moving-beds':'fixed-rock'
+ material.customProgramCacheKey=()=>imagery?'textured-beds':coverage?'moving-beds':'fixed-rock'
  material.onBeforeCompile=shader=>{
-  shader.uniforms.rockNoise={value:reliefNoise()}
+  shader.uniforms.rockNoise=imagery?.landGrain??{value:reliefNoise()}
+  if(imagery){
+   const {cliffColor,cliffNormal,cliffReady,stoneMap,detailReady}=imagery
+   Object.assign(shader.uniforms,{cliffColor,cliffNormal,cliffReady,stoneMap,detailReady})
+   shader.vertexShader='varying vec3 bedNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    #ifdef USE_INSTANCING
+     bedNormal=normalize(instanceMatrix[1].xyz);
+    #endif
+   `)
+   shader.fragmentShader=shader.fragmentShader.replace('void main() {',cliffDetail+'\nvoid main() {')
+  }
   if(coverage){
    // Distant beds recede into their anchor points instead of disappearing
    // at a hard altitude threshold. Static outcrops use the unscaled material.
@@ -133,6 +196,19 @@ export function rockMaterial(coverage){
    float strength=1.-smoothstep(90.,690.,length(vViewPosition));
    float upper=smoothstep(.18,.87,inverseTransformDirection(normal,viewMatrix).y);
    float frost=upper*smoothstep(.05,.33,grain+faults*.7)*smoothstep(2350.,3550.,rockPoint.y);
+   ${imagery?`
+   if(cliffReady>=1.&&detailReady>=1.){
+    vec3 faceNormal=inverseTransformDirection(normal,viewMatrix);
+    vec3 projection=normalize(mix(bedNormal,faceNormal,.17+.33*upper));
+    vec3 rock=bedSurface(rockPoint,projection,length(vViewPosition));
+    // Preserve the occlusion painted into the creases of each profile.
+    // The cool, bright instance tint denotes exposed patches of snow.
+    float snowCover=smoothstep(.34,.7,diffuseColor.b);
+    vec3 incident=(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse)/max(diffuseColor.rgb,vec3(.032));
+    vec3 stoneLight=rock*incident*clamp(.52+2.*diffuseColor.g,.64,1.13);
+    outgoingLight=mix(outgoingLight,stoneLight,(1.-snowCover)*.92);
+   }
+   `:''}
    outgoingLight*=1.+strength*(.65*grain+.67*faults);
    // Project the finer rock grain onto the dominant face. The second
    // scale shows broken veins and pockets in the exposed strata.
@@ -171,10 +247,10 @@ function nearRoad(x,z){
 
 // Visual detail only. Keep the measured mesh, especially its seams and
 // road grades, as the sole surface used by all movement and height queries.
-export function crags(scene,height,compact=false){
+export function crags(scene,height,compact=false,imagery){
  const spacing=compact?34:23,radius=compact?450:680,capacity=compact?220:850
  const coverage={value:new T.Vector2(1,radius)}
- const material=rockMaterial(coverage)
+ const material=rockMaterial(coverage,imagery)
  function batch(geometry,name){
   const mesh=new T.InstancedMesh(geometry,material,capacity)
   geometry.setAttribute('bedInset',new T.InstancedBufferAttribute(new Float32Array(capacity),1))
@@ -242,7 +318,7 @@ export function crags(scene,height,compact=false){
    const ground=height(support.x,support.z)
    if(Number.isFinite(ground))inset=Math.max(inset,support.y-ground+.15)
   }
-  mesh.geometry.attributes.bedInset.setX(mesh.count,Math.min(inset,depth*.8))
+  mesh.geometry.attributes.bedInset.setX(mesh.count,Math.min(inset,depth*1.25))
   mesh.setMatrixAt(mesh.count,block.matrix)
   mesh.setColorAt(mesh.count++,color)
  }

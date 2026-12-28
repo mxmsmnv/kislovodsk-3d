@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,PerspectiveCamera,Matrix4,Vector3} from '../docs/three.module.min.js'
-import {crags,outcrop,rockMaterial} from '../docs/crags.js'
+import {Scene,PerspectiveCamera,Matrix4,Vector3,ShaderLib,Texture,TextureLoader} from '../docs/three.module.min.js'
+import {crags,outcrop,rockMaterial,cliffProjection} from '../docs/crags.js'
 import {mountainTerrain} from '../docs/jilyTerrain.js'
 import {resortTerrain} from '../docs/resort-terrain.js'
 import {roadAt,indexRoad} from '../docs/jily.js?v=35'
@@ -193,6 +193,33 @@ test('The camera-relative beds fade into the slope without rebuilding the static
  assert.ok(scene.children.every(mesh=>mesh.visible))
 })
 
+test('Moving cliffs share mountain textures and keep the original fallback when unavailable',t=>{
+ const scene=new Scene()
+ const imagery=Object.fromEntries(['cliffColor','cliffNormal','stoneMap','landGrain'].map(key=>[key,{value:new Texture()}]))
+ const pending={value:0}
+ imagery.cliffReady=pending
+ imagery.detailReady={value:1}
+ t.mock.method(TextureLoader.prototype,'load',()=>assert.fail('Repeated texture loading'))
+ crags(scene,()=>800,false,imagery)
+ const material=scene.children[0].material
+ const shader={...ShaderLib.lambert,uniforms:{}}
+ material.onBeforeCompile(shader)
+ assert.equal(shader.uniforms.rockNoise,imagery.landGrain)
+ for(const name of ['cliffColor','cliffNormal','stoneMap','cliffReady','detailReady']){
+  assert.equal(shader.uniforms[name],imagery[name])
+ }
+ assert.ok(shader.fragmentShader.includes(cliffProjection))
+ assert.match(shader.fragmentShader,/cliffReady>=1\.&&detailReady>=1\./)
+ assert.match(shader.vertexShader,/bedNormal=normalize\(instanceMatrix\[1\].xyz\)/)
+ pending.value=1
+ assert.equal(shader.uniforms.cliffReady.value,1)
+ const original={...ShaderLib.lambert,uniforms:{}}
+ rockMaterial().onBeforeCompile(original)
+ assert.equal(original.uniforms.cliffColor,undefined)
+ assert.doesNotMatch(original.fragmentShader,/cliffSurface/)
+ assert.notEqual(material.customProgramCacheKey(),rockMaterial().customProgramCacheKey())
+})
+
 test('Cliff strata stay shallow and loose rubble does not cling to a steep wall',()=>{
  const scene=new Scene(),view=new PerspectiveCamera()
  const height=x=>2000+2.8*(x+42000)
@@ -257,7 +284,7 @@ test('Fractured beds in the Dombay gorge tuck their lower seams into the slope',
   }
  }
  assert.ok(slabs>50&&open>20)
- assert.ok(seated/slabs>.97)
+ assert.equal(seated,slabs)
 })
 
 test('Steep faces form continuous bands of overlapping rock along the contour',()=>{

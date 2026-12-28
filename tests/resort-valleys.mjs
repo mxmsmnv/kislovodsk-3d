@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resortTerrain,resortRiver} from '../docs/resort-terrain.js'
 import {Group} from '../docs/three.module.min.js'
-import {hillsideFir,hillsideFirMaterial} from '../docs/resort-life.js'
+import {hillsideFir,hillsideFirMaterial,resortLife,resortPlantBlocked} from '../docs/resort-life.js'
 import {resortWater,resortLakes,dombayLine,arkhyzLine,resortStreets} from '../docs/resort-data.js'
 import {elbrusTerrain,valleyRibbon} from '../docs/elbrus.js'
 import {elbrusBounds,registerElbrus} from '../docs/elbrus-places.js'
 import {valleyPaths} from '../docs/elbrus-sites.js'
-import {registerJily} from '../docs/jily.js'
+import {registerJily,roadAt} from '../docs/jily.js'
 import {registerResortFeatures} from '../docs/resort-features.js'
 
 const bytes=name=>Uint8Array.from(readFileSync(new URL('../docs/'+name,import.meta.url))).buffer
@@ -357,22 +357,35 @@ test('The mountain fir has staggered branch tips and a buried trunk within the c
 test('Mountain fir sprays taper and hang at different angles around the stem',()=>{
  const {attributes:{position:p,normal,uv},index}=hillsideFir()
  const roots=new Set(),angles=new Set()
- let hanging=0,sloping=0
+ let hanging=0,sloping=0,main=0,side=0,leader
  for(let i=0;i<index.count;i+=6){
   const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2),d=index.getX(i+5)
-  if(uv.getX(a)===uv.getX(c))continue
+  if(uv.getX(a)<.05)continue
   const y=(p.getY(a)+p.getY(b))*.5
   const tip=(p.getY(c)+p.getY(d))*.5
   const x=(p.getX(c)+p.getX(d))*.5,z=(p.getZ(c)+p.getZ(d))*.5
-  assert.ok(Math.abs(p.getX(a)+p.getX(b))+Math.abs(p.getZ(a)+p.getZ(b))<.0001)
   assert.ok(Math.abs(p.getY(a)-p.getY(b))<.2)
   if(tip===1)continue
   assert.ok(tip<y)
+  const rx=(p.getX(a)+p.getX(b))*.5,rz=(p.getZ(a)+p.getZ(b))*.5
+  if(Math.hypot(rx,rz)<.0001){
+   leader={x,z,y,tip}
+   main++
+  }else{
+   // Each lateral is attached to the preceding branch, not suspended
+   // outside the crown or radiating from the same point on the trunk.
+   const t=(rx*leader.x+rz*leader.z)/(leader.x**2+leader.z**2)
+   assert.ok(t>.1&&t<.6)
+   assert.ok(Math.hypot(rx-t*leader.x,rz-t*leader.z)<.0001)
+   assert.ok(Math.abs(y-leader.y-t*(leader.tip-leader.y))<.0001)
+   side++
+  }
   roots.add(y.toFixed(2))
   angles.add(Math.atan2(z,x).toFixed(1))
   if(normal.getY(a)<.3)hanging++
   else sloping++
  }
+ assert.ok(main>=24&&side===3*main)
  assert.ok(roots.size>24&&angles.size>30)
  assert.ok(hanging>=24&&sloping>=72)
 })
@@ -384,7 +397,14 @@ test('The transparent needle cutout leaves gaps and preserves the solid trunk at
  const {data,width,height}=material.map.image
  const {uv}=hillsideFir().attributes
  const alpha=(x,y)=>data[4*(x+y*width)+3]
- assert.equal(alpha(Math.floor(uv.getX(0)*width),Math.floor(uv.getY(0)*height)),255)
+ const bark=new Set()
+ for(let i=0;i<uv.count;i++){
+  if(uv.getX(i)>=.05)continue
+  const x=Math.floor(uv.getX(i)*width),y=Math.floor(uv.getY(i)*height)
+  assert.equal(alpha(x,y),255)
+  bark.add(data[4*(x+y*width)])
+ }
+ assert.ok(bark.size>6)
  let opaque=0
  for(let x=16;x<width;x++){
   assert.equal(alpha(x,0),0)
@@ -392,4 +412,27 @@ test('The transparent needle cutout leaves gaps and preserves the solid trunk at
   for(let y=0;y<height;y++)if(alpha(x,y))opaque++
  }
  assert.ok(opaque>width*height*.25&&opaque<width*height*.6)
+})
+
+test('Valley groves grow on the surveyed slopes clear of the lift corridors and buildings',async()=>{
+ const {allDombayLines}=await import('../docs/dombay-lifts.js')
+ const {arkhyzLines}=await import('../docs/arkhyz-lifts.js')
+ const lines=[...allDombayLines(resort.surface),...arkhyzLines(resort.surface)]
+ const stations=lines.flatMap(line=>line.ends)
+ const frame={part(){},box(){},cyl(){},rod(){},frame(){return this},sign(){}}
+ const art={level(){},place(){return frame},geometry(){},identify(){}}
+ const {groves,treeNearby}=resortLife(art,new Group(),resort.surface,stations)
+ assert.ok(groves.length>0&&groves.length%2===0)
+ for(let i=0;i<groves.length;i+=2){
+  const x=groves[i],z=groves[i+1]
+  assert.ok(treeNearby(x,z))
+  assert.equal(resortPlantBlocked(x,z),false)
+  assert.equal(roadAt(x,z,14,true),undefined)
+  assert.ok(resort.surface(x,z,true)<=1210)
+  for(const line of lines){
+   const u=x-line.x,v=z-line.z
+   const along=u*line.dx+v*line.dz
+   if(along>0&&along<line.length)assert.ok(Math.abs(u*line.dz-v*line.dx)>=25)
+  }
+ }
 })

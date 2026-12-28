@@ -11,6 +11,7 @@ import {groundWalls} from './ground-walls.js?v=216'
 
 const timber='#71452d',metal='#363d46',warm='#fff4c5'
 const {hypot,cos,sin,PI}=Math
+const valleys=[[-115649,37454],[-87867,67643],[-78455,51432],[-123580,39536],[-124484,38737]]
 
 function terrace(art,station){
  const {x,z,angle,y,line,end}=station
@@ -102,7 +103,14 @@ function firNeedles(){
   const side=i%2?1:-1
   stroke(x,y,x+14,y+side*12,3,183+3*i)
  }
- for(let y=0;y<16;y++)data.fill(255,y*w*4,(y*w+16)*4)
+ // The trunk samples only the opaque corner. Uneven vertical ridges
+ // continue across its rings instead of stretching the needle mask.
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  const k=4*(y*w+x)
+  const tone=206+29*sin(x*2.7+.3*cos(y))+17*cos(x*.8+y*.34)
+  data[k]=data[k+1]=data[k+2]=tone
+  data[k+3]=255
+ }
  // Avoid dark fringes when transparent pixels mix into distant mip levels.
  for(let i=0;i<data.length;i+=4)if(!data[i+3])data[i]=data[i+1]=data[i+2]=186
  needles=new T.DataTexture(data,w,h)
@@ -116,14 +124,36 @@ function firNeedles(){
 export function hillsideFirMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true,map:firNeedles(),side:T.DoubleSide,alphaTest:.27})
  material.userData.crown=true
+ material.onBeforeCompile=shader=>{
+  // Asymmetry is stable at a given tree position, including after a
+  // change of season. Keep the stem and each shoot's attachment fixed.
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   #ifdef USE_INSTANCING
+    vec2 site=instanceMatrix[3].xz;
+    vec2 sway=fract(site*vec2(.253,.347)+site.yx*.113)-.5;
+    float reach=smoothstep(.025,.18,length(position.xz));
+    transformed.y+=.37*dot(position.xz,sway)*reach;
+    transformed.xz+=sway*.035*reach;
+   #endif
+  `)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   if(vMapUv.x>.0625){
+    // The two sides of a thin spray should share a crown highlight.
+    vec3 skyward=mat3(viewMatrix)*vec3(0.,1.,0.);
+    normal=normalize(normal*faceDirection+skyward*.56);
+   }
+  `)
+ }
  return material
 }
 
-// Separate sprays fan out from a slender trunk. Three sloping planes
-// carry the outer tips, and a hanging spray fills the gaps in profile.
+// The stem, laterals and hanging sprays share one mesh. Each tier has
+// a leading branch and three smaller sprays rooted along its length.
 export function hillsideFir(){
  const points=[],colours=[],indices=[],uv=[]
- function point(x,y,z,tint,u=.03,v=.06){
+ function point(x,y,z,tint,u,v){
   const index=points.length/3
   points.push(x,y,z)
   tint.toArray(colours,colours.length)
@@ -131,39 +161,45 @@ export function hillsideFir(){
   return index
  }
  const sides=6
- for(const [y,r,tint] of [[-.08,.017,'#564536'],[.96,.004,'#75614b']]){
+ const rings=[[-.08,.023,'#47382b'],[.22,.013,'#69503a'],[.96,.004,'#816647']]
+ // The broad, uneven root collar narrows before the first live branches.
+ for(const [ring,[y,r,tint]] of rings.entries()){
   const bark=new T.Color(tint)
   for(let i=0;i<sides;i++){
    const angle=i*2*PI/sides
-   point(r*cos(angle),y,r*sin(angle),bark)
+   const radius=r*(1+.14*sin(i*3.6+ring))
+   point(radius*cos(angle),y,radius*sin(angle),bark,(2+i*2)/256,(2+ring*5)/128)
+   if(!ring)continue
+   const a=(ring-1)*sides+i,b=(ring-1)*sides+(i+1)%sides
+   indices.push(a,a+sides,b,b,a+sides,b+sides)
   }
  }
- for(let i=0;i<sides;i++){
-  const j=(i+1)%sides
-  indices.push(i,i+sides,j,j,i+sides,j+sides)
- }
- const count=28
+ const count=26
  for(let i=0;i<count;i++){
-  const t=i/(count-1),angle=i*2.4+.19*sin(i*1.7)
-  const y=.31+.61*t+.024*sin(i*3.7)*(1-t)
-  const reach=(.22-.17*t)*(1+.12*cos(i*2.1))
-  const drop=(.086+.025*sin(i*2.3))*(1-.55*t)
+  const t=i/(count-1),angle=i*2.4+.24*sin(i*1.7)
+  const y=.30+.62*t+.023*sin(i*3.7)*(1-t)
+  const reach=(.23-.176*t)*(1+.17*cos(i*2.1))
+  const drop=(.075+.025*sin(i*2.3))*(1-.55*t)
   for(const side of [0,-1,1,2]){
    const hanging=side===2
-   const a=angle+(hanging?.14:side*(.68+.13*sin(i*1.9+side)))
-   const length=reach*(hanging?.88:side===0?1:.75+.12*cos(i*2.8+side))
-   const width=length*(hanging?.37:.49)
-   const root=hanging?y-.014:y+.012*sin(i+side)
-   const tip=root-drop*(hanging?1.16:side===0?1:.52+.32*sin(i+side))
-   const pitch=hanging?1.48:.28*sin(i*2.37+side)
+   const along=side===0?0:hanging?.49:.24+.09*sin(i*1.4+side)
+   const rootX=along*reach*cos(angle),rootZ=along*reach*sin(angle)
+   const root=y-along*drop
+   const a=angle+(hanging?.18:side*(.95+.26*sin(i*1.9+side)))
+   const length=reach*(hanging?.49:side===0?1:.62+.14*cos(i*2.8+side))
+   const width=length*(hanging?.48:.45)
+   const tip=root-drop*(hanging?.87:side===0?1:.45+.31*sin(i+side))
+   const pitch=hanging?1.38:.45*sin(i*2.37+side)
    const dx=cos(a),dz=sin(a)
    const sx=-dz*width*cos(pitch),sz=dx*width*cos(pitch),sy=width*sin(pitch)
-   const light=.88+.24*t+.15*sin(i*1.62+side)
-   const branchColor=new T.Color(hanging?'#315241':'#4a7853').multiplyScalar(light)
+   const light=.83+.29*t+.15*sin(i*1.62+side)
+   const branch=new T.Color(hanging?'#315241':'#4a7853').multiplyScalar(light)
+   const inner=branch.clone().multiplyScalar(.7)
    const k=points.length/3
    for(const sign of [-1,1]){
-    point(sign*sx,root+sign*sy,sign*sz,branchColor,.05,(sign+1)*.5)
-    point(dx*length+sign*sx,tip+sign*sy,dz*length+sign*sz,branchColor,1,(sign+1)*.5)
+    const v=(sign+1)*.5
+    point(rootX+sign*sx,root+sign*sy,rootZ+sign*sz,inner,.05,v)
+    point(rootX+dx*length+sign*sx*.74,tip+sign*sy*.74,rootZ+dz*length+sign*sz*.74,branch,1,v)
    }
    indices.push(k,k+2,k+1,k+1,k+2,k+3)
   }
@@ -175,7 +211,7 @@ export function hillsideFir(){
   for(const side of [-1,1]){
    const x=.031*side*cos(a),z=.031*side*sin(a)
    point(x,.88,z,tip,.05,(side+1)*.5)
-   point(x,1,z,tip,1,(side+1)*.5)
+   point(x*.56,1,z*.56,tip,1,(side+1)*.5)
   }
   indices.push(k,k+2,k+1,k+1,k+2,k+3)
  }
@@ -260,8 +296,30 @@ export function resortLife(art,road,height,stations){
   return true
  }
  for(const [x,z] of resortTrees)if(!resortPlantBlocked(x,z))reserveTree(x,z)
- for(const [x,z] of [[-115649,37454],[-87867,67643],[-78455,51432],[-123580,39536],[-124484,38737]]){
+ const groves=[]
+ for(const [x,z] of valleys){
   hillside(art,height,x,z,560,390,false,reserveTree)
+  // Scatter continuous stands beyond the isolated specimen trees. The
+  // normal canopy renderer handles their detail, shadows and winter LOD.
+  for(let i=-44;i<=44;i++)for(let j=-44;j<=44;j++){
+   const seed=Math.imul(i,7717)^Math.imul(j,491)
+   const u=x+18*i+7*sin(seed*2.31),v=z+18*j+7*cos(seed*1.91)
+   const r=hypot(u-x,v-z)
+   if(r<125||r>780||resortPlantBlocked(u,v)||roadAt(u,v,14,true))continue
+   const y=height(u,v)
+   if(!Number.isFinite(y)||y>1210)continue
+   const dx=(height(u+3,v)-height(u-3,v))/6,dz=(height(u,v+3)-height(u,v-3))/6
+   const slope=hypot(dx,dz)
+   if(!Number.isFinite(slope)||slope>.92)continue
+   const cover=sin(u*.027+cos(v*.018))+cos(v*.043-u*.017)+.32*sin(seed)
+   if(cover+.8*slope-.4*dz<.54+Math.max(0,(r-640)/160))continue
+   if(stations.some(s=>{
+    const {line}=s,px=u-line.x,pz=v-line.z
+    const along=px*line.dx+pz*line.dz
+    return hypot(u-s.x,v-s.z)<48||along>0&&along<line.length&&Math.abs(px*line.dz-pz*line.dx)<25
+   }))continue
+   if(reserveTree(u,v))groves.push(u,v)
+  }
  }
  const group=new T.Group()
  group.name='Гости горных курортов'
@@ -327,5 +385,5 @@ export function resortLife(art,road,height,stations){
    game.animate(time)
   }
  }
- return {update,treeNearby}
+ return {update,treeNearby,groves}
 }

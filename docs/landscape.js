@@ -1,12 +1,46 @@
 import {elbrusBounds} from './elbrus-places.js?v=4'
+import {cliffProjection} from './crags.js?v=14'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
+
+// Estimate local concavity and sky exposure from the actual survey edges.
+// A planar slope has zero curvature even if its elevation changes rapidly.
+// Keep a two-byte attribute per vertex, shared by all render tiles.
+export function landform(geometry){
+ const {position,normal}=geometry.attributes
+ const p=position.array,n=normal.array,indices=geometry.index.array
+ const count=position.count
+ const curvature=new Float32Array(count),shelter=new Float32Array(count)
+ const degree=new Uint16Array(count)
+ for(let i=0;i<indices.length;i+=3){
+  for(let k=0;k<3;k++){
+   const a=indices[i+k],b=indices[i+(k+1)%3],u=3*a,v=3*b
+   const x=p[v]-p[u],y=p[v+1]-p[u+1],z=p[v+2]-p[u+2]
+   const length=Math.sqrt(x*x+y*y+z*z)
+   if(!length)continue
+   const rise=y/length
+   // Each interior edge is visited in both directions by adjacent faces.
+   curvature[a]+=(x*n[u]+y*n[u+1]+z*n[u+2])/length
+   shelter[a]+=Math.max(0,rise)
+   degree[a]++
+  }
+ }
+ const values=new Uint8Array(count*2)
+ for(let i=0;i<count;i++){
+  const weight=1/Math.max(1,degree[i])
+  values[2*i]=Math.round(127.5+127.5*Math.max(-1,Math.min(1,curvature[i]*weight*4)))
+  values[2*i+1]=Math.round(255*Math.min(1,shelter[i]*weight*2))
+ }
+ geometry.setAttribute('landform',new T.BufferAttribute(values,2,true))
+}
 
 // The same rock material as Sulak Canyon. Project it on both vertical
 // faces and the ground plane so the texture does not stretch up a cliff.
 const mountainSurface=`
+ varying vec2 slopeShape;
  uniform sampler2D cliffColor,cliffNormal;
  uniform float cliffReady;
+ ${cliffProjection}
  vec3 mountainSurface(vec3 base,vec3 light,vec3 n,float rangeM){
   if(rangeM>3400.||natural<.5||cliffReady<1.||detailReady<1.)return base;
   vec3 p=groundPos;
@@ -22,32 +56,18 @@ const mountainSurface=`
   vec3 grass=mix(pasture,turf,.18+.45*nearWeight);
   // Northern exposures and hollows retain greener grass. Thin cover
   // on the ridges opens up into scree and bare rock.
-  float moisture=clamp(.47+.32*n.z+.54*broad+.46*variation+.27*grain,0.,1.);
+  float hollow=slopeShape.x*2.-1.;
+  float shade=slopeShape.y;
+  float moisture=clamp(.45-.26*n.z+.46*broad+.39*variation+.22*grain+.33*hollow+.21*shade,0.,1.);
   vec3 meadow=mix(vec3(.285,.226,.102),vec3(.095,.187,.057),moisture);
   meadow=mix(meadow,vec3(.044,.112,.039),smoothstep(.61,.92,moisture+.21*grain));
   float lightness=clamp(.55+3.4*dot(grass,vec3(.24,.69,.07)),.48,1.47);
   meadow*=lightness*mix(.81,1.16,smoothstep(-.32,.33,broad+.55*variation));
   meadow*=mix(vec3(1.),vec3(.84,1.25,1.08),spring);
   meadow=mix(meadow,vec3(.292,.152,.043)*lightness,fall*.76);
-  vec3 weights=pow(abs(n),vec3(4.));
-  weights/=max(.001,dot(weights,vec3(1.)));
-  vec3 q=p/21.;
-  q.xz+=vec2(.52,-.42)*variation;
-  q.y+=.082*q.x-.037*q.z+.27*broad+.13*variation;
-  vec3 face=texture2D(cliffColor,q.zy).rgb*weights.x+
-            texture2D(cliffColor,q.xz).rgb*weights.y+
-            texture2D(cliffColor,q.xy).rgb*weights.z;
-  vec3 scree=texture2D(stoneMap,fieldUV/39.).rgb;
-  vec3 stone=mix(scree,face,.59+.27*nearWeight);
-  // Cooler limestone in the Caucasus, with a little warm staining.
-  float luma=dot(stone,vec3(.22,.69,.09));
-  stone=mix(stone,vec3(luma)*vec3(.94,.99,1.10),.59);
-  vec2 ripple=texture2D(cliffNormal,q.zy).xy*weights.x+
-              texture2D(cliffNormal,q.xy).xy*weights.z+
-              texture2D(cliffNormal,q.xz).xy*weights.y-.5;
-  float pores=dot(ripple,vec2(-.42,.57));
-  stone*=clamp(1.14+.49*broad+.27*variation+pores*nearWeight,.62,1.6);
-  float roughness=1.-abs(n.y)+.18*variation+.08*grain+.08*(face.r-.34);
+  vec3 face;
+  vec3 stone=cliffSurface(p,n,rangeM,broad,variation,fieldUV,face);
+  float roughness=1.-abs(n.y)+.18*variation+.08*grain+.08*(face.r-.34)-.11*hollow-.06*moisture;
   float bare=smoothstep(.075,.38,roughness);
   bare=max(bare,smoothstep(1190.,1940.,p.y+140.*broad+83.*variation));
   vec3 colour=mix(meadow,stone,bare);
@@ -55,7 +75,8 @@ const mountainSurface=`
   float ice=smoothstep(1980.,2660.,p.y+220.*broad+140.*variation);
   vec3 frost=vec3(.73,.82,.9)*(.88+.17*grain+.13*variation);
   colour=mix(colour,frost,max(ice,snow)*drift);
-  vec3 sun=clamp(light,vec3(.025),vec3(1.13));
+  float exposure=clamp(1.03-.33*shade-.13*hollow,.66,1.12);
+  vec3 sun=clamp(light,vec3(.025),vec3(1.13))*exposure;
   return mix(base,colour*sun,fade*.94);
  }
 `
@@ -98,12 +119,19 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
  for(const obj of [...surfaces,hills]){
   if(!obj)continue
   const mat=obj.material,before=mat.onBeforeCompile
+  const mountain=obj===hills||regional.includes(obj)
+  if(mountain){
+   landform(obj.geometry)
+   obj.receiveShadow=true
+  }
   const key=mat.customProgramCacheKey()
-  mat.customProgramCacheKey=()=>key+'landscape114'
+  mat.customProgramCacheKey=()=>key+'landscape115'+mountain
   mat.onBeforeCompile=(s,renderer)=>{
    before.call(mat,s,renderer)
    Object.assign(s.uniforms,shared,fine)
-   if(s.uniforms.strata||regional.includes(obj)){
+   if(mountain){
+    s.vertexShader='attribute vec2 landform; varying vec2 slopeShape;\n'+s.vertexShader.replace(
+     '#include <begin_vertex>', '#include <begin_vertex>\n slopeShape=landform;')
     Object.assign(s.uniforms,cliffs)
     s.fragmentShader=s.fragmentShader.replace('void main() {',mountainSurface+'\nvoid main() {')
     // Use the incident light before seasonal colour replaces the ground.
@@ -263,5 +291,5 @@ export function landscape(surfaces,hills,refresh,compact=false,airport,elbrusMap
     if(snow>0.){`)
   }
  }
- return shared
+ return {...shared,...cliffs,...fine}
 }

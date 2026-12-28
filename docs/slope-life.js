@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {inHighlands,inGum,roadAt} from './jily.js?v=35'
 import {inElbrus} from './elbrus-places.js?v=4'
-import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=12'
+import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=13'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
 
 // A single mask of bent, tapered blades serves all three crossing sprays.
@@ -42,8 +42,10 @@ function grassSprays(){
   const angle=i*Math.PI/3,dx=Math.cos(angle),dz=Math.sin(angle)
   const base=points.length/3
   for(const t of [0,1])for(const side of [-.5,.5]){
-   const bend=t*(i===1?-.29:.21)
-   points.push(dx*side-dz*bend,t*(1-i*.09)-.1,dz*side+dx*bend)
+   const bend=t*(i===1?-.23:.17)
+   const spread=side*(.82+.18*t)
+   const offset=.12*Math.sin(3.2*i+1)
+   points.push(dx*spread-dz*(bend+offset),t*(1-i*.09)-.1,dz*spread+dx*(bend+offset))
    uv.push(side+.5,t)
   }
   indices.push(base,base+2,base+1,base+1,base+2,base+3)
@@ -61,24 +63,39 @@ function meadow(capacity,reach,clock){
  material.onBeforeCompile=shader=>{
   shader.uniforms.meadowTime=clock
   shader.uniforms.meadowReach={value:reach}
-  shader.vertexShader='uniform float meadowTime,meadowReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='varying float bladeCoverage; uniform float meadowTime,meadowReach; attribute float tuftReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 root=instanceMatrix[3].xyz;
-   float fade=1.-smoothstep(.74*meadowReach,meadowReach,distance(root,cameraPosition));
+   float farEdge=min(tuftReach,meadowReach);
+   float range=distance(root,cameraPosition);
+   float fade=1.-smoothstep(.72*farEdge,farEdge,range);
+   // At steep viewing angles the thin cards project as straight lines.
+   // Let the textured ground take over before the blades become subpixel.
+   float aerial=smoothstep(.35,.78,abs(cameraPosition.y-root.y)/max(range,.01));
+   bladeCoverage=fade*(1.-aerial*smoothstep(25.,77.,range));
    float tip=max(position.y,0.);
-   float breeze=sin(meadowTime*1.55+root.x*.18+root.z*.13);
-   transformed.xz+=vec2(.048,.026)*breeze*tip*tip;
+   float phase=meadowTime*1.55+root.x*.18+root.z*.13;
+   float breeze=sin(phase)+.32*sin(2.63*phase+position.z*2.5);
+   transformed.xz+=vec2(.048,.026)*breeze*tip*tip*fade;
    transformed.y*=fade;
+   // A distant blade must not leave a flat, full-width stripe as it fades.
+   transformed.xz*=sqrt(fade);
   `)
   // Thin blades are lit from the sky on both faces. A flat card's
   // geometric normal alone makes the reverse side read as a black strip.
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+  shader.fragmentShader='varying float bladeCoverage;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   diffuseColor.a*=bladeCoverage;
+   #include <alphatest_fragment>
+  `).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    vec3 skyward=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
    normal=normalize(normal*faceDirection*.32+skyward);
   `)
  }
- const mesh=new T.InstancedMesh(grassSprays(),material,capacity)
+ const geometry=grassSprays()
+ const ranges=new T.InstancedBufferAttribute(new Float32Array(capacity),1)
+ geometry.setAttribute('tuftReach',ranges.setUsage(T.DynamicDrawUsage))
+ const mesh=new T.InstancedMesh(geometry,material,capacity)
  mesh.name='Горные луга'
  mesh.receiveShadow=true
  return mesh
@@ -138,7 +155,14 @@ export function slopeLife(scene,height,mobile,treeNearby){
   }
   color.needsUpdate=true
  }
- const shrubs=new T.InstancedMesh(gardenCrown(1).translate(0,.12,0),gardenMaterial(),capacity*3)
+ // Lift the crown above the soil, keeping the forked roots embedded.
+ // Low thickets used to lose most of their volume below the hillside.
+ const crown=gardenCrown(1).translate(0,.28,0)
+ const {position:points,uv}=crown.attributes
+ for(let i=0;i<points.count;i++){
+  if(uv.getX(i)<.005&&points.getY(i)<.15)points.setY(i,-.1)
+ }
+ const shrubs=new T.InstancedMesh(crown,gardenMaterial(),capacity*3)
  shrubs.name='Горные кустарники'
  shrubs.receiveShadow=true
  const flowers=new T.InstancedMesh(wildflower(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),capacity*4)
@@ -153,9 +177,9 @@ export function slopeLife(scene,height,mobile,treeNearby){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
  }
- function put(mesh,x,y,z,w,h,color,angle=0){
+ function put(mesh,x,y,z,w,h,color,angle=0,depth=w){
   object.position.set(x,y,z)
-  object.scale.set(w,h,w)
+  object.scale.set(w,h,depth)
   object.rotation.y=angle
   object.updateMatrix()
   mesh.setMatrixAt(mesh.count,object.matrix)
@@ -171,7 +195,20 @@ export function slopeLife(scene,height,mobile,treeNearby){
   }
  }
  const blocked=(x,z)=>roadAt(x,z,8,true)||resortPlantBlocked(x,z)
- const step=mobile?5.5:5.2,range=reach+12
+ const step=mobile?6.5:6.35,range=reach+12
+ const close=mobile?19:29,mid=mobile?36:58
+ const tuftReach=grass.geometry.attributes.tuftReach
+ const shade=new T.Color(),dry=new T.Color(),green=new T.Color()
+ function plantGrass(x,y,z,size,angle,distance,dx,dz){
+  if(grass.count>=grass.instanceMatrix.count)return
+  tuftReach.setX(grass.count,distance)
+  put(grass,x,y,z,2.6*size,.57*size,shade,angle)
+  // Align both axes of the clump with the ground tangent. On the uphill
+  // side this keeps the blades visible, while the downhill roots stay buried.
+  const m=grass.instanceMatrix.array,offset=16*(grass.count-1)
+  m[offset+1]=dx*m[offset]+dz*m[offset+2]
+  m[offset+9]=dx*m[offset+8]+dz*m[offset+10]
+ }
  const extent=Math.ceil(range/step)
  // The visible window moves in 12 m increments. Reuse the overlapping
  // cells, including empty ones, instead of testing the same slopes again.
@@ -179,14 +216,18 @@ export function slopeLife(scene,height,mobile,treeNearby){
  function tuft(a,b){
   const seed=Math.imul(a,7717)^Math.imul(b,491)
   const u=step*(a+.43*Math.sin(seed*1.7)),v=step*(b+.43*Math.cos(seed*2.1))
-  const cover=.48*Math.sin(u*.27+Math.cos(v*.14))+.32*Math.cos(v*.19-u*.08)+.2*Math.sin(seed)
-  if(cover<-.37||blocked(u,v))return null
+  const patch=.48*Math.sin(u*.27+Math.cos(v*.14))+.32*Math.cos(v*.19-u*.08)+.2*Math.sin(seed)
+  if(patch<-.56||blocked(u,v))return null
   const h=height(u,v)
   if(!Number.isFinite(h)||h>1520)return null
   const dx=height(u+1,v)-h,dz=height(u,v+1)-h
   if(!Number.isFinite(dx+dz)||Math.hypot(dx,dz)>.69)return null
-  const size=.68+.26*Math.sin(seed*3.2)+.22*cover
-  return {seed,u,v,cover,h,size}
+  // Dry, exposed ridges carry short straw-coloured grass. Shaded folds
+  // support denser green patches. The terrain heights are relative to 880 m.
+  const exposure=T.MathUtils.smoothstep(h,900,1520)
+  const moisture=T.MathUtils.clamp(.55+.42*patch-.47*dz-.32*exposure,0,1)
+  const size=.78+.19*Math.sin(seed*3.2)+.25*moisture
+  return {seed,u,v,h,size,moisture,dx,dz}
  }
  let meadowKey=''
  function growGrass(x,y,z,season,altitude){
@@ -200,27 +241,47 @@ export function slopeLife(scene,height,mobile,treeNearby){
   grass.count=0
   const active=new Map()
   const spring=season==='spring',fall=season==='fall'
+  green.set(fall?'#867538':spring?'#75a739':'#66853b')
+  dry.set(fall?'#c3a05d':spring?'#a9b865':'#b09c55')
   const first=Math.floor(i*12/step),second=Math.floor(j*12/step)
+  const nearby=[]
   for(let a=first-extent;a<=first+extent;a++){
    for(let b=second-extent;b<=second+extent;b++){
     const cell=a*65536+b
     const item=cells.has(cell)?cells.get(cell):tuft(a,b)
     active.set(cell,item)
     if(!item)continue
-    const {seed,u,v,cover,h,size}=item
-    const distance=(u-i*12)**2+(v-j*12)**2
-    if(distance+(h-k*12)**2>range*range)continue
-    const shade=fall?(cover>0?'#c3a05d':'#968047'):spring?'#94bf51':cover>.3?'#9eab51':'#768f43'
-    put(grass,u,h,v,2.6*size,.57*size,shade,seed*2.4)
-    // A smaller neighbouring tuft breaks up the grid in the foreground.
-    if(distance<28**2){
-     const px=u+1.43*Math.sin(seed),pz=v+1.43*Math.cos(seed)
-     const level=height(px,pz)
-     if(Math.abs(level-h)<.55&&!blocked(px,pz))put(grass,px,level,pz,1.54*size,.38*size,shade,seed)
-    }
+    const {seed,u,v,h,size,moisture,dx,dz}=item
+    const distance=(u-i*12)**2+(v-j*12)**2+(h-k*12)**2
+    if(distance>range*range)continue
+    shade.copy(green).lerp(dry,1-moisture)
+    plantGrass(u,h,v,size,seed*2.4,reach,dx,dz)
+    if(distance<(mid+13)**2)nearby.push({item,distance})
+   }
+  }
+  // Reserve the distant layer first, then fill the foreground with
+  // staggered, overlapping shoots. Each shoot has its own ground contact.
+  nearby.sort((a,b)=>a.distance-b.distance)
+  for(const {item,distance} of nearby){
+   const {u,v,h,seed,size,moisture,dx,dz}=item
+   const count=distance<(close+13)**2?8+Math.floor(6*moisture):2
+   for(let n=0;n<count;n++){
+    const angle=seed*2.4+n*2.4
+    const radius=.87+.76*Math.sqrt(n)
+    const px=u+radius*Math.cos(angle),pz=v+radius*Math.sin(angle)
+    if(blocked(px,pz))continue
+    const level=height(px,pz)
+    if(!Number.isFinite(level)||level>1520||Math.abs(level-h)>.69*radius)continue
+    const growth=.75+.18*Math.sin(seed+n*7.3)
+    shade.copy(green).lerp(dry,1-moisture)
+    shade.multiplyScalar(.85+.17*Math.cos(n*3.7+seed))
+    plantGrass(px,level,pz,size*growth,angle+.36,n<2?mid:close,dx,dz)
    }
   }
   cells=active
+  tuftReach.clearUpdateRanges()
+  tuftReach.addUpdateRange(0,grass.count)
+  tuftReach.needsUpdate=true
   update(grass)
  }
  let last=''
@@ -240,6 +301,8 @@ export function slopeLife(scene,height,mobile,treeNearby){
   last=key
   for(const mesh of layers)mesh.count=0
   const winter=season==='winter',fall=season==='fall'
+  green.set(winter?'#788879':fall?'#a87035':season==='spring'?'#56803c':'#4b702f')
+  dry.set(winter?'#788879':fall?'#cc963c':'#8e8346')
   setSnow(winter)
   for(let a=i-side/2+.5;a<i+side/2;a++){
    for(let b=j-side/2+.5;b<j+side/2;b++){
@@ -256,14 +319,21 @@ export function slopeLife(scene,height,mobile,treeNearby){
      const green=fall&&seed%3===0?'#f3c68d':winter?'#ffffff':'#dce6d6'
      put(trees,u,h,v,12*size,11.4*size,green,seed*2.4)
     }else{
-     const color=winter?'#8a9687':fall?'#a87035':'#70833c'
-     put(shrubs,u,h,v,2.7*size,1.55*size,color,seed*2.4)
+     // A taller inner bush and two lower, spreading neighbours form a
+     // thicket. Stagger their directions instead of lining up three copies.
+     const drySlope=T.MathUtils.clamp((h-730)/760+dz*.1,0,1)
+     const color=shade.copy(green).lerp(dry,drySlope)
+     const angle=seed*2.4,spread=3*size
+     put(shrubs,u,h,v,spread,spread*(.8+.14*Math.sin(seed)),color,angle,spread*.83)
      for(const side of [-1,1]){
-      const px=u+side*4.8*Math.sin(seed),pz=v+side*4.8*Math.cos(seed)
+      const direction=angle+side*(1.16+.28*Math.sin(seed+side))
+      const radius=spread*(.64+.16*Math.sin(seed*1.2+side))
+      const px=u+radius*Math.sin(direction),pz=v+radius*Math.cos(direction)
       const level=height(px,pz)
       if(Math.abs(level-h)<1.5&&!blocked(px,pz)){
-       const scale=size*(.52+.25*Math.sin(seed+side))
-       put(shrubs,px,level,pz,2.8*scale,1.7*scale,color,seed*1.4+side)
+       const scale=spread*(.58+.18*Math.sin(seed+side))
+       color.copy(green).lerp(dry,drySlope).multiplyScalar(.89+.14*Math.sin(seed+side))
+       put(shrubs,px,level,pz,scale,scale*.82,color,direction,scale*.86)
       }
      }
      if(!winter&&!fall&&Math.hypot(u-x,v-z)<250){

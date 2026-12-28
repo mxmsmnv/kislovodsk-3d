@@ -149,6 +149,41 @@ test('Mountain undergrowth follows the terrain, clears roads and returns after w
  assert.ok(root.children.every(mesh=>!mesh.visible))
 })
 
+test('Meadow clumps fill the foreground, follow the slope and stay within both budgets',()=>{
+ const x=-87802,z=67529
+ for(const mobile of [true,false]){
+  const root=new Group(),update=slopeLife(root,ground,mobile)
+  const cam={position:new Vector3(x,ground(x,z)+2,z)}
+  update(cam,'summer',true)
+  const [,shrubs,,grass]=root.children
+  const {tuftReach}=grass.geometry.attributes
+  assert.equal(grass.instanceMatrix.count,mobile?1150:3400)
+  assert.ok(grass.count<=grass.instanceMatrix.count)
+  assert.ok(shrubs.count<=shrubs.instanceMatrix.count)
+  const matrix=grass.instanceMatrix.array
+  const bands=new Set()
+  let foreground=0,tilted=0
+  for(let i=0;i<grass.count;i++){
+   const j=i*16
+   const [u,v,w]=matrix.subarray(j+12,j+15)
+   const distance=Math.hypot(u-x,w-z)
+   if(distance<12)foreground++
+   if(Math.abs(matrix[j+1])+Math.abs(matrix[j+9])>.01)tilted++
+   bands.add(tuftReach.getX(i))
+   assert.ok(Math.abs(v-ground(u,w))<.05)
+   assert.ok(!resortPlantBlocked(u,w)&&!roadAt(u,w,7.9,true))
+  }
+  assert.equal(bands.size,3)
+  assert.ok(foreground>55&&tilted>0)
+  const near=matrix.slice(0,grass.count*16)
+  cam.position.x+=24
+  update(cam,'summer',true)
+  cam.position.x=x
+  update(cam,'summer',true)
+  assert.deepEqual(matrix.slice(0,grass.count*16),near)
+ }
+})
+
 test('Lodge gables cover the roof pitch and face outwards on both ends',()=>{
  const root=new Group()
  const gables=[]

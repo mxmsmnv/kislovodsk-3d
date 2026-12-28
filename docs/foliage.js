@@ -22,13 +22,13 @@ export function crownAtlas(kind,seed){
   const reach=extent*(1-i/45)*(.82+.18*random())
   const x=Math.cos(a)*reach,z=Math.sin(a)*reach
   const tone=110+i*2.65-15*Math.cos(a)
-  const width=fir?5:pine?8:11
+  const width=fir?4:pine?8:11
   for(let j=0;j<25;j++){
    const t=.36+.64*random(),w=width*(random()-.5)*2
    const px=x*t-w*Math.sin(a),py=z*t+w*Math.cos(a)
    const l=Math.min(255,Math.round(tone+44*random()))
    ctx.fillStyle='rgb('+l+','+l+','+l+')'
-   const r=(fir?2:3.2)+random()*2.4
+   const r=(fir?1.45:3.2)+random()*(fir?1.9:2.4)
    ctx.beginPath()
    ctx.ellipse(px,py,r*(fir?1.67:1),r*.81,a,0,2*Math.PI)
    ctx.fill()
@@ -114,14 +114,17 @@ export function foliage(kind,seed){
    const y=spire?.14+.76*u:spruce?.225+.775*u:.19+.81*u
    const spread=spire?Math.sin(.53+u*2.51)**.48:(1-u)**(spruce?.88:.68)
    for(const side of [-1,1]){
-    const len=spread*(.8+rand()*.23)
+    const len=spread*(spire?.8+rand()*.23:.67+rand()*.4)
     const drop=spread*(spire?-.04:spruce?.108:.045)
+    const offset=spire?0:.013*Math.sin(i*3.2+side)
     for(let j=0;j<7;j++){
      const t=j/6
      const x=side*len*t
-     const width=spire?22:7+10*spread
-     const depth=spire?34:10+16*spread
-     tuft(pixelX(x),pixelY(kind,y-drop*t),width,depth,98+u*41+t*31)
+     const width=spire?22:5+9*spread
+     const depth=spire?34:6+10*spread
+     const lift=spire?0:.018*Math.sin(j*1.3+side)*spread
+     const tone=spire?98+u*41+t*31:125+u*42+t*40
+     tuft(pixelX(x),pixelY(kind,y+offset-drop*t+lift),width,depth,tone)
     }
    }
   }
@@ -149,7 +152,11 @@ export function foliage(kind,seed){
  const mat=new T.MeshLambertMaterial({map:tex,alphaTest:.36,side:T.DoubleSide})
  mat.userData.crown=true
  mat.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   normal *= faceDirection;
+   ${fir?'normal=normalize(normal+mat3(viewMatrix)*vec3(0.,.62,0.));':''}
+  `)
  }
  return mat
 }
