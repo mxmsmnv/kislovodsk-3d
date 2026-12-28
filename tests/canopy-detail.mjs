@@ -70,6 +70,32 @@ test('Every side spray has a needle mask, including at the middle distance',()=>
  }
 })
 
+test('Pine needles retain their branch tips between LODs and leave the lower trunk clear',()=>{
+ const tips=detailed=>{
+  const {position,leafUV,color}=canopyGeometry('pine',detailed).attributes
+  assert.ok(position.count<=3*(detailed?2332:258))
+  const fans=new Set(),directions=new Set()
+  let reach=0
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+   if(color.getX(i)>color.getY(i)){
+    reach=Math.max(reach,Math.hypot(x,z))
+    continue
+   }
+   assert.ok(y>.46&&leafUV.getY(i)>.5)
+   if(leafUV.getX(i)!==1)continue
+   fans.add([x,y,z].join())
+   if(Math.hypot(x,z)>.8)directions.add(Math.floor(Math.atan2(z,x)*4/Math.PI))
+  }
+  assert.ok(reach>.65)
+  assert.equal(directions.size,8)
+  return fans
+ }
+ const near=tips(true),mid=tips(false)
+ assert.ok(mid.size>=20&&near.size>=mid.size*6)
+ for(const point of mid)assert.ok(near.has(point))
+})
+
 test('Winter hides the deciduous canopy and summer restores the full geometry',()=>{
  const batch=(g,m,n)=>new T.InstancedMesh(g,m,n)
  const {meshes,setWinter}=canopyBatches(batch,false,()=>new T.MeshLambertMaterial())

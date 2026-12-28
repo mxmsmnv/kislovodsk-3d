@@ -19,10 +19,10 @@ const {hypot,atan2,PI}=Math
 
 // The outer mountain grid has 400 m cells. Either diagonal can connect
 // their four surveyed corners. Use the surrounding samples to choose the
-// one that better follows a ridge or gully without inventing extra heights.
+// one that better follows a ridge or gully. Refine the largest residuals.
 function alignRidges(geometry){
  const p=geometry.attributes.position,indices=geometry.index.array.slice()
- const grid=new Map(),pairs=new Map()
+ const grid=new Map(),pairs=new Map(),diagonals=[]
  const key=(x,z)=>x*100000+z
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i)
@@ -44,38 +44,57 @@ function alignRidges(geometry){
    if(Math.abs(x-u)===400&&Math.abs(z-v)===400&&x%400===0&&z%400===0){
     const id=key(Math.min(x,u),Math.min(z,v))
     const other=pairs.get(id)
-    if(!other){pairs.set(id,{offset:i,a,b,c});break}
+    if(!other){pairs.set(id,{offset:i,j,a,b,c});break}
     const d=other.c,left=Math.min(x,u),north=Math.min(z,v)
     if(other.a!==b||other.b!==a||p.getX(c)+p.getX(d)!==x+u||p.getZ(c)+p.getZ(d)!==z+v)break
     if(protectedAreas.some(([l,t,r,s])=>left<=r&&left+400>=l&&north<=s&&north+400>=t))break
     const old=(p.getY(a)+p.getY(b))*.5,alternative=(p.getY(c)+p.getY(d))*.5
-    if(Math.abs(old-alternative)<20)break
     // Separable cubic interpolation at the centre of a 4 × 4 stencil.
-    // Only the diagonal changes. Skip cells missing any of the 16 samples.
+    // Skip cells missing any of the 16 samples.
     let center=0
     for(let row=-1;row<=2;row++)for(let col=-1;col<=2;col++){
      const y=grid.get(key(left+col*400,north+row*400))
      center+=y*(row===-1||row===2?-1:9)*(col===-1||col===2?-1:9)/256
     }
-    if(Number.isFinite(center)&&Math.abs(old-center)-Math.abs(alternative-center)>10){
+    if(!Number.isFinite(center))break
+    const flip=Math.abs(old-alternative)>=20&&Math.abs(old-center)-Math.abs(alternative-center)>10
+    if(flip){
      indices.set([c,a,d],i)
      indices.set([d,b,c],other.offset)
     }
+    const h=flip?alternative:old
+    const y=T.MathUtils.clamp(center,
+     Math.min(p.getY(a),p.getY(b),p.getY(c),p.getY(d)),
+     Math.max(p.getY(a),p.getY(b),p.getY(c),p.getY(d)))
+    const error=Math.abs(y-h)
+    if(error<40)break
+    const mx=left+200,mz=north+200
+    if(protectedAreas.some(([l,t,r,s])=>mx>=l-400&&mx<=r+400&&mz>=t-400&&mz<=s+400))break
+    // After a flip the new diagonal closes both triangles.
+    diagonals.push({first:i+(flip?2:j),second:other.offset+(flip?2:other.j),mx,mz,
+     y:T.MathUtils.clamp(y,h-48,h+48),error})
     break
    }
    ;[a,b,c]=[b,c,a]
   }
  }
- refineRidgeEdges(geometry,indices,grid,key,protectedAreas)
+ refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals)
  refineDombay(geometry)
 }
 
 // A 400 m edge can bridge the crest of a ridge even with the best
 // diagonal. Split only where both incident faces are eligible. One shared
 // vertex keeps the triangles watertight, including at a change of detail.
-function refineRidgeEdges(geometry,indices,grid,key,protectedAreas){
+function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,diagonals){
  const p=geometry.attributes.position,colors=geometry.attributes.color
  const candidates=new Map(),splits=new Map(),positions=[],tints=[]
+ function split(first,second,mx,y,mz){
+  const a=indices[first],b=indices[second],mid=p.count+positions.length/3
+  positions.push(mx,y,mz)
+  for(let k=0;k<3;k++)tints.push((colors.array[3*a+k]+colors.array[3*b+k])*.5)
+  splits.set(first,mid)
+  splits.set(second,mid)
+ }
  for(let i=0;i<indices.length;i+=3){
   if(Math.min(p.getY(indices[i]),p.getY(indices[i+1]),p.getY(indices[i+2]))<1500)continue
   for(let j=0;j<3;j++){
@@ -99,13 +118,13 @@ function refineRidgeEdges(geometry,indices,grid,key,protectedAreas){
    const y=T.MathUtils.clamp(h+T.MathUtils.clamp(correction,-limit,limit),
     Math.min(prev,next,p.getY(a),p.getY(b)),Math.max(prev,next,p.getY(a),p.getY(b)))
    if(Math.abs(y-h)<10)continue
-   const mid=p.count+positions.length/3
-   positions.push(mx,y,mz)
-   for(let k=0;k<3;k++)tints.push((colors.array[3*a+k]+colors.array[3*b+k])*.5)
-   splits.set(other.at,mid)
-   splits.set(i+j,mid)
+   split(other.at,i+j,mx,y,mz)
   }
  }
+ // Keep the existing 2% vertex budget and prioritise the largest errors.
+ const remaining=Math.max(0,Math.floor(p.count*.02)-positions.length/3)
+ if(diagonals.length>remaining)diagonals.sort((a,b)=>b.error-a.error)
+ for(const {first,second,mx,y,mz} of diagonals.slice(0,remaining))split(first,second,mx,y,mz)
  if(!positions.length){
   geometry.setIndex(new T.BufferAttribute(indices,1))
   return
@@ -118,8 +137,13 @@ function refineRidgeEdges(geometry,indices,grid,key,protectedAreas){
    next[offset++]=indices[i];next[offset++]=indices[i+1];next[offset++]=indices[i+2]
    continue
   }
-  // The diagonal of a cell cannot be split, so there is always an intact
-  // last edge after rotating the triangle. Preserve the original winding.
+  if(ab&&bc&&ca){
+   const a=indices[i],b=indices[i+1],c=indices[i+2]
+   next.set([a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca],offset)
+   offset+=12
+   continue
+  }
+  // Rotate the triangle so that the last edge is intact.
   const start=ab&&!ca?0:bc&&!ab?1:2
   const a=indices[i+start],b=indices[i+(start+1)%3],c=indices[i+(start+2)%3]
   const first=splits.get(i+start),second=splits.get(i+(start+1)%3)

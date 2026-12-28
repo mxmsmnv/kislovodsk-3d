@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {rockMaterial} from './crags.js?v=7'
-import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=494'
+import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=495'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=6'
 import {architectureMaterial} from './architecture-material.js?v=4'
 import {cityParts} from './tiles.js?v=521'

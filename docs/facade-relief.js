@@ -1,6 +1,29 @@
 import * as T from './three.module.min.js'
 import {architectureMaterial} from './architecture-material.js?v=4'
 
+// A level floor on a slope needs a taller foundation on the downhill side.
+// Sample the perimeter as well as the corners: the street mesh can crest
+// partway along a wall. Keep the storey spacing and roof rise intact.
+export function hillsideGrade(points,base,height,ground){
+ let high=-Infinity,low=Infinity
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length]
+  const steps=Math.ceil(a.distanceTo(b)/3)
+  for(let j=0;j<steps;j++){
+   const t=j/steps
+   const y=ground(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)
+   high=Math.max(high,y)
+   low=Math.min(low,y)
+  }
+ }
+ // Regional terrain and the city survey can disagree at their boundary.
+ // Ignore inconsistent samples rather than lifting a house by several storeys.
+ const span=Math.max(high,base)-Math.min(low,base)
+ if(!Number.isFinite(span)||span>Math.min(7,height))return {base,low:Infinity}
+ if(high-base>.45)base=high+.05
+ return {base,low:low-.45}
+}
+
 // The wall atlas is still the fallback at distance. A single instance covers
 // a whole window, including its reveal, trim, mullion and projecting sill.
 function profile(build){
@@ -166,9 +189,9 @@ function cellar(strip){
 }
 
 function downpipe(){
- // A six-sided pipe with a wider socket under the gutter and a flared outlet.
+ // The socket reaches the crown even on the tallest eligible wall.
  // Heights are fractions of the wall height. The diameter stays in metres.
- const section=[[0,.064],[.022,.058],[.028,.048],[.95,.048],[.95,.061],[.99,.061]]
+ const section=[[0,.064],[.022,.048],[.97,.048],[1,.061]]
  const points=[],indices=[]
  for(const [y,r] of section){
   for(let i=0;i<6;i++){
@@ -182,13 +205,22 @@ function downpipe(){
    indices.push(a,a+6,b,b,a+6,b+6)
   }
  }
+ // The wall ties span the gap between plaster and pipe. Their outer
+ // ends sit inside the shaft, leaving four exposed faces each.
+ const ties=profile(strip=>{
+  for(const y of [.25,.5,.75])strip(0,y,.075,.06,.006,.15,'#62696b',0,15)
+ })
+ const start=points.length/3
+ points.push(...ties.attributes.position.array)
+ for(const index of ties.index.array)indices.push(start+index)
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
  g.setIndex(indices)
  g.computeVertexNormals()
  const tint=new T.Color('#7d8384')
  const colors=[]
- for(let i=0;i<points.length;i+=3)colors.push(tint.r,tint.g,tint.b)
+ for(let i=0;i<start;i++)colors.push(tint.r,tint.g,tint.b)
+ colors.push(...ties.attributes.color.array)
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  return g
 }
@@ -487,7 +519,8 @@ export function facadeRelief(scene,compact=false,ground,road){
      place(bases,wall,x+dx*offset,y,z+dz*offset,width,1,rise)
     }
     // Keep the pipe inside the space between the corner and the first jamb.
-    if(wall.foundation.length&&!wall.covered?.has(0)&&length/bays>=2.6&&top-base<=15){
+    if(wall.foundation.length&&length/bays>=2.6&&top-base<=15&&
+       !wall.covered?.has(0)&&!wall.covered?.has(floors-1)){
      const offset=.23-length/2,u=x+dx*offset,v=z+dz*offset
      const y=ground?ground(u-.15*dz,v+.15*dx):base
      if(Number.isFinite(y)&&top-y>.3)place(drains,wall,u,y,v,1,top-y)

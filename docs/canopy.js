@@ -83,9 +83,8 @@ export function canopyGeometry(kind,detailed){
  }
  // Each crossed sheet carries one tapered, alpha-cut branch. At the
  // middle LOD a fourth sheet fills the gap left by the missing twigs.
- function spray(a,b,width,depth,tint,twist){
+ function spray(a,b,width,depth,tint,twist,count=detailed?3:4){
   const angle=Math.atan2(b[2]-a[2],b[0]-a[0])
-  const count=detailed?3:4
   for(let j=0;j<count;j++){
    const roll=twist+j*PI/count
    const side=width*cos(roll),rise=depth*sin(roll)
@@ -234,32 +233,64 @@ export function canopyGeometry(kind,detailed){
    }
   }
   if(pine){
-   const limbs=[],count=detailed?10:6
-   for(let i=0;i<count;i++){
-    const f=i/count,a=i*2.4+.34*random(),r=(.62+.12*random())*(1-.56*f)
-    const x=r*cos(a),z=r*sin(a),y=.62+.31*f
-    const joint=[x*.39,y-.068,z*.39]
-    stem(trunk(y-.12),joint,.034,.021,detailed?5:4)
-    stem(joint,[x,y,z],.022,.007,detailed?4:3)
-    const light=.74+.27*f+.32*random(),leaves=[]
-    for(let j=0;j<(detailed?4:0);j++){
-     const t=j*1.57+a
-     const u=x+.27*cos(t),v=y+(random()-.48)*.096,w=z+.27*sin(t)
-     stem([x*.78,y-.068*.36,z*.78],[u,v,w],.012,.004,4)
-     leaves.push([u,v,w])
-    }
-    limbs.push({x,y,z,f,leaves,light})
+   // A high, open crown of staggered boughs. Generate the main skeleton
+   // before tessellating it so both LODs share the same branch junctions.
+   seed=2768
+   const limbs=[]
+   for(let i=0;i<(detailed?10:6);i++){
+    const f=i<6?i/6:(i-5)/5
+    const angle=i*2.4+.34*random(),r=(.66+.09*random())*(1-.49*f)
+    const y=.62+.29*f+.024*(random()-.5)
+    const x=r*cos(angle),z=r*sin(angle)
+    const joint=[x*.42,y-.08,z*.42],tip=[x,y,z]
+    const light=.8+.25*f+.24*random()
+    limbs.push({angle,joint,tip,light})
    }
-   for(const {x,y,z,f,leaves,light} of limbs){
-    if(detailed)cluster(x,y,z,.397-.081*f,.103,light,8,5)
-    else cluster(x,y-.025,z,.52-.075*f,.135,light,5,3)
-    for(const [u,v,w] of leaves){
-     cluster(u,v,w,.19,.066,light*1.12,4,3)
-     const angle=Math.atan2(w,u)+.24*sin(13*u+7*w)
-     shoot(u,v,w,angle,.025,light*1.2,true)
+   for(const {angle,joint,tip,light} of limbs){
+    const [x,y,z]=tip
+    stem(trunk(y-.16),joint,.034,.021,detailed?5:3)
+    stem(joint,tip,.022,.007,detailed?4:3)
+    // Overlapping fans keep the outer silhouette at distance. The two
+    // side fans emerge lower on the branch, leaving the trunk exposed.
+    const reach=.44-.46*(y-.62)
+    spray(tip,[x+reach*cos(angle),y+.046,z+reach*sin(angle)],.28,.118,light,angle)
+    for(const side of [-1,1]){
+     const t=angle+side*1.26
+     const start=joint.map((v,k)=>v+.65*(tip[k]-v))
+     const end=[x+.4*cos(t),y-.024+side*.045,z+.4*sin(t)]
+     spray(start,end,.245,.115,light*.91,t)
+    }
+    if(!detailed)continue
+    // Forked twigs carry smaller sprays with upturned tips and varying
+    // pitch, breaking up the outline without filling gaps with solids.
+    for(let j=0;j<4;j++){
+     const t=angle+(j%2?1:-1)*(.44+.49*j+.28*random())
+     const start=joint.map((v,k)=>v+(tip[k]-v)*(.35+.17*j))
+     const length=.19+.09*random()
+     const u=x+length*cos(t),v=y+.082*(random()-.5),w=z+length*sin(t)
+     const end=[u+.092*cos(t),v+.024,w+.092*sin(t)]
+     stem(start,[u,v,w],.012,.004,4)
+     stem([u,v,w],end,.005,.001,3)
+     const tint=light*(.95+.25*random())
+     for(const side of [-1,1]){
+      const a=t+side*.97
+      spray([u,v,w],[u+.24*cos(a),v+side*.045,w+.24*sin(a)],.13,.078,tint,a)
+     }
+     shoot(...end,t,.05,tint*1.14,true,.76)
+    }
+    shoot(...tip,angle,.058,light*1.16,true,.96)
+   }
+   // Two upright leaders close the crown at the same height in both LODs.
+   for(let i=0;i<2;i++){
+    const a=i*tau/2,leader=trunk(.86)
+    const end=[.24*cos(a),1.035-.027*i,.24*sin(a)]
+    spray(leader,end,.245,.098,1.15,a,3)
+    if(detailed){
+     const fork=[end[0]*.59,.93,end[2]*.59]
+     stem(leader,fork,.014,.004,3)
+     shoot(...fork,a,.086,1.26,true,.92)
     }
    }
-   cluster(0,.847,0,.49,detailed?.159:.192,1.09,detailed?8:6,detailed?4:3)
   }else{
    const ash=kind==='ash',limbs=[]
    // Match the six principal limbs across LODs independently of how many

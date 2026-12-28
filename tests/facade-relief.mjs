@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
-import {facadeRelief} from '../docs/facade-relief.js'
+import {facadeRelief,hillsideGrade} from '../docs/facade-relief.js'
 
 test('Street details follow the window grid on both footprint windings',()=>{
  const camera=new T.PerspectiveCamera(55,1,.1,5000)
@@ -93,6 +93,42 @@ test('Plinths follow a change of grade while the drains stay vertical and reach 
  assert.ok(Math.abs(m.elements[13]-ground(.23,10.15))<.001)
  assert.ok(Math.abs(m.elements[13]+m.elements[5]-8)<.001)
  assert.equal(m.elements[1],0)
+})
+
+test('Downpipes meet the cornice, attach to the wall and clear custom upper bays',()=>{
+ for(const [height,custom] of [[3,false],[15,false],[15,true]]){
+  const camera=new T.PerspectiveCamera(65,1,.1,500)
+  const points=[[0,0],[12,0],[12,10],[0,10]].map(p=>new T.Vector2(...p))
+  camera.position.set(6,height/2,25)
+  camera.lookAt(6,height/2,10)
+  const scene=new T.Scene(),detail=facadeRelief(scene)
+  detail.add(0,'apart',points,2,0,height,height/3,4)
+  if(custom){
+   const fixture=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+   fixture.userData.staticCity=true
+   fixture.setMatrixAt(0,new T.Matrix4().makeScale(1,1,1).setPosition(.5,height-1,10.5))
+   scene.add(fixture)
+  }
+  detail.reserveFronts()
+  detail.update(camera,{houses:true,apart:true})
+  const [,eaves,,drains]=scene.children
+  assert.equal(drains.count,custom?0:1)
+  if(custom)continue
+  assert.ok(drains.geometry.index.count/3<=60)
+  const bounds=mesh=>{
+   const matrix=new T.Matrix4()
+   mesh.getMatrixAt(0,matrix)
+   return new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).applyMatrix4(matrix)
+  }
+  const pipe=bounds(drains),cornice=bounds(eaves)
+  assert.ok(Math.abs(pipe.max.y-cornice.max.y)<.001)
+  assert.ok(pipe.max.z<=cornice.max.z)
+  const anchors=new Set(),vertices=drains.geometry.attributes.position
+  for(let i=0;i<vertices.count;i++){
+   if(Math.abs(vertices.getZ(i))<.001)anchors.add(Math.round(vertices.getY(i)*4))
+  }
+  assert.deepEqual([...anchors],[1,2,3])
+ }
 })
 
 test('No foundation or downpipe projects into a road or under a passage',()=>{
@@ -355,4 +391,18 @@ test('Basement openings only occupy exposed wall above a clear, continuous grade
   detail.update(camera,{...on,apart:false})
   assert.equal(windows.count,0)
  }
+})
+
+test('Residential floors clear a crest between corners and the foundation reaches the downhill edge',()=>{
+ const points=[[0,0],[12,0],[12,9],[0,9]].map(([x,z])=>new T.Vector2(x,z))
+ const ground=(x,z)=>3-Math.abs(x-6)*.5-z/9
+ for(const outline of [points,points.slice().reverse()]){
+  const grade=hillsideGrade(outline,0,12,ground)
+  assert.equal(grade.base,3.05)
+  assert.ok(grade.low< -1)
+ }
+ assert.equal(hillsideGrade(points,0,12,()=>.2).base,0)
+ assert.equal(hillsideGrade(points,0,3,ground).base,0)
+ assert.deepEqual(hillsideGrade(points,0,3.7,()=>31),{base:0,low:Infinity})
+ assert.deepEqual(hillsideGrade(points,0,3.7,()=>NaN),{base:0,low:Infinity})
 })

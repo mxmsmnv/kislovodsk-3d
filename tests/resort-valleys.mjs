@@ -19,26 +19,27 @@ test('Ridge diagonals follow the surrounding survey across the refined slopes',(
  const extra=position.count-258332
  assert.ok(extra>0&&extra<=.02*258332)
  assert.equal(geometry.index.count/3,513721+extra*2)
- for(const [x,z,expected] of [[-93800,69000,2293.35],[-76600,56600,2347.3],[-126600,33800,2062.55]]){
-  assert.ok(Math.abs(resort.surface(x,z,true)-expected)<.001)
+ for(const [x,z,expected,correction=0] of [[-93800,69000,2293.35,-48],[-76600,56600,2347.3],[-126600,33800,2062.55]]){
+  assert.ok(Math.abs(resort.surface(x,z,true)-expected-correction)<.001)
   const corners=[]
+  let center
   for(let i=0;i<position.count;i++){
    if(Math.abs(position.getX(i)-x)===200&&Math.abs(position.getZ(i)-z)===200)corners.push(i)
+   if(position.getX(i)===x&&position.getZ(i)===z)center=i
   }
   assert.equal(corners.length,4)
-  // A split perimeter edge leaves the original diagonal intact.
+  assert.equal(center!==undefined,correction!==0)
   const shared=[],indices=geometry.index.array
   for(let i=0;i<indices.length;i+=3){
    for(let j=0;j<3;j++){
     const u=indices[i+j],v=indices[i+(j+1)%3]
+    if(u===center&&corners.includes(v))shared.push(v)
     if(!corners.includes(u)||!corners.includes(v))continue
     if(position.getX(u)+position.getX(v)===2*x&&position.getZ(u)+position.getZ(v)===2*z)shared.push(u,v)
    }
   }
-  assert.equal(shared.length,4)
-  assert.equal(shared[0],shared[3])
-  assert.equal(shared[1],shared[2])
-  assert.ok(Math.abs((position.getY(shared[0])+position.getY(shared[1]))/2-expected)<.001)
+  assert.ok(shared.some(a=>shared.some(b=>position.getX(a)+position.getX(b)===2*x&&
+   position.getZ(a)+position.getZ(b)===2*z&&Math.abs((position.getY(a)+position.getY(b))/2-expected)<.001)))
  }
  for(const line of [dombayLine,arkhyzLine,...resortStreets.map(([, ,line])=>line)]){
   assert.ok(line.every(([, ,h])=>h<2380))
@@ -64,12 +65,30 @@ test('The high ridge uses a shared, bounded midpoint on both sides of each split
  const extra=p.count-258332
  const uses=new Uint8Array(extra*2)
  const edges=new Map(),halves=new Map()
+ const index=geometry.index.array
+ const links=new Set()
+ for(let i=0;i<index.length;i+=3){
+  for(let j=0;j<3;j++){
+   const a=index[i+j],b=index[i+(j+1)%3]
+   if(a>=count&&a<count+extra&&b<count)links.add(a*count+b)
+  }
+ }
+ let diagonals=0
  for(let i=0;i<extra;i++){
   const mid=count+i,x=p.getX(mid),z=p.getZ(mid)
   const dx=x%400?200:0,dz=z%400?200:0
-  assert.equal(dx+dz,200)
+  assert.ok(dx+dz>0)
   assert.equal(get(x,z),mid)
-  const a=get(x-dx,z-dz),b=get(x+dx,z+dz)
+  let a=get(x-dx,z-dz),b=get(x+dx,z+dz)
+  if(dx&&dz){
+   diagonals++
+   const c=get(x-dx,z+dz),d=get(x+dx,z-dz)
+   const valid=(u,v)=>links.has(mid*count+u)&&links.has(mid*count+v)&&
+    Math.abs(p.getY(mid)-(p.getY(u)+p.getY(v))*.5)<=48.001
+   assert.ok(p.getY(mid)>=Math.min(p.getY(a),p.getY(b),p.getY(c),p.getY(d))-.001)
+   assert.ok(p.getY(mid)<=Math.max(p.getY(a),p.getY(b),p.getY(c),p.getY(d))+.001)
+   if(!valid(a,b)){a=c;b=d}
+  }
   assert.ok(a<count&&b<count)
   assert.ok(Math.abs(p.getY(mid)-(p.getY(a)+p.getY(b))*.5)<=48.001)
   edges.set(a*count+b,i)
@@ -77,7 +96,7 @@ test('The high ridge uses a shared, bounded midpoint on both sides of each split
   halves.set(mid*count+a,2*i)
   halves.set(mid*count+b,2*i+1)
  }
- const index=geometry.index.array
+ assert.ok(diagonals>0)
  for(let i=0;i<index.length;i+=3){
   for(let j=0;j<3;j++){
    const a=index[i+j],b=index[i+(j+1)%3]

@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=539'
+import {studio} from './studio.js?v=540'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -738,7 +738,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=21'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=22'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -1539,7 +1539,7 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=10'
+import {facadeRelief,hillsideGrade} from './facade-relief.js?v=11'
 import {crags} from './crags.js?v=7'
 import {roofDetails} from './roof-details.js?v=6'
 let facadeDetails,updateCrags,roofTrim
@@ -1709,6 +1709,19 @@ function buildings(){
   const address=addressStyles.get(id)
   const industry=industrialStyle(id,city.b[id])
   const block=blockStyle(title)
+  // Only the generic residential shells can move independently of the
+  // surveyed entrances, passages and separately modelled buildings.
+  const customHouse=id===127||id===3124||id===3271||id===2792||id===2839||id===2||id===9||id===1655
+  if((k==='private'||k==='apart')&&f>0&&!entry&&!district&&!address&&!industry&&!block&&
+     !engelsStyle&&!osipStyle&&!pobedy157Style[id]&&!customHouse&&id!==garageId&&id!==terminalBuilding&&
+     !lakeWall[id]&&!kolColors[id]&&!clinicColors[id]&&!mirColors[id]){
+   const grade=hillsideGrade(pts,base,h,bridgeGround)
+   low=min(low,grade.low)
+   if(grade.base>base){
+    base=grade.base
+    top=base+h
+   }
+  }
   if(id===1760)stationOffice(art,base)
   const tower=id===2839&&title==='улица 40 лет Октября 6'
   if(tower)octoberSix(art,a,base,top)
@@ -1878,7 +1891,7 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=494'
+import {canopyBatches,speciesAt} from './canopy.js?v=495'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity
