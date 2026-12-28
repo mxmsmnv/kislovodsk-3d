@@ -12,6 +12,9 @@ const paint={fillText(){},fillRect(){},scale(){},arc(){},beginPath(){},fill(){},
 globalThis.document={createElement:()=>({getContext:()=>paint})}
 const scene=new T.Scene()
 const resort=plaza(scene)
+const trees=scene.children[0].children.find(group=>group.children.some(m=>m.geometry?.attributes.leafUV))
+assert.ok(trees.children.some(m=>m.geometry?.userData.woodCount&&m.geometry.attributes.leafUV))
+assert.ok(trees.children.some(m=>m.material?.userData.crown))
 const turf=scene.getObjectByName('Газоны Плаза')
 assert.ok(turf.count>1000)
 const lawns=[[51,31,16,13],[78,27,8,23],[46,6.3,25,8],[77,5,11,5]]

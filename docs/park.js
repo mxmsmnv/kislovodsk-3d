@@ -173,9 +173,9 @@ export function parkShrubs(art,city,height){
    const x=a[i]+Math.sin(phi)*d,z=a[i+1]+Math.cos(phi)*d
    const p=art.place(x,height(x,z),z,phi)
    const h=(k===0?1.42:.76)*(.8+sample()*.62)
-   p.part('hedge',0,h*.4,0,1.17+sample()*.72,h,1.21+sample()*.45,color)
+   p.part('parkShrub',0,h*.4,0,1.17+sample()*.72,h,1.21+sample()*.45,color)
    if(sample()<.19){
-    for(const side of [-1,1])p.part('hedge',side*.29,h*.79,.29,.19,.16,.21,k?'#f2dec4':'#de9677')
+    for(const side of [-1,1])p.part('shrubFlower',side*.21,h*.71,.18,.14,.16,.15,k?'#f2dec4':'#de9677',phi,side*.6)
    }
    count++
   }

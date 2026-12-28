@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 import {inHighlands,inGum,roadAt} from './jily.js?v=35'
 import {inElbrus} from './elbrus-places.js?v=4'
 import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=13'
-import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=7'
+import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=8'
 import {bladeGeometry,bladeMaterial,bladeFade,bladeWind} from './grass-blades.js?v=2'
 
 // A single mask of bent, tapered blades serves all three crossing sprays.

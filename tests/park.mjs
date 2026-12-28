@@ -77,4 +77,22 @@ garden.setWinter(true)
 assert.equal(blades.geometry.drawRange.count,0)
 garden.setWinter(false)
 assert.ok(blades.geometry.drawRange.count>0)
+const shrubScene=new Group(),shrubArt=studio(shrubScene)
+shrubArt.level('trees',366)
+shrubArt.place(0,0,0).part('parkShrub',0,.4,0,1,1,1,'#567437')
+shrubArt.finish()
+const shrub=shrubScene.children[0]
+const select=d=>shrubArt.update(0,0,d,{trees:true},0,0,0)
+select(8)
+const close=shrub.geometry
+select(64)
+const medium=shrub.geometry
+select(124)
+const far=shrub.geometry
+assert.ok(close.attributes.position.count>medium.attributes.position.count)
+assert.ok(medium.attributes.position.count>far.attributes.position.count)
+shrubArt.setWinter(true)
+for(const geo of [close,medium,far])assert.equal(geo.drawRange.count,geo.userData.woodCount)
+shrubArt.setWinter(false)
+for(const geo of [close,medium,far])assert.equal(geo.drawRange.count,Infinity)
 console.log({paths:count,trees,shrubs,near})
