@@ -22,7 +22,7 @@ import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=12'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
-import {slopeLife} from './slope-life.js?v=7'
+import {slopeLife} from './slope-life.js?v=8'
 let troutLife,slopes
 import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=5'
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
@@ -552,7 +552,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=587'
+import {landscape} from './landscape.js?v=588'
 import {pedestrians} from './pedestrians.js?v=369'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=351'
 import {boulevardPair} from './boulevardPair.js?v=6'

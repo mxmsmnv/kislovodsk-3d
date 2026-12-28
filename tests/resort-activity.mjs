@@ -239,6 +239,45 @@ test('Near blades match the meadow on both sides of a camera cell and clear in w
  }
 })
 
+test('Low grass stays rooted and keeps its colour when the camera crosses a cell',()=>{
+ for(const mobile of [true,false]){
+  const root=new Group(),update=slopeLife(root,ground,mobile)
+  const x=-87802,z=67529,cam={position:new Vector3(x,ground(x,z)+2,z)}
+  update(cam,'summer',true)
+  const lawn=root.getObjectByName('Низкая трава')
+  assert.ok(lawn.visible&&lawn.count>100)
+  assert.ok(lawn.count*lawn.geometry.index.count/3<=(mobile?17280:64800))
+  const plants=()=>{
+   const entries=new Map()
+   for(let i=0;i<lawn.count;i++){
+    const m=lawn.instanceMatrix.array.subarray(i*16,i*16+16)
+    const [u,h,v]=m.subarray(12,15)
+    assert.ok(Math.abs(h-ground(u,v))<.05)
+    assert.ok(!roadAt(u,v,8,true)&&!resortPlantBlocked(u,v))
+    entries.set(m.join(','),lawn.instanceColor.array.slice(3*i,3*i+3))
+   }
+   return entries
+  }
+  const first=plants()
+  cam.position.x+=1
+  update(cam,'summer',true)
+  const second=plants()
+  let shared=0
+  for(const [key,color] of first)if(second.has(key)){
+   assert.deepEqual(second.get(key),color)
+   shared++
+  }
+  assert.ok(shared>first.size*.75)
+  update(cam,'winter',true)
+  assert.ok(!lawn.visible)
+  update(cam,'fall',true)
+  assert.ok(lawn.visible)
+  cam.position.y+=20
+  update(cam,'fall',true)
+  assert.ok(!lawn.visible)
+ }
+})
+
 test('Meadow clumps fill the foreground, follow the slope and stay within both budgets',()=>{
  const x=-87802,z=67529
  for(const mobile of [true,false]){

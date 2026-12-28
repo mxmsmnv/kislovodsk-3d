@@ -62,6 +62,12 @@ const groundCover=`
   // uniform colour of the pasture between individual shoots.
   float flecks=texture2D(landGrain,field/5.4).r-.5;
   surface*=clamp(1.+.56*patchiness+.62*moss+.52*flecks,.54,1.48);
+  // A second scale of low grass bridges the spaces between the shoots.
+  // Use the existing normal map as a mask for sunlit tips and darker roots.
+  float lowCover=cover*(1.-smoothstep(12.,48.,distanceToEye));
+  vec3 fineGrass=texture2D(grassNormal,uv*2.6+vec2(.13,.19)*flecks).rgb;
+  float tips=clamp(dot(fineGrass.xy-.5,vec2(.9,.6)),-.32,.32);
+  surface*=1.+lowCover*(tips*.47+.13*flecks);
   #if NUM_DIR_LIGHTS > 0
    vec3 sunDir=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
    vec2 tilt=texture2D(grassNormal,uv).xy*2.-1.;
