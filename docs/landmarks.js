@@ -1,7 +1,7 @@
 import {upperSport,upperCableStation,stationGrade} from './upper-sport.js?v=1'
 import {churches} from './churches.js?v=5'
 import {landau} from './landau.js?v=1'
-import {cathedralSDF} from './plaza.js?v=270'
+import {cathedralSDF} from './plaza.js?v=271'
 const {abs,min,max,floor,cos,sin,PI,hypot,atan2}=Math
 const plaster='#fff9e9',stone='#dec094',slate='#637983',bronze='#645142',metal='#5c6765',water='#59c3cf',gold='#e6b959',leaf='#367345'
 function col(o,x,z,h,r=.35,c=plaster){
@@ -1125,7 +1125,7 @@ function surbVardan(studio,height){
 import {narzan,smallCascade,cranes} from './heritage.js?v=4'
 import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=352'
 import {middlePark} from './middle-park.js?v=4'
-import {boulevard} from './boulevard.js?v=357'
+import {boulevard} from './boulevard.js?v=358'
 import {staircase} from './staircase.js?v=1'
 import {restoreModel} from './model-library.js?v=13'
 import {krugozor} from './krugozor.js?v=6'

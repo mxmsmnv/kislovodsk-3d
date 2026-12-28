@@ -9,9 +9,9 @@ export function bladeGeometry(count=36){
   const x=Math.cos(angle),z=Math.sin(angle)
   const radius=.32*Math.sqrt((i+.5)/count)
   const length=.57+.27*Math.sin(5.2*i+.2)+.12*Math.cos(1.9*i)
-  const width=.0115+.005*Math.cos(i*2.1)
+  const width=.016+.006*Math.cos(i*2.1)
   const lean=.045+.16*radius+.08*(1+Math.sin(i*4.7))
-  const light=.87+.13*Math.cos(i*5.7)
+  const light=.9+.16*Math.cos(i*5.7)
   const start=points.length/3
   for(const t of [0,.36,.73,1]){
    const twist=angle+.72*Math.sin(i*3.6)*t
@@ -25,7 +25,7 @@ export function bladeGeometry(count=36){
    for(const side of t===1?[0]:[-1,0,1]){
     const fold=side===0&&t<1?half*.44:0
     points.push(cx+dx*fold-dz*half*side,height,cz+dz*fold+dx*half*side)
-    colors.push(shade*(.85+.16*t),shade,shade*(.76+.16*t))
+    colors.push(shade*(.72+.21*t),shade*(1.07+.12*t),shade*(.62+.19*t))
     uv.push(.5+.5*side,t)
    }
   }
@@ -58,7 +58,7 @@ export function bladeMaterial(clock={value:0},reach=17){
   shader.uniforms.bladeReach=typeof reach==='number'?{value:reach}:reach
   shader.vertexShader='uniform float meadowTime,bladeReach;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   vec3 root=instanceMatrix[3].xyz;
+   vec3 root=(modelMatrix*instanceMatrix[3]).xyz;
    float range=distance(root,cameraPosition);
    float fade=${bladeFade};
    float tip=max(position.y,0.);
@@ -72,7 +72,7 @@ export function bladeMaterial(clock={value:0},reach=17){
    normal=normalize(normal*faceDirection*.48+skyward);
   `).replace('#include <opaque_fragment>',`
    // Deep shade inside the clump and a narrow highlight along each tip.
-   outgoingLight+=reflectedLight.indirectDiffuse*vec3(.14,.23,.09);
+   outgoingLight+=reflectedLight.indirectDiffuse*vec3(.12,.21,.08);
    outgoingLight*=1.09;
    #include <opaque_fragment>
   `)

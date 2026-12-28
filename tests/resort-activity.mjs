@@ -246,7 +246,12 @@ test('Low grass stays rooted and keeps its colour when the camera crosses a cell
   update(cam,'summer',true)
   const lawn=root.getObjectByName('Низкая трава')
   assert.ok(lawn.visible&&lawn.count>100)
-  assert.ok(lawn.count*lawn.geometry.index.count/3<=(mobile?17280:64800))
+  assert.ok(lawn.count*lawn.geometry.index.count/3<=(mobile?32760:147000))
+  assert.ok(lawn.geometry.attributes.position.count/5>=(mobile?42:70))
+  const colours=lawn.instanceColor.array
+  let leafy=0
+  for(let i=0;i<lawn.count;i++)if(colours[3*i+1]>1.5*colours[3*i])leafy++
+  assert.ok(leafy>lawn.count*.75)
   const plants=()=>{
    const entries=new Map()
    for(let i=0;i<lawn.count;i++){

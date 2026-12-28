@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
 import {plaza} from '../docs/plaza.js'
+import {beds,parterreRadius} from '../docs/parterre.js'
 import {clearance} from '../docs/clearance.js'
 import {timeCar} from '../docs/dmc-flight.js'
 
@@ -11,6 +12,20 @@ const paint={fillText(){},fillRect(){},scale(){},arc(){},beginPath(){},fill(){},
 globalThis.document={createElement:()=>({getContext:()=>paint})}
 const scene=new T.Scene()
 const resort=plaza(scene)
+const turf=scene.getObjectByName('Газоны Плаза')
+assert.ok(turf.count>1000)
+const lawns=[[51,31,16,13],[78,27,8,23],[46,6.3,25,8],[77,5,11,5]]
+const point=new T.Vector3(),triangles=beds(parterreRadius)
+for(let i=0;i<turf.count;i++){
+ point.fromArray(turf.instanceMatrix.array,i*16+12)
+ assert.ok(lawns.some(([x,z,w,d])=>Math.abs(point.x-x)<w/2-.4&&Math.abs(point.z-z)<d/2-.4))
+ assert.ok(triangles.every(tri=>tri.some(p=>
+  ((point.x-51)*p.x+(point.z-31)*p.y)/parterreRadius+parterreRadius/2<=-.55)))
+ assert.ok(Math.abs(point.y-.53)<.01)
+ const world=resort.site.localToWorld(point)
+ assert.ok(resort.courtyardAt(world.x,world.z))
+}
+assert.equal(resort.courtyardAt(245,671),false)
 const ring=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3)))
 const terrain=clearance(scene,[],resort,ring,()=>12)
 function at(u,w){
@@ -98,8 +113,6 @@ checkWalks({p:map.p.filter(a=>a[1].includes('Верхняя "Двушка"')),r:
 checkWalks({p:[],r:map.r.filter(a=>a[1]==='проспект Дзержинского')},[550,85,51],[586,12,-131])
 console.log('Entrance, park trail and city walkers, motion, visibility and altitude passed')
 
-import {beds} from '../docs/parterre.js'
-const triangles=beds(5.12)
 assert.equal(triangles.length,2)
 const vertices=triangles.flat()
 assert.equal(vertices.length,6)

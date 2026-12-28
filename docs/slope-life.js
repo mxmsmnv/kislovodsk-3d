@@ -3,7 +3,7 @@ import {inHighlands,inGum,roadAt} from './jily.js?v=35'
 import {inElbrus} from './elbrus-places.js?v=4'
 import {hillsideFir,hillsideFirMaterial,resortPlantBlocked} from './resort-life.js?v=13'
 import {gardenCrown,gardenMaterial} from './garden-crowns.js?v=7'
-import {bladeGeometry,bladeMaterial,bladeFade,bladeWind} from './grass-blades.js?v=1'
+import {bladeGeometry,bladeMaterial,bladeFade,bladeWind} from './grass-blades.js?v=2'
 
 // A single mask of bent, tapered blades serves all three crossing sprays.
 // Vary the direction and brightness within the clump, including its base.
@@ -137,24 +137,28 @@ function tiltGrass(mesh,dx,dz){
 // shoot keeps this layer inexpensive even when the camera is at ground level.
 function lowGrass(count){
  const positions=[],colours=[],indices=[]
+ // Small rosettes share a root area but fan out at different heights.
+ // Offset the centres and change the spread so no grid is visible from above.
+ const groupSize=7,groups=Math.ceil(count/groupSize)
  for(let i=0;i<count;i++){
-  const group=Math.floor(i/3),member=i%3
+  const group=Math.floor(i/groupSize),member=i%groupSize
   const angle=group*2.399963+.35*Math.sin(group*5.24)
-  const direction=angle+member*2.08
+  const direction=angle+member*2.4+.32*Math.sin(i*2.63)
   const dx=Math.cos(direction),dz=Math.sin(direction)
-  const radius=.48*Math.sqrt((group+.5)/Math.ceil(count/3))
-  const x=Math.cos(angle)*radius+.032*dx,z=Math.sin(angle)*radius+.032*dz
-  const height=.084+.1*(.5+.5*Math.cos(i*3.1))
-  const width=.009+.006*(.5+.5*Math.sin(i*1.13))
-  const lean=.049+.038*Math.sin(i*2.13)
+  const radius=.5*Math.sqrt((group+.5)/groups)
+  const root=.036+.045*(.5+.5*Math.sin(i*1.17))
+  const x=Math.cos(angle)*radius+root*dx,z=Math.sin(angle)*radius+root*dz
+  const height=.118+.156*(.5+.5*Math.cos(i*3.1))
+  const width=.011+.009*(.5+.5*Math.sin(i*1.13))
+  const lean=.069+.058*Math.sin(i*2.13)
   const index=positions.length/3
   const midX=x+dx*lean*.32,midZ=z+dz*lean*.32
   positions.push(x-width*dz,-.025,z+width*dx,x+width*dz,-.025,z-width*dx,
    midX-.65*width*dz,height*.54,midZ+.65*width*dx,
    midX+.65*width*dz,height*.54,midZ-.65*width*dx,x+dx*lean,height,z+dz*lean)
   indices.push(index,index+1,index+2,index+1,index+3,index+2,index+2,index+3,index+4)
-  const tint=.85+.15*Math.cos(i*4.3)
-  for(const light of [.58,.62,.93,.93,1.24])colours.push(tint*light*.87,tint*light,tint*light*.74)
+  const tint=.86+.14*Math.cos(i*4.3)
+  for(const light of [.48,.52,.91,.94,1.34])colours.push(tint*light*.86,tint*light,tint*light*.76)
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -236,9 +240,9 @@ export function slopeLife(scene,height,mobile,treeNearby){
  const blades=new T.InstancedMesh(bladeGeometry(mobile?24:36),bladeMaterial(clock,bladeReach),mobile?110:240)
  blades.name='Горные травинки'
  blades.receiveShadow=true
- const lawnReach=mobile?9:13
+ const lawnReach=mobile?8:12
  const lawnStep=mobile?1:.88
- const lawn=new T.InstancedMesh(lowGrass(mobile?15:24),bladeMaterial(clock,lawnReach),mobile?360:900)
+ const lawn=new T.InstancedMesh(lowGrass(mobile?42:70),bladeMaterial(clock,lawnReach),mobile?260:700)
  lawn.name='Низкая трава'
  lawn.receiveShadow=true
  const layers=[trees,shrubs,flowers]
@@ -275,7 +279,7 @@ export function slopeLife(scene,height,mobile,treeNearby){
  function plantGrass(x,y,z,size,angle,distance,dx,dz){
   if(grass.count>=grass.instanceMatrix.count)return
   tuftReach.setX(grass.count,distance)
-  put(grass,x,y,z,1.52*size,.67*size,shade,angle)
+  put(grass,x,y,z,1.65*size,.74*size,shade,angle)
   // Align both axes of the clump with the ground tangent. On the uphill
   // side this keeps the blades visible, while the downhill roots stay buried.
   tiltGrass(grass,dx,dz)
@@ -322,7 +326,7 @@ export function slopeLife(scene,height,mobile,treeNearby){
     const u=(a+.24*Math.sin(seed*1.31))*lawnStep,v=(b+.24*Math.cos(seed*1.72))*lawnStep
     const patch=.54*Math.sin(u*.41+Math.cos(v*.16))+.46*Math.cos(v*.32-u*.26)
     plant=null
-    if(patch>-.69&&!blocked(u,v)){
+    if(patch>-.82&&!blocked(u,v)){
      const h=height(u,v)
      if(Number.isFinite(h)&&h<1520){
       const dx=2*(height(u+.5,v)-h),dz=2*(height(u,v+.5)-h)
@@ -333,10 +337,10 @@ export function slopeLife(scene,height,mobile,treeNearby){
    cells.set(cell,plant)
    if(!plant)continue
    const {u,v,h,dx,dz,seed,patch}=plant
-   const damp=T.MathUtils.clamp(.57+.32*patch-.26*dz-.31*T.MathUtils.smoothstep(h,900,1520),0,1)
-   const width=lawnStep*(1.04+.21*Math.sin(seed))
-   shade.copy(green).lerp(dry,1-damp).multiplyScalar(.79+.24*damp)
-   const growth=.79+.52*damp+.18*Math.sin(seed*1.2)
+   const damp=T.MathUtils.clamp(.71+.29*patch-.26*dz-.35*T.MathUtils.smoothstep(h,900,1520),0,1)
+   const width=lawnStep*(1.09+.18*Math.sin(seed))
+   shade.copy(green).lerp(dry,(1-damp)**2).multiplyScalar(.87+.28*damp)
+   const growth=.87+.45*damp+.2*Math.sin(seed*1.2)
    put(lawn,u,h,v,width,growth,shade,seed*2.4)
    tiltGrass(lawn,dx,dz)
   }
@@ -387,8 +391,8 @@ export function slopeLife(scene,height,mobile,treeNearby){
   grass.count=0
   const active=new Map()
   const spring=season==='spring',fall=season==='fall'
-  green.set(fall?'#867538':spring?'#75a739':'#66853b')
-  dry.set(fall?'#c3a05d':spring?'#a9b865':'#b09c55')
+  green.set(fall?'#907a37':spring?'#86bc37':'#589c32')
+  dry.set(fall?'#c3a05d':spring?'#a9b865':'#a9a34d')
   const first=Math.floor(i*12/step),second=Math.floor(j*12/step)
   const nearby=[]
   for(let a=first-extent;a<=first+extent;a++){
@@ -400,7 +404,7 @@ export function slopeLife(scene,height,mobile,treeNearby){
     const {seed,u,v,h,size,moisture,dx,dz}=item
     const distance=(u-i*12)**2+(v-j*12)**2+(h-k*12)**2
     if(distance>range*range)continue
-    shade.copy(green).lerp(dry,1-moisture)
+    shade.copy(green).lerp(dry,(1-moisture)**2)
     plantGrass(u,h,v,size,seed*2.4,reach,dx,dz)
     if(distance<(mid+13)**2)nearby.push({item,distance})
    }
@@ -410,17 +414,17 @@ export function slopeLife(scene,height,mobile,treeNearby){
   nearby.sort((a,b)=>a.distance-b.distance)
   for(const {item,distance} of nearby){
    const {u,v,h,seed,size,moisture,dx,dz}=item
-   const count=distance<(close+13)**2?11+Math.floor(9*moisture):2
+   const count=distance<(close+13)**2?16+Math.floor(11*moisture):3
    for(let n=0;n<count;n++){
     const angle=seed*2.4+n*2.4
-    const radius=.76+.72*Math.sqrt(n)
+    const radius=.76+.66*Math.sqrt(n)
     const px=u+radius*Math.cos(angle),pz=v+radius*Math.sin(angle)
     if(blocked(px,pz))continue
     const level=height(px,pz)
     if(!Number.isFinite(level)||level>1520||Math.abs(level-h)>.69*radius)continue
-    const growth=.78+.19*Math.sin(seed+n*7.3)
-    shade.copy(green).lerp(dry,1-moisture)
-    shade.multiplyScalar(.85+.17*Math.cos(n*3.7+seed))
+    const growth=.86+.2*Math.sin(seed+n*7.3)
+    shade.copy(green).lerp(dry,(1-moisture)**2)
+    shade.multiplyScalar(.92+.16*Math.cos(n*3.7+seed))
     plantGrass(px,level,pz,size*growth,angle+.36,n<2?mid:close,dx,dz)
    }
   }

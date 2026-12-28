@@ -67,7 +67,12 @@ const groundCover=`
   float lowCover=cover*(1.-smoothstep(12.,48.,distanceToEye));
   vec3 fineGrass=texture2D(grassNormal,uv*2.6+vec2(.13,.19)*flecks).rgb;
   float tips=clamp(dot(fineGrass.xy-.5,vec2(.9,.6)),-.32,.32);
-  surface*=1.+lowCover*(tips*.47+.13*flecks);
+  surface*=1.+lowCover*(tips*.54+.17*flecks);
+  // Fresh sward is greener in hollows and paler on warm, dry ridges.
+  // Suppress this tint on exposed soil, autumn grass and snow.
+  float fresh=cover*(1.-fall)*(1.-snow);
+  vec3 verdure=mix(vec3(.92,1.12,.76),vec3(.71,1.24,.79),moisture);
+  surface*=mix(vec3(1.),verdure,fresh);
   #if NUM_DIR_LIGHTS > 0
    vec3 sunDir=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
    vec2 tilt=texture2D(grassNormal,uv).xy*2.-1.;
@@ -137,10 +142,12 @@ const mountainSurface=`
   float hollow=slopeShape.x*2.-1.;
   float shade=slopeShape.y;
   float moisture=clamp(.45-.26*n.z+.46*broad+.39*variation+.22*grain+.33*hollow+.21*shade,0.,1.);
-  vec3 meadow=mix(vec3(.285,.226,.102),vec3(.095,.187,.057),moisture);
-  meadow=mix(meadow,vec3(.044,.112,.039),smoothstep(.61,.92,moisture+.21*grain));
+  vec3 meadow=mix(vec3(.205,.226,.077),vec3(.071,.222,.054),moisture);
+  meadow=mix(meadow,vec3(.038,.15,.037),smoothstep(.61,.92,moisture+.21*grain));
   float lightness=clamp(.55+3.4*dot(grass,vec3(.24,.69,.07)),.48,1.47);
   meadow*=lightness*mix(.81,1.16,smoothstep(-.32,.33,broad+.55*variation));
+  float sward=smoothstep(.09,.73,moisture+.32*grain+.24*variation);
+  meadow*=mix(vec3(.94,1.,.96),vec3(.81,1.13,.87),sward);
   meadow*=mix(vec3(1.),vec3(.84,1.25,1.08),spring);
   meadow=mix(meadow,vec3(.292,.152,.043)*lightness,fall*.76);
   vec3 face;
