@@ -674,7 +674,7 @@ import {busTerminal,busTerminalAlias,drawTerminal,prepareTerminal,terminalBays,t
 import {isZmkBuilding,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
-import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=521'
+import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=522'
 import {horizon} from './horizon.js?v=375'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
@@ -691,7 +691,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=6'
-import {studio} from './studio.js?v=537'
+import {studio} from './studio.js?v=538'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=4'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -705,7 +705,7 @@ import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=5'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
-import {ranges,lakeBed,borgustan} from './ranges.js?v=577'
+import {ranges,lakeBed,borgustan} from './ranges.js?v=578'
 import {waterfront} from './waterfront.js?v=38'
 import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=525'
 import {approachView,approachStep} from './map-approach.js?v=2'
@@ -738,7 +738,7 @@ import {airNavigation} from './air-nav.js?v=1'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=19'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=20'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=4'
 import {liftPanel} from './dombay-panel.js?v=4'
 import {resortRoads,resortRivers} from './resort-roads.js?v=4'
@@ -751,7 +751,7 @@ import {horseRide,gaits} from './horse.js?v=277'
 import {mountainHerds} from './herds.js?v=4'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
-import {gumTerrain,buildGum,village} from './gum.js?v=13'
+import {gumTerrain,buildGum,village} from './gum.js?v=14'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
 import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=35'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
@@ -760,12 +760,12 @@ import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=578'
+import {roadMesh} from './jilyTerrain.js?v=579'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=578'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=579'
 let elbrus,elbrusScene
 let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=8'
@@ -1539,7 +1539,7 @@ function northernGarages(){
  }
  art.level('land')
 }
-import {facadeRelief} from './facade-relief.js?v=9'
+import {facadeRelief} from './facade-relief.js?v=10'
 import {crags} from './crags.js?v=7'
 import {roofDetails} from './roof-details.js?v=5'
 let facadeDetails,updateCrags,roofTrim
@@ -1878,10 +1878,10 @@ function fallbackAxle(){
 function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
 import {seasonalDetails} from './seasonal-details.js?v=7'
 let details
-import {canopyBatches,speciesAt} from './canopy.js?v=492'
+import {canopyBatches,speciesAt} from './canopy.js?v=493'
 import {fences} from './fences.js?v=32'
 import {visibleTrees} from './visible-trees.js?v=521'
-let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity
+let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity
 function forest(){
  showFences=fences(scene,touchDevice)
  canopy=canopyBatches(batch,touchDevice)
@@ -1891,10 +1891,14 @@ function forest(){
 function grow(X,Z){
  const arm=modes?.ground||cruise?0:dist*cos(pitch)
  const ex=X+arm*sin(yaw),ez=Z+arm*cos(yaw)
+ // A high camera can be directly above a tree. Account for vertical
+ // distance as well as the projected eye when selecting canopy detail.
+ const altitude=modes?.ground?0:cruise?max(0,cruise.y-height(X,Z)):dist*sin(pitch)
+ const elevation=altitude*altitude
  const step=dist>560?180:dist>210?85:touchDevice?34:52
  if(hypot(X-px,Z-pz)<step&&abs(dist-pd)<max(90,pd*.3)&&
-    (dist>560||hypot(ex-treeEyeX,ez-treeEyeZ)<step))return
- px=X;pz=Z;pd=dist;treeEyeX=ex;treeEyeZ=ez
+    (dist>560||hypot(ex-treeEyeX,ez-treeEyeZ,altitude-treeEyeY)<step))return
+ px=X;pz=Z;pd=dist;treeEyeX=ex;treeEyeZ=ez;treeEyeY=altitude
  obstacles.reset();plants.forEach(m=>m.count=0)
  details?.beginTrees()
  const a=city.trees,outer=max(520,clamp(dist*2.7,1000,4600)*viewRange)**2
@@ -1904,7 +1908,7 @@ function grow(X,Z){
   for(let j=-9;j<=9;j++)for(const u of [-6.4,6.4])for(const delta of [-3.5,3.5]){
    const v=j*14+delta,x=1460+u*ca-v*sa,z=441+u*sa+v*ca
    const s=2*(j+9)+(delta>0?1:0),r=min((x-X)**2+(z-Z)**2,(x-ex)**2+(z-ez)**2)
-   canopy.draw(put,obstacles,x,height(x,z),z,'thuja',s,11.7+.12*(s%6),r,on.real)
+   canopy.draw(put,obstacles,x,height(x,z),z,'thuja',s,11.7+.12*(s%6),r+elevation,on.real)
   }
  }
  for(let pass=0;pass<2;pass++)for(let i=0;i<a.length;i+=2){
@@ -2022,7 +2026,7 @@ function grow(X,Z){
   const s=floor(abs(x*19+z*13))%997
   const local=x>-275&&x<146&&z>205&&z<895?lowerParkCanopy(x,z,s):null
   const kind=local?.kind??speciesAt(x,z,s),h=local?.height??6+(s%31)*.32
-  const range=dist>560?r:min(r,(x-ex)**2+(z-ez)**2)
+  const range=elevation+(dist>560?r:min(r,(x-ex)**2+(z-ez)**2))
   const y=gorgeRocks.userData.treeGround(x,z,terrainSurface(roadVertex,x,z,20)+.05)
   if(y===undefined)continue
   canopy.draw(put,obstacles,x,y,z,kind,s,h,range,on.real)

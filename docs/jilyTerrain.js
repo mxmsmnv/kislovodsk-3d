@@ -1,4 +1,4 @@
-import {relief} from './ranges.js?v=577'
+import {relief} from './ranges.js?v=578'
 import * as T from './three.module.min.js'
 import {buildValley} from './narzan-valley.js?v=1'
 import {buildObservatory} from './observatory.js?v=1'

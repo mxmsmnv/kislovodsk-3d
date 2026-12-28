@@ -129,10 +129,49 @@ test('Tree levels retain the same height and crown spread without adding triangl
   }
   assert.ok(Math.abs(radius(near)-radius(mid))<.12,kind)
   const p=far.attributes.position
-  for(let i=0;i<12;i+=4){
+  for(let i=0;i<8;i+=4){
    // The lower edge of each card crosses the foot of the real trunk.
    const a=new T.Vector3().fromBufferAttribute(p,i),b=new T.Vector3().fromBufferAttribute(p,i+1)
    assert.ok(a.add(b).length()<.0001,kind)
   }
+  // The plan view occupies its own atlas region and covers the crown
+  // from above without adding triangles to the distant model.
+  const uv=far.attributes.uv
+  for(let i=8;i<12;i++){
+   assert.equal(p.getY(i),p.getY(8),kind)
+   assert.ok(uv.getY(i)>=.75&&uv.getY(i)<=1,kind)
+  }
+  assert.ok(p.getY(8)>.4&&p.getY(8)<.9,kind)
+  assert.ok(Math.abs((p.getX(11)-p.getX(8))*(p.getZ(11)-p.getZ(8)))>3,kind)
+ }
+})
+
+test('Deciduous trees retain the same principal limbs and leaf detail across both 3D levels',()=>{
+ for(const kind of ['birch','beech','ash']){
+  const near=canopyGeometry(kind,true),medium=canopyGeometry(kind,false)
+  const tips=geometry=>{
+   const points=[]
+   const {position,leafUV}=geometry.attributes
+   let sprays=0
+   for(let i=0;i<position.count;i++){
+    if(i<geometry.userData.woodCount){
+     assert.equal(leafUV.getY(i),0)
+     const p=new T.Vector3().fromBufferAttribute(position,i)
+     if(Math.hypot(p.x,p.z)>.3)points.push(p)
+    }else if(leafUV.getY(i)>0){
+     assert.ok(leafUV.getY(i)<.5)
+     sprays++
+    }
+   }
+   assert.ok(sprays>0,kind)
+   return points
+  }
+  const branches=tips(near),simplified=tips(medium)
+  assert.ok(simplified.length>0)
+  for(const tip of simplified){
+   assert.ok(branches.some(p=>tip.distanceTo(p)<.015),kind)
+  }
+  assert.ok(near.attributes.position.count/3<=(kind==='birch'?3444:3332),kind)
+  assert.ok(medium.attributes.position.count/3<=258,kind)
  }
 })

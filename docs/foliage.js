@@ -1,17 +1,62 @@
 import * as T from './three.module.min.js'
 
-// The three planes share a projection in summer and winter.
+// Two upright profiles and one plan view share an atlas in summer and winter.
 // Units are fractions of the tree's height and crown radius.
 const halfWidth=1.25
 const crownHeight=kind=>kind==='thuja'?1:kind==='fir'||kind==='spruce'?1.01:1.04
 const pixelX=x=>(1+x/halfWidth)*128
 const pixelY=(kind,y)=>(1-y/crownHeight(kind))*384
 
+// Draw the crown from above using nested rings of boughs. Winter retains
+// only the radiating limbs and small forks. Both views share one texture.
+export function crownAtlas(kind,seed,winter=false){
+ const canvas=document.createElement('canvas')
+ canvas.width=256;canvas.height=512
+ const ctx=canvas.getContext('2d')
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const fir=kind==='spruce'||kind==='fir',pine=kind==='pine'
+ ctx.save()
+ ctx.translate(128,64)
+ const extent=kind==='thuja'?48:fir?56:59
+ for(let i=0;i<36;i++){
+  const a=i*2.4+random()*.42
+  const reach=extent*(1-i/45)*(.82+.18*random())
+  const x=Math.cos(a)*reach,z=Math.sin(a)*reach
+  if(winter){
+   ctx.strokeStyle=kind==='birch'?'#dfd8c6':'#856c57'
+   ctx.lineWidth=2.2-i*.03
+   ctx.beginPath()
+   ctx.moveTo(0,0)
+   ctx.lineTo(x,z)
+   ctx.lineTo(x*.9-5*Math.sin(a),z*.9+5*Math.cos(a))
+   ctx.moveTo(x*.6,z*.6)
+   ctx.lineTo(x*.87+7*Math.sin(a),z*.87-7*Math.cos(a))
+   ctx.stroke()
+   continue
+  }
+  const tone=110+i*2.65-15*Math.cos(a)
+  const width=fir?5:pine?8:11
+  for(let j=0;j<25;j++){
+   const t=.36+.64*random(),w=width*(random()-.5)*2
+   const px=x*t-w*Math.sin(a),py=z*t+w*Math.cos(a)
+   const l=Math.min(255,Math.round(tone+44*random()))
+   ctx.fillStyle='rgb('+l+','+l+','+l+')'
+   const r=(fir?2:3.2)+random()*2.4
+   ctx.beginPath()
+   ctx.ellipse(px,py,r*(fir?1.67:1),r*.81,a,0,2*Math.PI)
+   ctx.fill()
+  }
+ }
+ ctx.restore()
+ // The side view keeps its original 256 × 384 resolution.
+ ctx.translate(0,128)
+ return canvas
+}
+
 // Painted at startup. Brightness encodes branch occlusion and sunlit tips.
 // The same alpha cutout is used by the directional shadow pass.
 export function foliage(kind,seed){
- const c=document.createElement('canvas')
- c.width=256;c.height=384
+ const c=crownAtlas(kind,seed)
  const g=c.getContext('2d')
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const fir=kind==='fir'||kind==='spruce',pine=kind==='pine',spire=kind==='thuja'
@@ -74,28 +119,37 @@ export function foliage(kind,seed){
  const tex=new T.CanvasTexture(c)
  tex.colorSpace=T.SRGBColorSpace
  const mat=new T.MeshLambertMaterial({map:tex,alphaTest:.36,side:T.DoubleSide})
+ mat.userData.crown=true
  mat.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;')
  }
  return mat
 }
 
-// Lean the three crowns apart so the tree also has volume from above.
-// Six triangles per tree. A two-sided card has one shared lighting normal.
+// Keep six triangles per tree. The horizontal card fills the gap
+// between the two profiles when the camera looks down on the forest.
 export function crownMesh(kind){
  const pos=[],uv=[],norm=[],ids=[]
  // A shared foot prevents the three cards from drawing displaced trunks.
- const lean=kind==='thuja'?.34:.46
+ const lean=.14
  const top=crownHeight(kind)
- for(let i=0;i<3;i++){
-  const a=i*Math.PI*2/3,x=Math.cos(a),z=Math.sin(a),k=pos.length/3
+ for(let i=0;i<2;i++){
+  const a=i*Math.PI/2,x=Math.cos(a),z=Math.sin(a),k=pos.length/3
   for(const y of [0,1])for(const s of [-1,1]){
    const offset=y*lean
-   pos.push(x*s*halfWidth-z*offset,y*top,z*s*halfWidth+x*offset);uv.push((s+1)/2,y)
+   pos.push(x*s*halfWidth-z*offset,y*top,z*s*halfWidth+x*offset);uv.push((s+1)/2,y*.75)
    norm.push(s*x-z*.45,.16+.52*y,s*z+x*.45)
   }
   ids.push(k,k+1,k+2,k+2,k+1,k+3)
  }
+ const height=kind==='spruce'||kind==='fir'?.46:kind==='pine'?.78:.73
+ const size=.94
+ for(const z of [-1,1])for(const x of [-1,1]){
+  pos.push(x*size,height,z*size)
+  uv.push(.5+x*.25,.875-z*.125)
+  norm.push(.25*x,.91,.25*z)
+ }
+ ids.push(8,10,9,9,10,11)
  const g=new T.BufferGeometry()
  for(const [name,v,n] of [['position',pos,3],['uv',uv,2],['normal',norm,3]])g.setAttribute(name,new T.Float32BufferAttribute(v,n))
  g.setIndex(ids)

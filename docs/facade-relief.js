@@ -141,14 +141,28 @@ function steps(strip){
 }
 
 function cornice(strip){
- strip(0,-.17,.053,1,.17,.106,'#cac0ac')
+ strip(0,-.17,.053,1,.17,.106,'#cac0ac',0,27)
  strip(0,-.06,.109,1,.12,.218,'#ece4d4')
 }
 
 function plinth(strip){
- // Carry the band below the facade datum to overlap the foundation.
- strip(0,-.13,.038,1,.66,.076,'#9e978c')
+ // The underside stays buried, and the coping covers the top of the band.
+ strip(0,-.13,.038,1,.66,.076,'#9e978c',0,19)
  strip(0,.22,.052,1,.06,.104,'#c6bcb0',.028)
+}
+
+// The opening sits on the building datum, independent of the slope
+// below it. The projecting sill is separate from the ground-level coping.
+function cellar(strip){
+ const stone='#bcb6aa'
+ strip(0,0,.019,1.06,.42,.038,'#404e55',0,16)
+ for(const side of [-1,1]){
+  strip(side*.53,0,.048,.075,.46,.096,stone,0,19,side*.034)
+  strip(side*.21,0,.061,.025,.39,.06,'#7e827f',0,19)
+ }
+ strip(0,.225,.053,1.14,.068,.106,stone,0,24)
+ strip(0,-.23,.068,1.17,.067,.136,stone,.025,23)
+ strip(0,.015,.062,1.02,.025,.056,'#7e827f',0,16)
 }
 
 function downpipe(){
@@ -207,7 +221,8 @@ export function facadeRelief(scene,compact=false,ground,road){
  const doors=batch(profile(entrance),compact?18:64)
  const stairs=batch(profile(steps),doors.instanceMatrix.count)
  doors.castShadow=true
- const meshes=[frames,eaves,bases,drains,balconies,sashes,glass,doors,stairs]
+ const cellars=batch(profile(cellar),compact?8:24,glassMaterial)
+ const meshes=[frames,eaves,bases,drains,balconies,sashes,glass,doors,stairs,cellars]
  const frontsByBuilding=new Map()
  const streetRange=compact?42:72
  const radius=compact?160:260,windowRange=compact?98:155
@@ -305,7 +320,7 @@ export function facadeRelief(scene,compact=false,ground,road){
  // Sample the actual triangulated surface only when an edge first comes
  // into view. The same samples can be reused throughout the walk.
  function foundation(wall){
-  const {x,z,dx,dz,length,base,top,floors}=wall
+  const {x,z,dx,dz,length,base,top,floors,bays}=wall
   const count=Math.ceil(length),step=length/count
   const samples=[]
   // Never cover the bottom of the first window on the uphill side.
@@ -318,22 +333,40 @@ export function facadeRelief(scene,compact=false,ground,road){
    if(road?.(u,v)||road?.(u-.22*dz,v+.22*dx))return []
    const grade=ground?ground(u-.08*dz,v+.08*dx):base
    if(!Number.isFinite(grade))return []
-   samples.push(Math.min(grade,limit))
+   samples.push(grade)
   }
   // Keep one strip on a straight grade. Break it at changes of slope so
   // the cap follows the ground and the lower edge stays embedded.
   const strips=[]
   let start=0
   function addStrip(end){
-   strips.push({
-    offset:(start+end)*step/2-length/2,
-    width:(end-start)*step,
-    y:(samples[start]+samples[end])/2,
-    rise:samples[end]-samples[start]
-   })
+   // Cut the strip where the real grade reaches the sill clearance.
+   // Clamping sample heights would create a false horizontal ledge.
+   const a=samples[start],b=samples[end]
+   if(Math.min(a,b)<limit){
+    const l=a>limit?(limit-a)/(b-a):0
+    const r=b>limit?(limit-a)/(b-a):1
+    strips.push({
+     offset:(start+(l+r)*(end-start)*.5)*step-length/2,
+     width:(r-l)*(end-start)*step,
+     y:(Math.min(a,limit)+Math.min(b,limit))*.5,
+     rise:Math.min(b,limit)-Math.min(a,limit)
+    })
+   }
    start=end
   }
-  for(let end=2;end<=count;end++){
+  for(let end=1;end<=count;end++){
+   // Keep the base clear of author-placed doors and other fixtures.
+   if(wall.covered){
+    const first=Math.floor((end-1)*bays/count)
+    const last=Math.ceil(end*bays/count)-1
+    if(wall.covered.has(first*floors)||wall.covered.has(last*floors)){
+     if(start<end-1)addStrip(end-1)
+     start=end
+     continue
+    }
+   }
+   if(end===start+1)continue
    const pitch=(samples[end]-samples[start])/(end-start)
    for(let i=start+1;i<end;i++){
     if(Math.abs(samples[i]-samples[start]-pitch*(i-start))<=.07)continue
@@ -341,8 +374,18 @@ export function facadeRelief(scene,compact=false,ground,road){
     break
    }
   }
-  addStrip(count)
+  if(start<count)addStrip(count)
   return strips
+ }
+
+ function cellarSite(wall,u,v){
+  const {dx,dz,base}=wall
+  // Require a clear margin above the coping along the full sill.
+  for(const along of [-.59,0,.59])for(const depth of [.04,.14]){
+   const x=u+along*dx-depth*dz,z=v+along*dz+depth*dx
+   if(road?.(x,z)||!(ground(x,z)<=base-1.02))return false
+  }
+  return true
  }
 
  function entryFront(wall){
@@ -444,7 +487,7 @@ export function facadeRelief(scene,compact=false,ground,road){
      place(bases,wall,x+dx*offset,y,z+dz*offset,width,1,rise)
     }
     // Keep the pipe inside the space between the corner and the first jamb.
-    if(wall.foundation.length&&length/bays>=2.6&&top-base<=15){
+    if(wall.foundation.length&&!wall.covered?.has(0)&&length/bays>=2.6&&top-base<=15){
      const offset=.23-length/2,u=x+dx*offset,v=z+dz*offset
      const y=ground?ground(u-.15*dz,v+.15*dx):base
      if(Number.isFinite(y)&&top-y>.3)place(drains,wall,u,y,v,1,top-y)
@@ -467,6 +510,16 @@ export function facadeRelief(scene,compact=false,ground,road){
       place(doors,wall,u,site.y,v,1,1)
       place(stairs,wall,u,site.y,v,1,site.rise)
       hasDoor=true
+     }
+    }
+    if(roadsReady&&ground&&wall.apartments&&wall.foundation?.length&&!site&&
+       cellars.count<cellars.instanceMatrix.count&&distance<=streetRange){
+     sphere.center.set(u,base-.42,v)
+     sphere.radius=.68
+     if(frustum.intersectsSphere(sphere)&&eye.distanceTo(sphere.center)<streetRange){
+      wall.cellars??=[]
+      wall.cellars[j]??=cellarSite(wall,u,v)
+      if(wall.cellars[j])place(cellars,wall,u,base-.42,v,1,1)
      }
     }
     if(loggia&&distance<windowRange*.95&&balconies.count<balconies.instanceMatrix.count&&

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resortTerrain} from '../docs/resort-terrain.js'
-import {resortLakes} from '../docs/resort-data.js'
+import {resortLakes,dombayLine,arkhyzLine,resortStreets} from '../docs/resort-data.js'
 import {elbrusTerrain,valleyRibbon} from '../docs/elbrus.js'
 import {elbrusBounds,registerElbrus} from '../docs/elbrus-places.js'
 import {valleyPaths} from '../docs/elbrus-sites.js'
@@ -12,6 +12,38 @@ import {registerResortFeatures} from '../docs/resort-features.js'
 const bytes=name=>Uint8Array.from(readFileSync(new URL('../docs/'+name,import.meta.url))).buffer
 const resort=resortTerrain(bytes('resort-relief.bin'))
 const elbrus=elbrusTerrain(bytes('elbrus-height.bin'))
+
+test('Ridge diagonals follow the surrounding survey without adding vertices or faces',()=>{
+ const {geometry}=resort
+ const {position}=geometry.attributes
+ assert.equal(position.count,258332)
+ assert.equal(geometry.index.count/3,513721)
+ for(const [x,z,expected] of [[-93800,69000,2293.35],[-76600,56600,2347.3],[-126600,33800,2062.55]]){
+  assert.ok(Math.abs(resort.surface(x,z,true)-expected)<.001)
+  const corners=[]
+  for(let i=0;i<position.count;i++){
+   if(Math.abs(position.getX(i)-x)===200&&Math.abs(position.getZ(i)-z)===200)corners.push(i)
+  }
+  assert.equal(corners.length,4)
+  const faces=[]
+  for(let i=0;i<geometry.index.count;i+=3){
+   const tri=geometry.index.array.subarray(i,i+3)
+   if(tri.every(j=>corners.includes(j)))faces.push(tri)
+  }
+  assert.equal(faces.length,2)
+  const shared=faces[0].filter(i=>faces[1].includes(i))
+  assert.equal(shared.length,2)
+  assert.ok(Math.abs((position.getY(shared[0])+position.getY(shared[1]))/2-expected)<.001)
+  // The two triangles must remain consistently wound after the flip.
+  for(const [a,b,c] of faces){
+   const dx=position.getX(b)-position.getX(a),dz=position.getZ(b)-position.getZ(a)
+   assert.ok(dz*(position.getX(c)-position.getX(a))-dx*(position.getZ(c)-position.getZ(a))>0)
+  }
+ }
+ for(const line of [dombayLine,arkhyzLine,...resortStreets.map(([, ,line])=>line)]){
+  assert.ok(line.every(([, ,h])=>h<2380))
+ }
+})
 
 test('Kara-Kyol shoreline stays below the water surface',()=>{
  for(const [name,level,outline] of resortLakes){

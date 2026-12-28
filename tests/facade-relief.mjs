@@ -104,7 +104,7 @@ test('No foundation or downpipe projects into a road or under a passage',()=>{
  camera.position.set(6,4,20)
  camera.lookAt(6,4,5)
  detail.update(camera,{houses:true,private:true})
- assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0,0,0])
+ assert.deepEqual(scene.children.map(mesh=>mesh.count),[6,1,0,0,0,0,0,0,0,0])
 })
 
 test('Only unoccupied apartment fronts receive projecting balconies above street level',()=>{
@@ -166,7 +166,7 @@ test('Tilting sashes and glazed sections stay within existing bay and floor clea
    }
   }
   const sum=scene.children.reduce((n,mesh)=>n+mesh.instanceMatrix.count*mesh.geometry.index.count/3,0)
-  assert.ok(sum<=(compact?45500:139000))
+  assert.ok(sum<=(compact?41472:124856))
   camera.position.z=126
   detail.update(camera,on)
   assert.equal(sashes.count+glass.count,0)
@@ -246,6 +246,10 @@ test('Entrances wait for the road index and avoid the outer step, steep slopes a
   assert.equal(frames.count,reason==='existing'?34:35-count)
   if(reason==='existing'){
    const m=new T.Matrix4()
+   for(let i=0;i<bases.count;i++){
+    bases.getMatrixAt(i,m)
+    assert.ok(Math.abs(m.elements[12]-12)-Math.abs(m.elements[0])*.5>=1)
+   }
    for(let i=0;i<frames.count;i++){
     frames.getMatrixAt(i,m)
     assert.ok(m.elements[12]!==12||m.elements[13]>2)
@@ -293,5 +297,62 @@ test('Splayed reveals, drip edges and balcony brackets share the existing geomet
   const brackets=new Set()
   for(let i=0;i<q.count;i++)if(q.getY(i)<-.26&&q.getZ(i)<.03)brackets.add(Math.sign(q.getX(i)))
   assert.deepEqual([...brackets].sort(),[-1,1])
+ }
+})
+
+test('An uphill plinth ends at the first sill clearance without becoming horizontal',()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,500)
+ const ground=x=>-.4+x*.1
+ const detail=facadeRelief(scene,false,ground)
+ const points=[[0,0],[12,0],[12,10],[0,10]].map(p=>new T.Vector2(...p))
+ detail.add(0,'private',points,2,0,8,2,3)
+ camera.position.set(6,4,20)
+ camera.lookAt(6,4,5)
+ detail.update(camera,{houses:true,private:true})
+ const bases=scene.children[2],matrix=new T.Matrix4()
+ assert.equal(bases.count,1)
+ bases.getMatrixAt(0,matrix)
+ const a=new T.Vector3(-.5,0,.08).applyMatrix4(matrix)
+ const b=new T.Vector3(.5,0,.08).applyMatrix4(matrix)
+ assert.ok(Math.abs(a.x)<.0001)
+ assert.ok(Math.abs(b.x-7.4)<.0001)
+ for(const point of [a,b])assert.ok(Math.abs(point.y-ground(point.x))<.0001)
+})
+
+test('Basement openings only occupy exposed wall above a clear, continuous grade',()=>{
+ for(const reverse of [true,false])for(const obstruction of ['none','road','slope','custom']){
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.1,500)
+  const points=[[0,0],[24,0],[24,10],[0,10]].map(p=>new T.Vector2(...p))
+  if(reverse)points.reverse()
+  const ground=(x,z)=>obstruction==='slope'&&z>10.1?-.8:-1.44+.05*x
+  const detail=facadeRelief(scene,false,ground,(x,z)=>obstruction==='road'&&z>10.11)
+  detail.add(0,'apart',points,reverse?0:2,0,16,5,7)
+  if(obstruction==='custom'){
+   const panel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+   panel.userData.staticCity=true
+   panel.setMatrixAt(0,new T.Matrix4().makeScale(3,2,.4).setPosition(2,1,10.2))
+   scene.add(panel)
+  }
+  detail.reserveFronts()
+  camera.position.set(12,6,32)
+  camera.lookAt(12,6,10)
+  const on={houses:true,apart:true}
+  detail.update(camera,on)
+  const windows=scene.children[9]
+  assert.equal(windows.count,obstruction==='none'?2:0)
+  const m=new T.Matrix4(),vertices=windows.geometry.attributes.position
+  for(let i=0;i<windows.count;i++){
+   windows.getMatrixAt(i,m)
+   for(let j=0;j<vertices.count;j++){
+    const p=new T.Vector3().fromBufferAttribute(vertices,j).applyMatrix4(m)
+    assert.ok(p.y<0&&p.y>ground(p.x,p.z)+.25)
+    assert.ok(p.z>=10&&p.z<10.15)
+   }
+  }
+  camera.position.z=127
+  detail.update(camera,on)
+  assert.equal(windows.count,0)
+  detail.update(camera,{...on,apart:false})
+  assert.equal(windows.count,0)
  }
 })

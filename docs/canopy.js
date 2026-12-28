@@ -1,5 +1,5 @@
 import {reliefNoise} from './relief-noise.js?v=206'
-import {foliage,crownMesh} from './foliage.js?v=207'
+import {foliage,crownMesh,crownAtlas} from './foliage.js?v=208'
 // Species mix follows the national park's published flora. These are
 // illustrative communities, not individual tree identifications.
 // https://kispark.ru/upload/iblock/28a/28abb40935b91074a3b8be5347f8b304.pdf
@@ -213,63 +213,115 @@ export function canopyGeometry(kind,detailed){
    if(detailed&&i===1)start[1]-=.008
    stem(start,trunk(b*.89),rootRadius-.053*a,rootRadius-.053*b,detailed?(i?8:12):5,wood,true)
   }
-  if(detailed&&birch)for(let i=2;i<10;i++){
-   const y=(i+.24)*.05
-   stem(trunk(y),trunk(y+.004),.069-.055*y,.069-.055*y,7,new T.Color(0x574b42))
+  if(detailed&&birch){
+   // Broken patches of dark bark follow the actual trunk rather than
+   // circling it like bands. Keep each patch on a single trunk section.
+   const scar=new T.Color(0x574b42)
+   for(let i=0;i<14;i++){
+    const level=i%5,t=.25+.44*random(),k=Math.floor(random()*8)
+    const length=1+Math.floor(random()*3)
+    const lower=trunk(.89*level/levels),upper=trunk(.89*(level+1)/levels)
+    const point=(j,dy)=>{
+     const f=t+dy,a=tau*j/8,r=rootRadius-.053*(level+f)/levels+.001
+     const p=lower.map((v,k)=>v+(upper[k]-v)*f)
+     return [p[0]+cos(a)*r,p[1],p[2]+sin(a)*r]
+    }
+    for(let j=k;j<k+length;j++){
+     const a=point(j,0),b=point(j+1,0)
+     const c=point(j+1,.055),d=point(j,.055)
+     face(a,d,b,scar,.85);face(b,d,c,scar,.85)
+    }
+   }
   }
-  const count=detailed?10:6,limbs=[]
-  for(let i=0;i<count;i++){
-   const f=i/count,a=i*2.4+.34*random(),r=(.62+.12*random())*(1-.56*f)
-   const x=r*cos(a),z=r*sin(a),y=(pine?.62:birch?.47:.51)+(pine?.31:.4)*f
-   const start=trunk(y-(pine?.12:.26))
-   const joint=[x*.39,y-(pine?.068:.11),z*.39],tip=[x,y,z]
-   stem(start,joint,.034,.021,detailed?5:4)
-   stem(joint,tip,.022,.007,detailed?4:3)
-   const light=.74+.27*f+.32*random(),leaves=[]
-   for(let j=0;j<(detailed?4:0);j++){
-    const t=j*1.57+a,drop=birch?.13:pine?.048:.085
-    const u=x+.27*cos(t),v=y+(random()-.48)*drop*2,w=z+.27*sin(t)
-    const fork=[x*.78,y-(pine?.068:.11)*.36,z*.78]
-    stem(fork,[u,v,w],.012,.004,4)
-    if(!pine){
-     const end=[u+.11*cos(t),v+(birch?-.14:.08),w+.11*sin(t)]
+  if(pine){
+   const limbs=[],count=detailed?10:6
+   for(let i=0;i<count;i++){
+    const f=i/count,a=i*2.4+.34*random(),r=(.62+.12*random())*(1-.56*f)
+    const x=r*cos(a),z=r*sin(a),y=.62+.31*f
+    const joint=[x*.39,y-.068,z*.39]
+    stem(trunk(y-.12),joint,.034,.021,detailed?5:4)
+    stem(joint,[x,y,z],.022,.007,detailed?4:3)
+    const light=.74+.27*f+.32*random(),leaves=[]
+    for(let j=0;j<(detailed?4:0);j++){
+     const t=j*1.57+a
+     const u=x+.27*cos(t),v=y+(random()-.48)*.096,w=z+.27*sin(t)
+     stem([x*.78,y-.068*.36,z*.78],[u,v,w],.012,.004,4)
+     leaves.push([u,v,w])
+    }
+    limbs.push({x,y,z,f,leaves,light})
+   }
+   for(const {x,y,z,f,leaves,light} of limbs){
+    if(detailed)cluster(x,y,z,.397-.081*f,.103,light,8,5)
+    else cluster(x,y-.025,z,.52-.075*f,.135,light,5,3)
+    for(const [u,v,w] of leaves){
+     cluster(u,v,w,.19,.066,light*1.12,4,3)
+     const angle=Math.atan2(w,u)+.24*sin(13*u+7*w)
+     shoot(u,v,w,angle,.025,light*1.2,true)
+    }
+   }
+   cluster(0,.847,0,.49,detailed?.159:.192,1.09,detailed?8:6,detailed?4:3)
+  }else{
+   const ash=kind==='ash',limbs=[]
+   // Match the six principal limbs across LODs independently of how many
+   // polygons the trunk and the tips use.
+   seed=831+37*species.indexOf(kind)
+   for(let i=0;i<(detailed?10:6);i++){
+    const f=i/10,a=i*2.4+.35*random(),light=.76+.27*f+.26*random()
+    const r=(.65+.09*random())*(1-(birch?.53:ash?.61:.48)*f)
+    const y=(birch?.47:.51)+(ash?.36:.4)*f+.038*(random()-.5)
+    const x=r*cos(a),z=r*sin(a)
+    const joint=[x*.44,y-(birch?.042:ash?.17:.094),z*.44]
+    const tip=[x,y,z]
+    limbs.push({a,light,tip,joint,twigs:[]})
+   }
+   for(const {a,tip,joint,twigs} of limbs){
+    const [x,y,z]=tip
+    stem(trunk(y-(ash?.31:.26)),joint,.034,.021,detailed?5:4)
+    stem(joint,tip,.022,.007,detailed?4:3)
+    if(!detailed)continue
+    for(let j=0;j<4;j++){
+     const t=a+(j%2?1:-1)*(.43+.57*j+.25*random())
+     const reach=.22+.09*random()
+     const start=joint.map((v,k)=>v+(tip[k]-v)*(.44+j*.18))
+     const u=x+reach*cos(t),v=y+(random()-.45)*(birch?.14:.16),w=z+reach*sin(t)
+     const end=[u+.095*cos(t),v+(birch?-.14:ash?.082:.053),w+.095*sin(t)]
+     stem(start,[u,v,w],.012,.004,4)
      stem([u,v,w],end,.005,.001,3)
-    }
-    leaves.push([u,v,w])
-   }
-   limbs.push({x,y,z,f,leaves,light})
-  }
-  woodCount=pos.length/3
-  for(const {x,y,z,f,leaves,light} of limbs){
-   // Use the inner cluster for shaded foliage and spend its outer
-   // triangles on lacy sprays at the tips of the secondary branches.
-   if(detailed&&!pine)cluster(x,y,z,.336-.081*f,.142,light,6,4)
-   else if(detailed)cluster(x,y,z,.397-.081*f,.103,light,8,5)
-   else {
-    // The outer leaf sprays disappear at this level. Fold their extent
-    // into the main branch, with a flatter silhouette for the pine.
-    const width=(pine?.52:.58)-.075*f
-    const drop=birch?.058:pine?.025:.045
-    cluster(x,y-drop,z,width,pine?.135:.206,light,5,3)
-   }
-   if(detailed)for(const [u,v,w] of leaves){
-    if(pine)cluster(u,v,w,.19,.066,light*1.12,4,3)
-    else cluster(u,v,w,.14,birch?.105:.084,light*1.12,4,3)
-    const angle=Math.atan2(w,u)+.24*sin(13*u+7*w)
-    const droop=birch?-.115:pine?.025:.038*sin(8*v+angle)
-    shoot(u,v,w,angle,droop,light*1.2,pine)
-    if(!pine){
-     const cross=angle+1.25*sin(11*w+13*v)
-     shoot(u,v+.052,w,cross,.082*cos(19*u),light*1.02,false,.91)
-     shoot(u,v-.053,w,angle-.92,-.068,light*.94,false,.84)
-     shoot(u,v,w,angle+1.6,.05*sin(angle*2),light*1.12,false,.89)
+     twigs.push({t,point:[u,v,w],end})
     }
    }
-  }
-  cluster(0,.847,0,detailed&&!pine?.38:.49,detailed?.159:.192,1.09,detailed?8:6,detailed?4:3)
-  if(detailed&&!pine)for(let i=0;i<10;i++){
-   const a=i*2.4
-   shoot(.19*cos(a),.87+.028*sin(i),.19*sin(a),a,.04*sin(i*3),1.18,false,.92)
+   woodCount=pos.length/3
+   for(const {a,tip,joint,twigs,light} of limbs){
+    // A small inner tuft shades the branch junction. The outer canopy
+    // is open to the sky, made of intersecting, alpha-cut leaf sprays.
+    const [x,y,z]=tip
+    if(!detailed){
+     const width=birch?.46:.47
+     cluster(x,y-(birch?.058:.045),z,width,birch?.21:.19,light,3,3)
+     shoot(x,y,z,a,birch?-.11:.065,light*1.2,false,1.58)
+     continue
+    }
+    cluster(x,y,z,.22,.122,light*.86,4,3)
+    for(const {t,point,end} of twigs){
+     const [u,v,w]=point
+     const [ex,ey,ez]=end
+     const drop=birch?-.104:ash?.048:.021
+     shoot(u,v,w,t,drop,light*1.13,false,.76)
+     shoot(u,v,w,t+1.17,drop+.033,light*.96,false,.83)
+     shoot(u,v,w,t-1.22,drop-.027,light*1.03,false,.76)
+     shoot(ex,ey,ez,t,drop*.45,light*1.16,false,.67)
+     shoot(ex,ey,ez,t+1.49,drop*.57,light*.94,false,.61)
+     shoot(ex,ey,ez,t-1.38,drop*.61,light*1.02,false,.62)
+    }
+    shoot(...joint,a+.9,.074,light*.81,false,.95)
+    shoot(...joint,a-.9,.018,light*.95,false,.96)
+    shoot(x,y,z,a+.2,birch?-.081:.043,light*1.05,false,.92)
+   }
+   if(detailed)for(let i=0;i<9;i++){
+    const a=i*2.4
+    shoot(.16*cos(a),.89+.022*sin(i),.16*sin(a),a,.06+.084*sin(i*3),1.18,false,.86)
+   }
+   else cluster(0,.847,0,.49,.192,1.09,6,3)
   }
  }
  const geometry=new T.BufferGeometry()
@@ -290,8 +342,7 @@ export function canopyGeometry(kind,detailed){
 // The same six distant triangles show bare branches in winter. Paint the
 // silhouette once per deciduous species, only when that season is selected.
 function winterCrown(kind){
- const canvas=document.createElement('canvas')
- canvas.width=256;canvas.height=384
+ const canvas=crownAtlas(kind,938+species.indexOf(kind),true)
  const g=canvas.getContext('2d')
  const birch=kind==='birch'
  g.strokeStyle=birch?'#dacfc1':'#8a755e'
@@ -447,9 +498,12 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
   const w=radius[kind]*h,angle=seed*2.4
   obstacles.crown(x,z,w*1.34,y+h*1.13)
   const [near,medium,distant]=speciesMeshes.get(kind)
-  const mesh=range<(mobile?46:68)**2&&near.count<near.instanceMatrix.count?near:medium
+  // Stagger transitions among neighbouring trees so a whole stand
+  // does not switch silhouette on the same frame.
+  const blend=.88+.24*((seed*37)%101)/100
+  const mesh=range<(mobile?46:68)**2*blend&&near.count<near.instanceMatrix.count?near:medium
   const tint=new T.Color(real?0xfffcea:0xd9ffff).multiplyScalar(.84+(seed%8)*.054)
-  if(range<(mobile?96:138)**2&&mesh.count<mesh.instanceMatrix.count){
+  if(range<(mobile?96:138)**2*blend&&mesh.count<mesh.instanceMatrix.count){
    put(mesh,x,y,z,w,h,w,tint,angle)
   }else{
    // The painted crown encodes light in sRGB, so it needs a linear gain.

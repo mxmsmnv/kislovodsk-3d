@@ -1,23 +1,77 @@
 import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
-import {relief} from './ranges.js?v=577'
+import {relief} from './ranges.js?v=578'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=32'
 import {river,bridge} from './mara-terrain.js?v=10'
-import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets} from './resort-data.js?v=4'
+import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=5'
 import {arkhyzLines} from './arkhyz-lifts.js?v=1'
 import {resortPlaces} from './dombay-places.js?v=5'
 import {buildDombay} from './dombay-scene.js?v=5'
-import {sofiaFalls} from './sofia.js?v=1'
+import {sofiaFalls,sofiaPoint} from './sofia.js?v=1'
 import {resortActivity} from './resort-activity.js?v=1'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
 import {resortLife} from './resort-life.js?v=7'
-import {village} from './gum.js?v=13'
+import {village} from './gum.js?v=14'
 
 const {hypot,atan2,PI}=Math
+
+// The outer mountain grid has 400 m cells. Either diagonal can connect
+// their four surveyed corners. Use the surrounding samples to choose the
+// one that better follows a ridge or gully without inventing extra heights.
+function alignRidges(geometry){
+ const p=geometry.attributes.position,indices=geometry.index.array.slice()
+ const grid=new Map(),pairs=new Map()
+ const key=(x,z)=>x*100000+z
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i)
+  if(x%400===0&&z%400===0)grid.set(key(x,z),p.getY(i))
+ }
+ // Keep the high-altitude lift corridors and the waterfall's bed intact.
+ const protectedAreas=resortLifts.map(([,,line])=>{
+  const [x,z]=line[0],[u,v]=line.at(-1)
+  return [Math.min(x,u)-800,Math.min(z,v)-800,Math.max(x,u)+800,Math.max(z,v)+800]
+ })
+ const [fx,fz]=sofiaPoint
+ protectedAreas.push([fx-400,fz-400,fx+400,fz+400])
+ for(let i=0;i<indices.length;i+=3){
+  let a=indices[i],b=indices[i+1],c=indices[i+2]
+  // All mapped roads, rivers and the lake lie below this elevation.
+  if(Math.min(p.getY(a),p.getY(b),p.getY(c))<1500)continue
+  for(let j=0;j<3;j++){
+   const x=p.getX(a),z=p.getZ(a),u=p.getX(b),v=p.getZ(b)
+   if(Math.abs(x-u)===400&&Math.abs(z-v)===400&&x%400===0&&z%400===0){
+    const id=key(Math.min(x,u),Math.min(z,v))
+    const other=pairs.get(id)
+    if(!other){pairs.set(id,{offset:i,a,b,c});break}
+    const d=other.c,left=Math.min(x,u),north=Math.min(z,v)
+    if(other.a!==b||other.b!==a||p.getX(c)+p.getX(d)!==x+u||p.getZ(c)+p.getZ(d)!==z+v)break
+    if(protectedAreas.some(([l,t,r,s])=>left<=r&&left+400>=l&&north<=s&&north+400>=t))break
+    const old=(p.getY(a)+p.getY(b))*.5,alternative=(p.getY(c)+p.getY(d))*.5
+    if(Math.abs(old-alternative)<20)break
+    // Separable cubic interpolation at the centre of a 4 × 4 stencil.
+    // Only the diagonal changes. Skip cells missing any of the 16 samples.
+    let center=0
+    for(let row=-1;row<=2;row++)for(let col=-1;col<=2;col++){
+     const y=grid.get(key(left+col*400,north+row*400))
+     center+=y*(row===-1||row===2?-1:9)*(col===-1||col===2?-1:9)/256
+    }
+    if(Number.isFinite(center)&&Math.abs(old-center)-Math.abs(alternative-center)>10){
+     indices.set([c,a,d],i)
+     indices.set([d,b,c],other.offset)
+    }
+    break
+   }
+   ;[a,b,c]=[b,c,a]
+  }
+ }
+ geometry.setIndex(new T.BufferAttribute(indices,1))
+ refineDombay(geometry)
+}
+
 export function resortTerrain(bytes){
- const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600,refine:refineDombay})
+ const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600,refine:alignRidges})
  // The original grid cut around Mara leaves one diagonal face short of
  // the rectangular join. Close it using its measured corner vertices.
  const g=terrain.geometry,p=g.attributes.position

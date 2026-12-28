@@ -160,6 +160,23 @@ export function relief(scene,cutouts=[]){
     float shading=.58*fracture+.41*chip-.24*exposed*joints*(1.-smoothstep(.15,.55,fwidth(beds)));
     surface*=1.+closeSlope*mix(.32,1.,day)*shading;
     surface=mix(surface,surface*vec3(1.12,1.03,.92),exposed*closeSlope*day);
+    // Let high, steep faces show through the snow. The projected bands
+    // follow the rock face on both sides of the ridge, even in a top view.
+    float alpineFace=highland*smoothstep(1300.,1850.,groundPos.y);
+    if(alpineFace>.01){
+     vec2 plane=vec2(dot(groundPos.xz,vec2(.78,.63)),groundPos.y);
+     float fold=texture2D(strata,plane/870.).r-.5;
+     float seam=texture2D(strata,(plane+vec2(60.,33.)*fold)/156.).r-.5;
+     float erosion=texture2D(strata,(slopeUV+plane.y*vec2(.37,-.18))/295.).r-.5;
+     float exposedFace=smoothstep(.045,.28,1.-abs(norm.y)+.24*fold+.16*erosion);
+     float ridge=smoothstep(.18,.47,abs(seam+.31*fold));
+     float ledge=1.-smoothstep(.08,.36,abs(fract(plane.y/29.+fold*1.6+seam*.55)-.5));
+     float contrast=.8+.68*fold+.45*erosion+.31*seam-.16*ridge-.12*ledge;
+     vec3 bedrock=vec3(.30,.29,.28)*clamp(contrast,.45,1.34)*(.67+.52*face);
+     float bare=exposedFace*(1.-.36*cap);
+     surface=mix(surface,bedrock,alpineFace*closeSlope*day*bare*.83);
+     surface*=1.+alpineFace*closeSlope*(.5*erosion+.22*seam)*(.35+.65*day);
+    }
    }
    mist=mix(mist*(1.-cap*.74),1.,smoothstep(78600.,92500.,depth));
    // Blend in linear colour, then taper the city fog in output colour space.
