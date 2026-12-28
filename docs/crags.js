@@ -34,13 +34,18 @@ export function outcrop(seed=0){
   top.push(line)
  }
  const rim=[...top[0],top[1][4],...top[2].slice().reverse(),top[1][0]]
+ // Keep the horizontal offset smaller than the narrow joints in the
+ // rim. A wider overhang can fold the side faces back into the slab.
  const ledge=rim.map(([x,y,z],i)=>{
-  const cut=1.02+.29*rand(i,8)
-  return [x*cut+.06,y-.13-.12*rand(i,10),z*cut]
+  const cut=1.04+.09*rand(i,8)
+  return [x*cut+.04,y-.16-.08*rand(i,10),z*cut]
  })
  const bed=ledge.map(([x,y,z],i)=>{
-  const fault=.87+.32*rand(i,11)
-  return [x*fault-.08,-.13+.19*rand(i,12),z*fault]
+  const fault=.94+.11*rand(i,11)
+  // Follow the low points of the fracture instead of letting the bed
+  // rise past the ledge at the ends of a deep crack.
+  const height=Math.min(y-.17,-.13+.16*rand(i,12))
+  return [x*fault-.05,height,z*fault]
  })
  const base=bed.map(([x,,z],i)=>[x*.85,-.8-.14*rand(i,13),z*.85])
  function face(a,b,c,shade){

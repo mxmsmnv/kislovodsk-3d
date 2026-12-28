@@ -116,7 +116,9 @@ test('The high ridge uses a shared, bounded midpoint on both sides of each split
   if(x%200===0&&z%200===0)samples.set(x*100000+z,i)
  }
  const get=(x,z)=>samples.get(x*100000+z)
- const extra=p.count-258332
+ // The ridge pass fills its 2% budget before the local lift and river
+ // refinements. Only this first set of midpoints lies on the 200 m grid.
+ const extra=Math.floor(count*.02)
  const uses=new Uint8Array(extra*2)
  const edges=new Map(),halves=new Map()
  const index=geometry.index.array
@@ -205,6 +207,29 @@ test('The two outer banks of the Teberda and Dombay rivers meet the sloping vall
   assert.equal(source,line.length)
  }
  assert.ok(corrected>500)
+})
+
+test('The Dombay-Ulgen channel stays open between survey points without lowering the valley sides',()=>{
+ const group=new Group()
+ resortRiver(group,resort,...resortWater.find(([name])=>name==='Домбай-Ульген'))
+ const p=group.children[0].geometry.attributes.position
+ const floor=(x,z)=>resort.surface(x,z,true)+880
+ assert.ok(Math.abs(floor(-87502,68002)-1592.45)<.2)
+ assert.ok(Math.abs(floor(-87502,67952)-1652.97)<.01)
+ assert.ok(Math.abs(floor(-87502,68052)-1648.88)<.01)
+ let samples=0
+ for(let i=2;i<p.count-5;i+=5){
+  const x=p.getX(i),z=p.getZ(i)
+  if(Math.hypot(x+87502,z-68002)>140)continue
+  for(let k=0;k<20;k++){
+   const t=k/20
+   const u=x+t*(p.getX(i+5)-x),v=z+t*(p.getZ(i+5)-z)
+   const water=p.getY(i)+t*(p.getY(i+5)-p.getY(i))+880
+   assert.ok(water>=floor(u,v)-.02)
+   samples++
+  }
+ }
+ assert.ok(samples>200)
 })
 
 test('A flat river profile cannot leave a raised wall along a descending valley',()=>{
@@ -327,4 +352,29 @@ test('The mountain fir has staggered branch tips and a buried trunk within the f
   if(Math.hypot(position.getX(i),position.getZ(i))>.14)tips.push(position.getY(i))
  }
  assert.ok(Math.max(...tips)-Math.min(...tips)>.05)
+})
+
+test('Mountain fir boughs have recessed gaps and outward-facing upper and lower surfaces',()=>{
+ const {attributes:{position},index}=hillsideFir()
+ const radius=i=>Math.hypot(position.getX(i),position.getZ(i))
+ const tips=new Set()
+ let tops=0,undersides=0
+ for(let i=0;i<index.count;i+=3){
+  const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
+  if(position.getY(a)<.1||Math.max(radius(a),radius(b),radius(c))<.02)continue
+  const ax=position.getX(a)-position.getX(b),az=position.getZ(a)-position.getZ(b)
+  const cx=position.getX(c)-position.getX(b),cz=position.getZ(c)-position.getZ(b)
+  const up=ax*cz-az*cx
+  if(radius(c)<radius(b)){
+   assert.ok(up<0)
+   undersides++
+   continue
+  }
+  assert.ok(up>0)
+  tops++
+  const tip=radius(a)>radius(c)?a:c,gap=tip===a?c:a
+  if(radius(gap)<radius(tip)*.8&&position.getY(gap)>position.getY(tip))tips.add(tip)
+ }
+ assert.equal(tops,undersides)
+ assert.ok(tips.size>=20)
 })

@@ -42,6 +42,26 @@ test('A cracked slab, a crest and a step have distinct cross sections and outwar
  assert.ok(step[2]>step[3]+.15&&Math.abs(step[1]-step[2])<.15)
 })
 
+test('The ledges face outwards and stay above the bed even in deep cracks',()=>{
+ for(const seed of [0,1,2]){
+  const {position,normal}=outcrop(seed).attributes
+  // After the cap, each rim edge has three pairs of wall triangles
+  // and one triangle closing the underside.
+  for(let start=48;start<position.count;start+=21){
+   const a=new Vector3().fromBufferAttribute(position,start+12)
+   const b=new Vector3().fromBufferAttribute(position,start+17)
+   const outward=new Vector3(b.z-a.z,0,a.x-b.x)
+   for(let side=start;side<start+18;side+=6){
+    assert.ok(position.getY(side+4)>position.getY(side))
+    assert.ok(position.getY(side+1)>position.getY(side+2))
+    for(const face of [side,side+3]){
+     assert.ok(new Vector3().fromBufferAttribute(normal,face).dot(outward)>0)
+    }
+   }
+  }
+ }
+})
+
 test('Rock detail is bounded, anchored to the terrain and clear of the mountain road',()=>{
  const data=readFileSync(new URL('../docs/jily-relief.bin',import.meta.url))
  const {surface,geometry}=mountainTerrain(Uint8Array.from(data).buffer)

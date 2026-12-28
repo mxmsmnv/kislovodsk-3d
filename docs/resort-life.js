@@ -2,7 +2,7 @@ import * as T from './three.module.min.js'
 import {loadCharacter,hikerModel} from './characters.js?v=2'
 import {traveller} from './travellers.js?v=270'
 import {gathering} from './seasonal-details.js?v=7'
-import {offset} from './dombay-lifts.js?v=5'
+import {offset} from './dombay-lifts.js?v=6'
 import {roadAt} from './jily.js?v=35'
 import {resortLakes} from './resort-data.js?v=4'
 import {resortRivers} from './resort-roads.js?v=4'
@@ -66,38 +66,45 @@ function terrace(art,station){
 // darker branch undersides. The trunk reaches into the hillside.
 export function hillsideFir(){
  const points=[],colours=[],indices=[]
- const sides=6
- function ring(y,r,turn,tint,ragged=false){
-  const start=points.length/3,colour=new T.Color(tint)
-  for(let i=0;i<sides;i++){
-   const a=i*2*PI/sides+turn
-   const tip=ragged?sin(i*2.3+turn*9):0
-   const width=r*(1+.16*tip)
-   points.push(width*cos(a),y-.04*tip,width*sin(a))
-   colour.toArray(colours,colours.length)
-  }
-  return start
+ function point(x,y,z,tint){
+  const index=points.length/3
+  points.push(x,y,z)
+  new T.Color(tint).toArray(colours,colours.length)
+  return index
  }
- function join(a,b){
-  for(let i=0;i<sides;i++){
-   const j=(i+1)%sides
-   indices.push(a+i,b+i,a+j,a+j,b+i,b+j)
+ // Four trunk faces leave room for six individual boughs per whorl.
+ for(const [y,r,tint] of [[-.08,.016,'#564536'],[.48,.009,'#75614b']]){
+  for(let i=0;i<4;i++){
+   const angle=i*PI/2
+   point(r*cos(angle),y,r*sin(angle),tint)
   }
  }
- join(ring(-.08,.016,0,'#564536'),ring(.48,.009,0,'#75614b'))
- const tiers=[[.22,.19],[.43,.145],[.64,.092]]
- let lower=ring(.31,.012,0,'#23392d')
- for(const [y,r] of tiers){
-  const outer=ring(y,r,y*1.9,'#315848',true)
-  const inner=ring(y+.19,r*.47,y*1.9,'#4b7053')
-  join(lower,outer)
-  join(outer,inner)
-  lower=inner
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4
+  indices.push(i,i+4,j,j,i+4,j+4)
  }
- const apex=points.length/3
- points.push(.012,1,0)
- colours.push(...new T.Color('#62815b').toArray())
- for(let i=0;i<sides;i++)indices.push(lower+i,apex,lower+(i+1)%sides)
+ // The crown is closed above and below. Recesses between the hanging
+ // tips give each bough a separate outline from the air and from below.
+ const tiers=[[.23,.20,.49],[.42,.16,.67],[.60,.12,.84],[.77,.071,1]]
+ for(const [base,radius,top] of tiers){
+  const turn=base*7.3
+  const underside=point(0,base+.10,0,'#1d372d')
+  const start=points.length/3
+  for(let i=0;i<6;i++){
+   const angle=turn+i*PI/3
+   const reach=radius*(1+.15*sin(i*2.3+turn*3))
+   const drop=.044*sin(i*3.7+turn)
+   point(reach*cos(angle),base-drop,reach*sin(angle),'#3a654c')
+   const gap=angle+.52+.09*cos(i+turn)
+   const inset=radius*(.57+.10*cos(i*2.6+turn))
+   point(inset*cos(gap),base+.072,inset*sin(gap),'#294938')
+  }
+  const leader=point(.012*cos(turn),top,.012*sin(turn),'#658459')
+  for(let i=0;i<12;i++){
+   const a=start+i,b=start+(i+1)%12
+   indices.push(a,leader,b,a,b,underside)
+  }
+ }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
  geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3))

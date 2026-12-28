@@ -317,6 +317,23 @@ test('Canopy rails meet both ends of the roof and the treads split the landing r
   assert.equal(doors.count,1)
   assert.equal(stairs.count,1)
   const p=doors.geometry.attributes.position
+  const door=new T.Matrix4()
+  doors.getMatrixAt(0,door)
+  const y=door.elements[13]
+  // A side view through the grip sees the empty slot between the fixings.
+  const hit=(x,height,depth,side)=>new T.Raycaster(
+   new T.Vector3(12+x,y+height,10+depth),new T.Vector3(-side,0,0),0,.18
+  ).intersectObject(doors).length>0
+  for(const height of [.89,1.17])assert.ok(hit(.3,height,.24,1))
+  assert.ok(!hit(.3,1.03,.24,1))
+  assert.ok(hit(.3,1.03,.28,1))
+  // Check the brace at the jamb, in the open span and where it meets the rail.
+  for(const side of [-1,1]){
+   assert.ok(hit(side*1.04,1.89,.2,side))
+   assert.ok(hit(side*1.04,2.02,.5,side))
+   assert.ok(hit(side*1.04,2.21,.995,side))
+   assert.ok(!hit(side*1.04,1.89,.5,side))
+  }
   for(const side of [-1,1])for(const z of [0,1.14]){
    let railTop=-Infinity,underside=Infinity
    for(let i=0;i<p.count;i++){

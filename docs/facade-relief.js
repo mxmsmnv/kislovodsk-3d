@@ -150,19 +150,25 @@ function balcony(strip){
 // and the jambs in metres, independent of the height of the storey.
 function entrance(strip){
  const trim='#d6ccbb',metal='#4d5857'
- strip(0,1.13,.08,2.32,2.44,.16,trim)
- strip(0,1.06,.17,1.68,2.12,.035,'#384342')
+ // Omit the faces hidden by the landing, the jambs and the roof.
+ strip(0,1.13,.08,2.32,2.44,.16,trim,.01,19)
+ strip(0,1.06,.17,1.70,2.12,.035,'#384342',0,16)
  strip(0,1.68,.191,1.50,.62,.018,'#637c87',0,16)
- strip(0,1.34,.21,1.55,.055,.085,metal)
- strip(.35,1.04,.21,.04,2.05,.085,metal)
- strip(.22,1.03,.252,.038,.31,.06,'#c7c4b9')
+ strip(0,1.34,.21,1.70,.055,.085,metal,0,28)
+ strip(.35,1.06,.21,.04,2.12,.085,metal,0,23)
+ // The pull has two short fixings and a clear gap behind the grip.
+ const handle='#c7c4b9'
+ for(const y of [.89,1.17])strip(.22,y,.235,.038,.03,.10,handle,0,15)
+ strip(.22,1.03,.28,.038,.31,.03,handle)
  for(const side of [-1,1]){
-  strip(side*.91,1.09,.16,.13,2.19,.21,'#9e9585')
-  // Follow the roof pitch from the wall to the lip of the canopy.
-  strip(side*.91,2.275,.57,.06,.06,1.14,metal,.08,27)
+  // The jamb ends inside the roof. The diagonal brace runs up from
+  // the jamb to the underside of the side rail, clear of the door.
+  strip(side*.91,1.16,.16,.13,2.34,.21,'#9e9585',.015,19)
+  strip(side*.91,2.02,.5,.045,.055,1,metal,-.42,15)
+  strip(side*.91,2.275,.57,.06,.06,1.14,metal,.08,11)
  }
- strip(0,2.36,.57,2.32,.12,1.14,'#626e70',.08)
- strip(0,2.285,1.14,2.32,.15,.04,'#394749')
+ strip(0,2.36,.57,2.32,.12,1.14,'#626e70',.08,15)
+ strip(0,2.295,1.14,2.32,.18,.04,'#394749')
 }
 
 // The landing and lower tread share the measured rise. Their buried
