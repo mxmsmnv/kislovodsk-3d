@@ -1,7 +1,7 @@
 import {rockMaterial} from './crags.js?v=16'
-import {buildMonks} from './bermamyt-monks.js?v=1'
+import {buildMonks} from './bermamyt-monks.js?v=2'
 import {buildAmphitheatre} from './bermamyt-amphitheatre.js?v=1'
-import {buildRim} from './bermamyt-rim.js?v=1'
+import {buildRim} from './bermamyt-rim.js?v=2'
 import {buildBermamyt} from './bermamyt.js?v=1'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {relief} from './ranges.js?v=579'
@@ -170,7 +170,7 @@ function buildPlateau(road,art,terrain){
  const rockArt={...art,geometry(name,shape){
   rocks.add(shape)
   art.geometry(name,shape)
- }}
+ },turf:art.geometry}
  buildRim(rockArt,terrain)
  buildMonks(rockArt,terrain)
  buildAmphitheatre(rockArt,terrain)

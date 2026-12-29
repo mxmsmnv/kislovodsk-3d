@@ -1,13 +1,13 @@
 import {chaliapinDacha} from './chaliapin-dacha.js?v=1'
 import * as T from './three.module.min.js'
-import {electronicsNarzanFacade} from './electronicsNarzan.js?v=4'
-import {moscowJinalFacade} from './moscowJinal.js?v=8'
+import {electronicsNarzanFacade} from './electronicsNarzan.js?v=5'
+import {moscowJinalFacade} from './moscowJinal.js?v=9'
 import {classicSanatoriumFacade} from './classicSanatoria.js?v=2'
 import {villaSanatoriumFacade} from './villaSanatoria.js?v=1'
 import {hillSanatoriumFacade} from './hillSanatoria.js?v=1'
 import {centralResortFacade} from './centralResorts.js?v=5'
 import {parkSanatoriumFacade} from './parkSanatoria.js?v=5'
-import {resortFacade} from './resort-campus.js?v=4'
+import {resortFacade} from './resort-campus.js?v=5'
 const {cos,sin,PI,min,max,hypot,floor,round,abs}=Math
 const white='#fff9ec',rail='#595751',glass='#648699',gold='#e3b354'
 function tower({cyl,part,rod},r,h,roof,wall,style){

@@ -4,23 +4,40 @@
 // Исторический вид с площади: https://russiainphoto.ru/photos/119667/
 const {sin,cos,PI}=Math
 const wall='#d8b568',stone='#e6e3da',white='#fbf7ea',roof='#6c7376'
-const glass='#576268',iron='#332d2d',red='#a33024',bronze='#473d36'
+const frame='#5d302b',glass='#77878b',iron='#332d2d',red='#a33024',bronze='#473d36'
 
 function clock(p){
- p.box(0,11.63,-2.8,5.42,7.3,5.6,stone)
- p.box(0,15.3,-2.8,5.74,.19,5.9,roof)
- const f=p.frame(0,13.57,0)
- f.box(0,0,.06,4.19,3.21,.17,iron)
- f.box(0,0,.17,3.99,3.01,.1,white)
- for(let i=0;i<12;i++){
-  const a=i*PI/6
-  f.sign(1.32*sin(a),1.2*cos(a),.24,.49,.52,String(i||12),iron,white,true)
-  f.box(1.64*sin(a),1.41*cos(a),.28,.061,.14,.063,iron,0,-a)
+ // White cube with four dials on an ochre base, as in the street photos.
+ p.box(0,9.9,-2.8,5.5,4.2,5.6,wall)
+ p.box(0,12.05,-2.8,5.7,.2,5.8,white)
+ p.box(0,13.85,-2.8,4.84,3.6,4.84,white)
+ p.box(0,15.72,-2.8,5.1,.18,5.1,roof)
+ for(let k=0;k<4;k++){
+  const a=k*PI/2,f=p.frame(-2.42*sin(a),13.82,-2.8+2.42*cos(a),a)
+  f.box(0,0,.03,3.66,3.12,.08,'#d9d5c8')
+  f.box(0,0,.09,3.5,2.96,.07,white)
+  for(let i=0;i<12;i++){
+   const b=i*PI/6
+   f.sign(1.36*sin(b),1.16*cos(b),.2,.46,.48,String(i||12),iron,white,true)
+  }
+  // stationHands распознаёт стрелки по длине и толщине. Начальный угол равен нулю.
+  f.rod(0,0,.26,1.38,0,.26,.17,iron)
+  f.rod(0,0,.34,1.89,0,.34,.105,iron)
+  f.part('cyl',0,0,.38,.21,.12,.21,iron,0,0,0,PI/2)
  }
- // stationHands распознаёт стрелки по длине и толщине. Начальный угол равен нулю.
- f.rod(0,0,.38,1.38,0,.38,.17,iron)
- f.rod(0,0,.48,1.89,0,.48,.105,iron)
- f.cyl(0,0,.54,.21,.18,iron)
+}
+
+// Domed rotunda of the pump hall rises behind the entrance.
+function rotunda(p){
+ p.cyl(9.5,10.7,-13,12.6,3.6,wall)
+ p.cyl(9.5,12.5,-13,13.1,.28,white)
+ p.part('orb',9.5,12.5,-13,12.2,3.3,12.2,'#8597a0')
+ for(let i=0;i<12;i++){
+  const a=i*PI/6,f=p.frame(9.5-6.25*sin(a),11.2,-13+6.25*cos(a),a)
+  f.box(0,0,.05,1.5,1.3,.16,frame)
+  f.part('cyl',0,.6,.05,1.5,.16,1.5,frame,0,0,0,PI/2)
+  f.box(0,.1,.14,1.2,1.4,.06,glass,0,0,1)
+ }
 }
 
 function relief(p,side){
@@ -63,12 +80,15 @@ function portal(p){
    f.rod(r*cos(a),7.13+r*sin(a),.32,r*cos(b),7.13+r*sin(b),.32,w,c)
   }
  }
- const label='ОКТЯБРЬСКИЕ ВАННЫ'
+ const label='КУРОРТНАЯ ПОЛИКЛИНИКА'
  for(let i=0;i<label.length;i++){
-  const a=(i-8)*.133
-  f.sign(3.39*sin(a),7.13+3.39*cos(a),.53,.425,.56,label[i],red,'#edd395',true,-a)
+  const a=(i-10)*.112
+  f.sign(3.39*sin(a),7.13+3.39*cos(a),.53,.36,.5,label[i],red,'#edd395',true,-a)
  }
- f.sign(0,11.86,.11,9.1,.81,'ОКТЯБРЬСКИЕ ВАННЫ',red,wall,true)
+ f.box(0,13.45,-1,10.2,2.4,2.3,wall)
+ f.box(0,14.72,-1,10.5,.2,2.6,white)
+ f.sign(0,14.1,.2,7.4,.85,'ОКТЯБРЬСКИЕ',red,wall,true)
+ f.sign(0,13.15,.2,3.6,.85,'ВАННЫ',red,wall,true)
  f.box(0,3.22,.31,3.41,4.9,.12,iron)
  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
   f.box((j-1.5)*.77,2.63+i*.62,.39,.59,.48,.05,glass,0,0,1)
@@ -80,32 +100,83 @@ function portal(p){
 }
 
 function bay(p,x,z){
- p.box(x,4.8,z,3.76,6.69,.15,iron)
+ p.box(x,4.8,z,3.76,6.69,.15,frame)
  for(let i=-2;i<=2;i++)p.box(x+i*.72,4.8,z+.1,.62,6.51,.075,glass,0,0,1)
- for(let i=0;i<7;i++)p.box(x,1.91+i*.94,z+.14,3.76,.098,.09,iron)
+ for(let i=0;i<7;i++)p.box(x,1.91+i*.94,z+.14,3.76,.098,.09,frame)
  p.box(x+2.07,4.66,z+.18,.54,7.48,.37,white)
 }
 
 function veranda(art,height){
  const p=art.place(-266.9,height(-267,-149),-149,-PI/2)
+ const tile='#bfa28f',brown='#5b3a2f',dark='#3d2b26'
  art.level('public',1100)
  art.identify('Веранда · Курортный бульвар')
- p.box(0,1.41,0,37,5.64,9.15,'#d1bb9f')
- p.box(0,4.4,.16,37.75,.4,10.07,'#754935')
- for(let j=-7;j<=7;j++){
-  const x=j*2.4
-  p.box(x,2.32,4.63,2.29,3.59,.18,'#374948',0,0,1)
-  p.box(x+1.17,2.06,4.81,.16,4.38,.33,'#765544')
-  p.box(x,2.53,4.79,2.38,.14,.16,'#765544')
-  p.box(x,4.27,5.25,2.44,.16,1.87,'#e6d4b3',0,0,0,.19)
+ p.box(0,.02,0,37,1.5,9.1,'#9a6650')
+ p.box(0,2.2,-.2,36.6,3.2,8.5,'#4a3a33')
+ p.box(0,3.93,.1,38.4,.26,10.9,white)
+ p.part('mansard',0,4.62,.1,38.5,1.15,11,tile)
+ // Tall windows with a transom between cream posts.
+ for(let j=-8;j<=8;j++){
+  const x=j*2.15
+  if(Math.abs(x-7.5)<2.4)continue
+  p.box(x,2.27,4.13,2,2.85,.14,'#586a6c',0,0,2)
+  p.box(x,3.05,4.22,2.05,.1,.1,brown)
+  p.box(x,2.27,4.22,.08,2.85,.1,brown)
+  p.box(x+1.07,2.27,4.24,.16,2.9,.2,brown)
  }
- p.sign(0,4.62,5.43,6.6,.77,'ВЕРАНДА',white,'#754935',true)
- for(const x of [-15,-10,-5,5,10,15]){
-  const q=p.frame(x,0,6.2)
-  q.box(0,.28,0,2.85,.57,.68,'#755b43')
-  for(let j=-2;j<=2;j++)q.part('hedge',j*.53,.7,0,.66,.72,.64,'#557037')
+ for(let j=-4;j<=4;j++)for(const d of [-.2,.2]){
+  const x=j*4.45+d
+  if(Math.abs(x-7.5)<4)continue
+  p.box(x,2.15,5.05,.19,3.5,.19,white)
+  p.box(x,3.72,5.05,.2,.22,.75,white)
  }
-
+ // Two-tier entrance pavilion with the painted clerestory.
+ const q=p.frame(7.5,0,.3)
+ q.box(0,3.1,0,10.6,5.6,9.6,brown)
+ q.box(0,1.75,4.86,9.7,3.5,.14,dark)
+ for(const x of [-3.7,-1.9,1.9,3.7]){
+  q.box(x,1.95,4.98,1.6,3,.1,'#586a6c',0,0,2)
+  q.box(x,2.8,5.05,1.65,.09,.09,brown)
+ }
+ for(const x of [-.62,.62]){
+  q.box(x,1.6,5,1.14,2.7,.1,'#586a6c',0,0,2)
+  q.box(x-.28*Math.sign(x),1.5,5.1,.06,.7,.08,'#d8b877')
+ }
+ q.box(0,3.7,5.5,12.2,.24,3.2,white)
+ q.part('box',0,4.05,5.6,12.2,.14,3.1,tile,0,0,0,.24)
+ for(const x of [-5.2,-1.6,1.6,5.2]){
+  q.box(x,1.9,6.55,.3,3.5,.3,white)
+  q.box(x,.4,6.55,.48,.6,.48,white)
+  q.box(x,3.45,6.55,.46,.24,.7,white)
+ }
+ q.box(0,.1,5.8,11.4,.34,2.2,'#8f6f5c')
+ q.box(0,.0,7.1,11.4,.2,.5,'#8f6f5c')
+ q.box(0,5.95,0,10.9,.2,9.9,white)
+ q.box(0,6.75,0,9.9,1.5,8.9,dark)
+ const faces=[[0,4.5,0,9.9],[5,0,-PI/2,8.9],[-5,0,PI/2,8.9],[0,-4.5,PI,9.9]]
+ for(const [u,w,a,l] of faces){
+  const f=q.frame(u,6.76,w,a),n=Math.round(l/1.45)
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*l/n
+   f.box(x,0,.03,1.06,1.16,.1,'#2c6fa6',0,0,2)
+   f.box(x,0,.1,.7,.7,.06,'#efbd3a',0,PI/4,2)
+   f.box(x,0,.15,.32,.32,.05,i%2?'#c33a2d':'#2f8a63',0,PI/4)
+   f.box(x+l/n/2,0,.1,.18,1.5,.24,white)
+  }
+ }
+ q.box(0,7.55,0,13.2,.24,12,white)
+ q.part('mansard',0,8.1,0,13.3,.95,12.1,tile)
+ q.part('pyr',0,8.95,0,8.6,1.15,7.6,tile)
+ q.sign(0,5.05,4.93,6.4,1.05,'Веранда','#ef4a3d',brown,true)
+ for(const x of [-14.5,-10,-5.5,-1,14.5]){
+  const b=p.frame(x,0,6.4)
+  b.box(0,.28,0,2.85,.57,.68,'#8c6a55')
+  for(let j=-2;j<=2;j++)b.part('hedge',j*.53,.7,0,.66,.72,.64,j%2?'#c8d3a2':'#557037')
+ }
+ for(const x of [5.2,9.8]){
+  p.part('cup',x,.62,7.6,.8,.9,.8,'#4b4b4d')
+  for(let k=0;k<3;k++)p.part('orb',x,1.4+k*.52,7.6,.86-k*.2,.6,.86-k*.2,'#3f6a35')
+ }
 }
 
 function square(art,height){
@@ -124,10 +195,10 @@ function square(art,height){
   p.seat(0,.54,0)
  }
  art.level('trees',1350)
- const fir=art.place(-283,height(-283,-105),-105)
+ const fir=art.place(-286.9,height(-287,-99),-99)
  fir.cyl(0,3.44,0,.69,7,'#634e3e')
  for(let i=0;i<9;i++){
-  const r=3.95-.38*i
+  const r=2.8-.27*i
   fir.part('spire',0,3.55+i*1.48,0,2*r,4.34,2*r,i%2?'#2e5147':'#38594f')
  }
 }
@@ -149,8 +220,15 @@ export function octBaths(art,height){
  for(let j=-6;j<=6;j++)bay(east,j*4.34,.09)
  const west=p.frame(-25.5,0,-11,PI/2)
  for(let j=-4;j<=4;j++)bay(west,j*4.34,.09)
+ east.sign(4,8.75,.2,9.5,1.05,'ОКТЯБРЬСКИЕ ВАННЫ',white,wall,true)
+ // Stone base course and clipped balls along both wings.
+ for(const x of [-23.4,-19.1,-14.8,15.2,19.5]){
+  const q=p.frame(x,0,x<0?11.3:9.4)
+  q.part('orb',0,.62,0,1.3,1.25,1.3,'#476b38')
+ }
  portal(p)
- clock(p)
+ rotunda(p)
+ clock(p.frame(-2.6,0,-.4))
  veranda(art,height)
  square(art,height)
  art.identify(null)

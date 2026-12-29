@@ -93,7 +93,7 @@ import {colonnadeLenin} from './colonnadeLenin.js?v=4'
 import {parkColonnade,chessHouse} from './parkDetails.js?v=3'
 function main(studio,at,height,atlas){
  studio.level('public',3100)
- district(studio,at,atlas)
+ district(studio,at,atlas,height)
  upperSport(studio,height,atlas)
  studio.identify(atlas.keys.get('p21').n)
  upperCableStation(studio,height)
@@ -246,67 +246,9 @@ function sports(studio,lowerHeight){
   if(cx===210)stadiumDetails(studio,o,f,g,d)
  }
 }
-function postOffice(studio,at){
- // Main glazing looks north towards the roundabout on Pervomaisky.
- const p=at(-353.5,-537,-2.974),{box,part,cyl,rod,sign}=p
- const panel='#e7e4d7',edge='#c7d0cd',frame='#edece5',glass='#4c6176',trim='#486b91',base='#a79583'
- studio.level('public',1800)
- box(0,-.8,0,43.6,4.6,22,base)
- box(0,4.46,0,43,6.12,21.8,glass)
- box(0,7.44,1,44.7,1.02,25,panel)
- box(-3,15.46,-1.7,35,15.04,18.3,panel)
- box(-3,23.08,-1.7,35.42,.34,18.77,metal)
- for(let k=0;k<4;k++){
-  const front=k%2===0,f=p.frame(0,0,0,k*PI/2),w=front?43:21.8,z=front?10.95:21.54
-  let bays=front?26:13
-  for(let i=0;i<=bays;i++)f.box(w*(i/bays-.5),4.34,z,.1,5.83,.13,edge)
-  for(let j=0;j<5;j++)f.box(0,1.59+j*1.35,z,w,.09,.13,edge)
-  const q=p.frame(-3,0,-1.7,k*PI/2),len=front?35:18.3,v=front?9.19:17.54,N=front?34:18
-  for(let i=0;i<=N;i++){
-   let x=len*(i/N-.5)
-   if(i%2===0)q.box(x,15.61,v,.035,14.7,.045,edge)
-   if(i===N)break
-   for(let j=0;j<3;j++){
-    const y=10.4+3.68*j,H=j===1?2.45:1.88
-    q.box(x+len/N/2,y,v+.05,len/N-.083,H,.12,(i+j)%3?'#617793':'#4e637b',0,0,(i+2*j)%5===0?1:0)
-    if(j===1)q.box(x+len/N/2,y+.68,v+.13,len/N,.061,.09,frame)
-   }
-  }
-  for(let i=-2;i<=2;i++)q.box(i*len*.18,20.72,v+.04,.46,.24,.1,metal)
- }
- box(-19.1,16,-7,4.1,17.4,8.5,'#b2c4cd')
- for(let j=0;j<5;j++)box(-19.1,10.36+3.25*j,-2.66,3.54,1.91,.16,glass)
- for(let j=0;j<11;j++)box(0,1.34-j*.22,11.31+j*.45,43.8,.34,.51,base)
- for(let x of [-4,-2,0,2,4])box(x,3.04,11.18,1.88,2.77,.23,'#34536b',0,0,1)
- sign(1,7.5,13.55,11.32,1.2,'ПОЧТА РОССИИ','#f8fbff','#688bbc')
- sign(0,8.48,12.72,38,.96,'poste telegraphe telephone     ◇     почта телеграф телефон',trim,edge)
- for(let x of [-19,-10,-1,8,13])box(x,23.74,6.38,.13,1.57,.14,metal)
- box(-3,25.17,6.38,34,1.58,.44,edge)
- for(let x of [-14,3,10]){
-  cyl(x,25,-2,.14,x===3?10:6,metal)
-  part('orb',x,25.82,-1.62,1.05,1.1,.38,frame)
- }
- const clock=p.frame(3.75,16.89,8.06)
- clock.box(0,0,0,6.21,6.2,1.1,'#ae894c')
- for(let j=0;j<36;j++){
-  const a=j*PI/18
-  clock.rod(.24*sin(a),.24*cos(a),.57,2.89*sin(a),2.89*cos(a),.57,.22,['#ab7951','#e1bf76','#dec5a4'][j%3])
-  if(j%3===0)clock.box(2.46*sin(a),2.46*cos(a),.72,.29,.7,.14,'#48382e',0,-a)
- }
- clock.rod(0,0,.91,-1.61,.71,.91,.17,'#352f2c')
- clock.rod(0,0,.95,1.86,-1.02,.95,.12,'#352f2c')
- clock.part('orb',0,0,1,.41,.41,.26,bronze)
- studio.level('trees',1100)
- for(let i=-3;i<=3;i++){
-  const x=i*6.4
-  cyl(x,.01,17,.19,4.33,bronze)
-  part('orb',x,2.61,17,3.32,2.48,3.33,'#516831')
-  part('orb',x-.61,3.2,17,2.1,1.52,2.48,'#678443')
- }
-}
-function district(studio,at,atlas){
+function district(studio,at,atlas,height){
  studio.identify(atlas.keys.get('post').n)
- postOffice(studio,at)
+ postOffice(studio,height)
  studio.identify(null)
  const cream='#eeeae1',silver='#b8c2c8',glass='#476579',red='#a53b2c'
  studio.level('public',1850)
@@ -1123,13 +1065,14 @@ function surbVardan(studio,height){
 }
 
 import {narzan,smallCascade,cranes} from './heritage.js?v=6'
-import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=352'
+import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=353'
 import {middlePark} from './middle-park.js?v=4'
 import {boulevard} from './boulevard.js?v=359'
-import {staircase} from './staircase.js?v=1'
-import {restoreModel} from './model-library.js?v=15'
-import {krugozor} from './krugozor.js?v=6'
-import {citySites,cityCodes,stadiumDetails} from './civic.js?v=4'
+import {postOffice} from './post-office.js?v=1'
+import {staircase} from './staircase.js?v=2'
+import {restoreModel} from './model-library.js?v=16'
+import {krugozor} from './krugozor.js?v=7'
+import {citySites,cityCodes,stadiumDetails} from './civic.js?v=5'
 export const sites=[
  ...citySites,
  ['olympic',210,-2274,(s,h)=>sports(s,h(210,-2274))],

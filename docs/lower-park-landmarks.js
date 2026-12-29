@@ -1,4 +1,4 @@
-import {moscowTime} from './moscow-clock.js?v=134'
+import {moscowTime} from './moscow-clock.js?v=135'
 import * as T from './three.module.min.js'
 import {terrainSurface} from './clearance.js?v=115'
 

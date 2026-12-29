@@ -481,3 +481,20 @@
 и [категории Викисклада](https://commons.wikimedia.org/wiki/Category:Narzan_Gallery,_Kislovodsk).
 Высоты определены по пропорциям на фотографиях. Рисунок мозаики, резьба, дворы и тыльные фасады приблизительны.
 Фотографии и снимки в состав карты не входят.
+
+### Курортный бульвар, Дом связи, цирк, санатории и плато Бермамыт
+
+Контуры зданий взяты из `city.json` © участники OpenStreetMap, кровли и площадки сверены
+со [спутниковым снимком Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer).
+Фасады воссозданы по фотографиям:
+
+- Дом связи (`post-office.js`): [описание здания](https://kartarf.ru/dostoprimechatelnosti/265070-zdanie-doma-svyazi) и архивные снимки на [ЭтоРетро](https://etoretro.ru/pic225095.htm).
+- Кафе «Снежинка» (`firstEast.js`): [Taler Travel](https://taler-travel.ru/places/snezhinka-kislovodsk), [отзыв с фотографиями](https://otzovik.com/review_17433293.html).
+- Цирк (`civic.js`): [отзыв с фотографиями](https://otzovik.com/review_16588974.html), [статья о цирке](https://fb.ru/article/234473).
+- Каскадная лестница и Зеркальный пруд (`staircase.js`, `glass-stream.js`): фотографии посетителей.
+- Санатории им. Орджоникидзе (`ordzhonikidze.js`), [«Москва»](https://sanatorium-moskva-kislovodsk.ru/photo) (`moscowJinal.js`), [«Кругозор»](https://www.krugozor.su/gallery.html) (`krugozor.js`) и «Целебный нарзан» (`electronicsNarzan.js`): фотогалереи санаториев.
+- Октябрьские ванны, кафе «Веранда», торговый центр «ПанИнтер» и соседние дома (`oct-baths.js`, `kurortWest.js`, `venice.js`, `resortFronts.js`): снимки посетителей бульвара.
+- Обрыв плато Бермамыт и «Монахи» (`bermamyt-rim.js`, `bermamyt-monks.js`): рельеф карты и фотографии края плато.
+
+Высоты, скрытые фасады, рисунок пластов породы и часть отделки приблизительны.
+Фотографии и снимки в состав карты не входят.

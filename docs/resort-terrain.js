@@ -1,8 +1,8 @@
 import {roundRibbon} from './road-bends.js?v=1'
 import * as T from './three.module.min.js'
 import {relief} from './ranges.js?v=579'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=604'
-import {river,bridge} from './mara-terrain.js?v=10'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=605'
+import {river,bridge} from './mara-terrain.js?v=11'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=6'
 import {arkhyzLines} from './arkhyz-lifts.js?v=1'
@@ -13,7 +13,7 @@ import {resortActivity} from './resort-activity.js?v=1'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
 import {resortLife} from './resort-life.js?v=13'
-import {village} from './gum.js?v=15'
+import {village} from './gum.js?v=16'
 
 const {hypot,atan2,PI}=Math
 

@@ -30,41 +30,48 @@ const pillars=[
   ]
  },
  {
-  x:-23073,z:20865,angle:.09,seed:3,width:9.6,depth:8.5,
+  x:-23069,z:20863,angle:.09,seed:3,width:14,depth:10.5,
   beds:[
-   [-12,1.15,0],[-1,1.06,0],[.4,.98,.12],[1.8,.91,.21],
-   [2,.96,.34],[2.9,.87,.52],[3.3,.85,.53],[4,.76,.47],
-   [4.5,.8,.45],[5.65,.72,.37],[6.4,.75,.9],[7.1,.79,1.24],
-   [7.5,.78,1.3],[8.4,.69,1.42],[9.1,.62,1.8],[9.6,.65,2.05]
+   [-14,1.12,0],[-1,1.05,0],[1.6,1.02,.1],[3.4,.97,.2],[5,.99,.2],
+   [6.8,.95,.3],[8.4,.96,.3],[10.2,.94,.4],[11.4,.92,.5],
+   [12,.7,1.1],[13.1,.69,1.3],[14.2,.63,1.4],[14.9,.6,1.4]
   ]
  }
 ]
 
 function formation({seed,width,depth,beds}){
- const positions=[],colors=[],sides=24
- // Persistent vertical joints are deep enough to remain visible at a distance.
+ const positions=[],colors=[],sides=36
+ // Blocky section: flat faces meet at corners, deep vertical joints split them.
  const outline=Array.from({length:sides},(_,k)=>{
   const a=2*PI*k/sides
-  const fracture=(k+seed*3)%7===0
-  const radius=1+.11*sin(a*3+seed)+.07*cos(5*a-seed)-.11*fracture
+  const fracture=(k*5+seed*3)%9===0
+  const square=1/Math.max(Math.abs(cos(a+seed*.4)),Math.abs(sin(a+seed*.4)))
+  const radius=.62+.36*Math.min(square,1.32)+.05*sin(a*3+seed)-.17*fracture
   return {x:cos(a)*radius,z:sin(a)*radius,fracture}
  })
  const ring=(h,scale,offset,shade)=>outline.map(({x,z,fracture},k)=>{
-  const ripple=.04*sin(2*k+seed+h*.7)+.06*cos(1.1*k+h*.4)
+  const ripple=.022*sin(2*k+seed+h*.7)+.03*cos(1.1*k+h*.23)
   const r=scale*(1+ripple)
-  const y=h+.19*x-.14*z+.09*sin(k*1.3+h*.3)
-  const tone=shade*(fracture?.62:1)*(.97+.1*cos(k*2.2+seed))
+  const y=h+.1*x-.08*z+.07*sin(k*1.3+h*.3)
+  const tone=shade*(fracture?.55:1)*(.97+.1*cos(k*2.2+seed))
   return [offset+x*width*r,y,z*depth*r,tone]
  })
+ // The surveyed outline is softened, then split into thin beds.
+ const slim=r=>.52*r+.4*Math.min(1,.55+r*.45)
  const rings=[]
- for(const [i,[height,radius,offset]] of beds.entries()){
-  const shade=.94+.1*sin(i*3.12+seed)
-  if(i>1){
-   // Cut back under each projecting slab, with a narrow dark seam.
-   const recess=Math.min(.06,radius*.1)
-   rings.push(ring(height-.17,radius-recess,offset,shade*.78))
+ for(let i=1;i<beds.length;i++){
+  const [y0,r0,o0]=beds[i-1],[y1,r1,o1]=beds[i]
+  const n=Math.max(1,Math.round((y1-y0)/(.8+.9*Math.abs(sin(i*2.7+seed)))))
+  for(let j=0;j<n;j++){
+   const t=j/n,h=y0+(y1-y0)*t,r=slim(r0+(r1-r0)*t),o=o0+(o1-o0)*t
+   const lip=.022*sin(i*7.3+j*4.1+seed),shade=.95+.12*sin(i*3.1+j*2.3+seed)
+   const size=(y1-y0)/n
+   rings.push(ring(h,r+lip,o,shade),ring(h+size*.84,r+lip-.006,o,shade*.96),ring(h+size*.9,r+lip-.012-.03*Math.abs(sin(i*5.1+j*2.9)),o,shade*.68))
   }
-  rings.push(ring(height,radius,offset,shade))
+ }
+ {
+  const [y,r,o]=beds.at(-1)
+  rings.push(ring(y,slim(r),o,1.05))
  }
  const face=(a,b,c)=>{
   for(const [x,y,z,tone] of [a,b,c]){
