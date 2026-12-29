@@ -695,7 +695,7 @@ let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
 let sky,weather,pins,season='summer',winter=false
-import {register} from './catalog.js?v=488'
+import {register} from './catalog.js?v=489'
 import {miraBuildings,miraQuarter,paintMiraQuarter} from './mira-quarter.js?v=3'
 import {krepostMuseum,museumGatePassage} from './krepost-museum.js?v=2'
 import {krepostSanatorium,krepostBuildings} from './krepost-sanatorium.js?v=3'
@@ -719,7 +719,7 @@ import {prepareHillsideSanatoria,hillsideSanatoriaGrade,hillsideSanatoria,hillsi
 import {prepareCentralResorts,centralResortGrade} from './centralResorts.js?v=5'
 import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
-import {dress} from './architecture.js?v=38'
+import {dress} from './architecture.js?v=39'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=579'
 import {waterfront} from './waterfront.js?v=39'
 import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=607'

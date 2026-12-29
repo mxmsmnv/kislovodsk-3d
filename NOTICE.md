@@ -459,3 +459,12 @@
 ## Версия 2.7.0
 
 Включены доработки карты, транспорта и маршрутов из [форка Максима](https://github.com/mxmsmnv/kislovodsk-3d/commit/5d04d2a) и [работа Анатолия](https://github.com/Toni8865/kislovodsk-3d/commit/9ed7b9ce44c19e5d3e97e0ca511c1aece89a2ab7) над моделью крыши Plaza SPA и полётом DeLorean. Управление и интерфейс адаптированы для OpenKislovodsk.
+
+### Дача Шаляпина, ул. Шаляпина, 1
+
+Модель музея в `chaliapin-dacha.js` построена по контуру № 1775 из `city.json`.
+Угловую веранду и силуэт кровли сверили с [видом со стороны улицы](https://style.rbc.ru/impressions/683844d99a794714f61108ac)
+и [фотографиями фасадов](https://guidego.ru/articles/dacha_shalyapina_v_kislovodske_gde_otdikhal_velikii_pevets/),
+входную башню и крыльцо — с [видом из двора](https://topgid.net/9339-dacha-shaljapina-v-kislovodske.html).
+Высоты, детали резьбы и скрытые части кровли приблизительны.
+Фотографии в состав карты не входят.
