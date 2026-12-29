@@ -106,7 +106,7 @@ export function steed(k,{coat='black',mounted=true}={}){
    [s*w,y-.216+.059*a,z+.112+.027*b,.002,.001]
   ],6,3)
  }
- const head=joint(neck,0,.55,-.415)
+ const head=joint(neck,0,.55,-.415),ears=[]
  loft(head,hide,[
   [0,.091,.092,.057,.078],[0,.056,-.006,.139,.163],
   [0,-.019,-.099,.159,.178],[0,-.091,-.181,.132,.137],
@@ -118,8 +118,10 @@ export function steed(k,{coat='black',mounted=true}={}){
  for(const s of [-1,1]){
   oval(head,hide,s*.091,-.078,-.059,.073,.124,.121)
   tube(head,ink,[[s*.104,-.331,-.336],[s*.087,-.367,-.398],[0,-.388,-.448]],.005)
-  loft(head,hide,[[s*.082,.096,-.021,.038,.045],[s*.092,.183,-.029,.056,.052],[s*.114,.267,-.06,.039,.037],[s*.122,.318,-.104,.004,.006]],16,4)
-  loft(head,hair,[[s*.089,.152,-.076,.016,.009],[s*.102,.215,-.089,.032,.011],[s*.121,.292,-.099,.003,.003]],12,4)
+  const ear=joint(head,s*.082,.096,-.021)
+  ears.push({ear,s})
+  loft(ear,hide,[[0,0,0,.038,.045],[s*.01,.087,-.008,.056,.052],[s*.032,.171,-.039,.039,.037],[s*.04,.222,-.083,.004,.006]],16,4)
+  loft(ear,hair,[[s*.007,.056,-.055,.016,.009],[s*.02,.119,-.068,.032,.011],[s*.039,.196,-.078,.003,.003]],12,4)
   tube(head,shade,[[s*.146,-.01,-.202],[s*.153,.039,-.165],[s*.151,.044,-.111]],.014)
   oval(head,0x572f18,s*.144,.004,-.15,.026,.027,.039)
   oval(head,ink,s*.164,.004,-.157,.009,.013,.024)
@@ -263,6 +265,11 @@ export function steed(k,{coat='black',mounted=true}={}){
   neck.rotation.x=-.051+.047*sin(time*1.43)+effort*.074*sin(beat)
   neck.rotation.y=turn*.31+.056*sin(time*.95)
   head.rotation.x=-.056+.048*cos(time*1.53)
+  for(const {ear,s} of ears){
+   const listen=max(0,sin(time*1.72+s))**8*(1-effort)
+   ear.rotation.y=s*.58*listen+turn*.35
+   ear.rotation.x=.26*listen-.065*effort*cos(beat)
+  }
   tail.rotation.x=-.11-.48*effort+.064*sin(time*3)
   tail.rotation.z=.125*sin(time*3)+.2*turn
   rider.rotation.x=-.064-.33*jump-(gallop?.22:.05)*effort-.45*trunk.rotation.x

@@ -1,4 +1,4 @@
-import {traveller} from './travellers.js?v=2721'
+import {traveller} from './travellers.js?v=278'
 import * as T from './three.module.min.js'
 
 const {sin,cos,PI,max,min,exp}=Math
@@ -189,7 +189,7 @@ function wing(parent,sign,material,random){
   wingNormals(m.geometry)
  }
 }
-function anatomy(parent,random){
+function anatomy(parent,random,golden){
  const feathers=plumage(random)
  const sphere=new T.SphereGeometry(1,28,18)
  function oval(g,x,y,z,w,h,d,color){
@@ -222,12 +222,13 @@ function anatomy(parent,random){
  oval(bill,0,-.013,-.024,.025,.012,.033,0x96723f)
  const eyes=[],feet=[],legs=group(parent)
  for(const s of [-1,1]){
+  oval(bill,s*.029,.009,-.018,.004,.004,.009,0x50351e)
   const eye=group(neck,s*.064,.025,-.094)
   eyes.push(eye)
   oval(eye,0,0,0,.012,.013,.013,0xc17a22)
   oval(eye,s*.008,0,-.004,.006,.009,.009,0x120e0a)
   oval(eye,s*.014,.004,-.005,.002,.002,.002,0xfffcdd)
-  oval(neck,s*.056,.047,-.089,.019,.008,.036,0x634529).rotation.x=.19
+  oval(neck,s*.056,.047,-.089,.019,.008,.036,golden?0x926034:0x593921).rotation.x=.19
   const foot=group(legs,s*.052,-.075,-.016)
   feet.push(foot)
   oval(foot,0,-.093,0,.039,.118,.046,0x51341f)
@@ -249,18 +250,20 @@ function anatomy(parent,random){
      const radius=rad*sin(t)*(1+.009*random())
      return v(radius*sin(a),radius*cos(a),-depth*cos(t)).add(center)
     }
-    const tint=gold?(cos(a)>.1?'#da9d56':'#916031'):r<4?'#94623c':r<8?'#775238':'#594135'
+    const crown=golden?(cos(a)>.1?'#efb663':'#986332'):(cos(a)>.1?'#98673f':'#634130')
+    const tint=gold?crown:r<4?'#94623c':r<8?'#775238':'#594135'
     feather(point(theta),point(theta+.245+random()*.095),v(cos(a),-sin(a),0),rad*5/count,tint,.0004,0,true)
    }
   }
   finish()
  }
  mantle(torso,v(0,0,0),.144,.333,17,43,false)
+ const hackles=golden?['#edb966','#d99849','#b77635','#925527','#744421']:['#ab7850','#90603c','#754b30','#633d29','#513429']
  const ruff=batch(torso,feathers,random)
  for(let row=0;row<5;row++)for(let i=0;i<64;i++){
   const a=2*PI*(i+row*.5+random()*.35)/64,depth=.283-.021*row+random()*.013
   const point=(r,y,z)=>v(r*sin(a),y+r*cos(a),-z)
-  ruff.feather(point(.081+row*.009,.046-row*.009,depth),point(.123+row*.006,.026-row*.006,depth-.079-random()*.057),v(cos(a),-sin(a),0),.010,['#dca460','#c18948','#a67340','#875934','#745039'][row],.003,0,true)
+  ruff.feather(point(.081+row*.009,.046-row*.009,depth),point(.123+row*.006,.026-row*.006,depth-.079-random()*.057),v(cos(a),-sin(a),0),.010,hackles[row],.003,0,true)
  }
  ruff.finish()
  mantle(neck,v(0,.019,-.041),.084,.106,16,49,true)
@@ -348,7 +351,7 @@ export function goldenEagle(scene,[startX,perchY,startZ],kind='eagle'){
  const world=group(scene),bird=group(world)
  const small=kind==='woodpecker',model=small?traveller(kind):null
  if(model)bird.add(model.body)
- const animate=model?.animate??anatomy(bird,random)
+ const animate=model?.animate??anatomy(bird,random,kind==='redEagle')
  const finish=new Map()
  bird.traverse(o=>{
   const m=o.material

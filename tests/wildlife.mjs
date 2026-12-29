@@ -88,3 +88,39 @@ test('Both metal eagles wait for a fresh command, wake on the perch and circle o
   assert.equal(scene.children[0].visible,false)
  }
 })
+
+test('Small animal meshes have finite vertex data, grounded paws and bounded draw counts',()=>{
+ for(const id of ['dog','cat','squirrel','woodpecker']){
+  const {body}=traveller(id)
+  let meshes=0,triangles=0
+  body.traverse(o=>{
+   if(!o.isMesh)return
+   meshes++
+   const {position,normal,color}=o.geometry.attributes
+   triangles+=position.count/3
+   for(const attr of [position,normal,color]){
+    assert.equal(attr.count,position.count,id)
+    assert.ok(attr.array.every(Number.isFinite),id)
+   }
+  })
+  assert.ok(meshes<=16&&triangles<=25000,id)
+  if(id!=='woodpecker'){
+   const bounds=new T.Box3().setFromObject(body,true)
+   assert.ok(Math.abs(bounds.min.y)<.005,id)
+  }
+ }
+})
+
+test('Woodpecker wing tips flex symmetrically and steer independently of the tail',()=>{
+ const {body,animate}=traveller('woodpecker')
+ const wings=body.children.filter(o=>o.children.some(c=>c.isGroup))
+ assert.equal(wings.length,2)
+ const tips=wings.map(o=>o.children.find(c=>c.isGroup))
+ animate(.23,3,0,1,0,0)
+ assert.ok(Math.abs(tips[0].rotation.z)>.01)
+ assert.equal(tips[0].rotation.z,-tips[1].rotation.z)
+ const flex=tips[0].rotation.z
+ animate(.31,3,.4,1,0,.2)
+ assert.notEqual(tips[0].rotation.z,flex)
+ assert.equal(body.rotation.x,.2)
+})
