@@ -108,7 +108,6 @@ function narzanEntrance(f,height){
  const r=4.86,n=14,d=depth+4
  for(let i=0;i<n;i++){
   const a=PI*(i+.5)/n,u=r*cos(a),y=4.86+r*sin(a)
-  if(i>2&&i<n-3&&i%2)f.box(u,y,d*.72,r*PI/n+.03,.05,d*.5,'#a9ccd4',0,a+PI/2)
   f.box(r*cos(a-PI/(2*n)),4.86+r*sin(a-PI/(2*n)),d/2,.14,.15,d,gold,0,a+PI/2)
   for(let j=0;j<=10;j++)f.box(u,y,d*j/10,r*PI/n+.1,.16,.13,gold,0,a+PI/2)
  }
@@ -123,12 +122,30 @@ function narzanEntrance(f,height){
 }
 
 // The open fan before the porch: horseshoe ribs shrink towards the doors.
-function peacock(f,depth){
- const span=1.32*PI,n=18,rings=9,cy=6.7
- const at=(i,k)=>{
-  const a=PI/2-span/2+i*span/n,r=6.3-k*.17
-  return [r*cos(a),cy+r*sin(a)-k*.06,depth+1.1-k*1.15]
+const fan={span:1.32*PI,n:18,rings:9}
+const fanPoint=(depth,i,k)=>{
+ const a=PI/2-fan.span/2+i*fan.span/fan.n,r=6.3-k*.17
+ return [r*cos(a),6.7+r*sin(a)-k*.06,depth+1.1-k*1.15]
+}
+// Стёкла между рёбрами веера и свода. Отдельная прозрачная сетка, рёбра остаются в общей отрисовке.
+export function canopyGlass(f,depth){
+ const points=[]
+ const pane=(a,b,c,d)=>{for(const p of [a,b,c,a,c,d])points.push(...f.world(...p))}
+ for(let k=0;k<fan.rings-1;k++)for(let i=0;i<fan.n;i++)
+  pane(fanPoint(depth,i,k),fanPoint(depth,i+1,k),fanPoint(depth,i+1,k+1),fanPoint(depth,i,k+1))
+ // Свод продолжает веер до витража над дверями.
+ const end=depth+1.1-(fan.rings-1)*1.15,n=14,r=4.92
+ const arc=(i,z)=>[r*cos(PI*i/n),4.86+r*sin(PI*i/n),z]
+ for(let j=0;j<8;j++)for(let i=0;i<n;i++){
+  const a=.3+(end-.3)*j/8,b=.3+(end-.3)*(j+1)/8
+  pane(arc(i,a),arc(i+1,a),arc(i+1,b),arc(i,b))
  }
+ return new Float32Array(points)
+}
+let canopy=null
+function peacock(f,depth){
+ const {n,rings}=fan,at=(i,k)=>fanPoint(depth,i,k)
+ canopy=[f,depth]
  for(let k=0;k<rings;k++)for(let i=0;i<n;i++){
   f.rod(...at(i,k),...at(i+1,k),k?.13:.32,k?gold:'#cdbb8c')
   if(k<rings-1)f.rod(...at(i,k),...at(i,k+1),.11,'#c8b27a')
@@ -477,7 +494,22 @@ export function electronicsNarzanWater(scene,height,art){
  const stream=new T.Points(g,new T.PointsMaterial({color:0xe3ffff,size:.14,transparent:true,opacity:.86,depthWrite:false}))
  stream.position.set(x,y+1,z)
  scene.add(stream)
+ // Фасад строится позже фонтана, поэтому стекло появляется, как только известен вход.
+ let glazed=false
+ const glaze=()=>{
+  if(glazed||!canopy)return
+  glazed=true
+  const shell=new T.BufferGeometry()
+  shell.setAttribute('position',new T.BufferAttribute(canopyGlass(...canopy),3))
+  shell.computeVertexNormals()
+  const pane=new T.Mesh(shell,new T.MeshPhongMaterial({color:0x8fc3d8,specular:0xffffff,shininess:90,
+   transparent:true,opacity:.48,side:T.DoubleSide,depthWrite:false}))
+  pane.name='Остекление «Целебного Нарзана»'
+  scene.add(pane)
+ }
+ glaze()
  return (t,winter)=>{
+  glaze()
   stream.visible=!winter
   if(winter)return
   let i=0

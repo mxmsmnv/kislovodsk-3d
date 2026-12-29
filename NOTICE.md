@@ -499,6 +499,24 @@
 Высоты, скрытые фасады, рисунок пластов породы и часть отделки приблизительны.
 Фотографии и снимки в состав карты не входят.
 
+### Центр города, храмы, цветочный календарь и аэропорт
+
+Контуры взяты из `city.json` и `airport-data.js` © участники OpenStreetMap. Облик уточнён по фотографиям:
+
+- Октябрьские ванны, «Гранд-отель» и Колоннада (`oct-baths.js`, `narzanBlock.js`, `parkDetails.js`): снимки посетителей.
+- Санаторий «Нарзан» (`narzanHotel.js`): [фотогалерея](https://narzan-kislovodsk-kmvkis.ru/o-sanatorii/fotogalereya), [вид с улицы Карла Маркса](https://bronkmv.ru/sanatorii-kislovodska/sanatorij-narzan-kislovodsk/), [главный вход](https://vsesanatorii.ru/kislovodsk/sanatorium-narzan/). Дворовые фасады и часть вывесок оценочные.
+- Гастроном «Центральный» (`marksArcade.js`): [Победа26](https://pobeda26.ru/), [On Walking](https://on-walking.com/).
+- Филармония и вокзал (`landmarks.js`): [Курзал](https://kursal.ru/), [Большая школьная энциклопедия](https://bigmath.ru/).
+- Курортный бульвар, 2А (`vokzalShops.js`): панорама Яндекс Карт 2025 года.
+- «Целебный нарзан» (`electronicsNarzan.js`): [Санатории Кисловодска](https://sanatoriikislovodsk.ru/), [отзывы с фотографиями](https://irecommend.ru/).
+- Свято-Никольский собор (`landmarks.js`): [Touristam](https://touristam.com/).
+- Соборная мечеть (`landmarks.js`): [Ревизор путешествия](https://rewizor.ru/). Основание минарета показано таким, как на снимке до завершения строительства.
+- Цветочный календарь (`lower-park-landmarks.js`): [Кисловодский](https://kislovodskiy.ru/).
+- Аэропорт (`kmv-terminal.js`, `airport-square.js`): [Bilet.aero](https://bilet.aero/), [IEK](https://www.iek.ru/), [Большая Азия](https://bigasia.ru/).
+
+Надписи упрощены до ровных объёмных знаков. Размеры, тыльные фасады и часть отделки приблизительны.
+Фотографии в состав карты не входят.
+
 ## Версия 2.10.0
 
 Модели и анимации созданы программно по предоставленным изображениям. Для уточнения силуэта и деталей использованы [чертежи Peugeot 406](https://findblueprints.com/catalog/cars/peugeot/peugeot-406-sedan-1995), [Grave Digger](https://shop.monsterjam.com/products/1-24-grave-digger-series-23), [история Eagle](https://wiki.cwaboard.co.uk/wiki/Eagle), [миниатюра крылатого зверя](https://www.wetanz.com/us/artists/bawal-saggi/fell-beast-miniature-figure), [материалы Image Engine](https://image-engine.com/case-studies/game-of-thrones-season-7/) и [фотографии Vespa GTS](https://www.vespa.com/nz_EN/models/gts/gts-super-150-4s4v-2025/). Интерьеры, скрытые части и окраска интерпретированы авторами моделей. Звуки драконов синтезируются в браузере.

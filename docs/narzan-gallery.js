@@ -1,5 +1,5 @@
 import {piercedWall,surround,glazing,gable} from './pierced-wall.js?v=1'
-import {frogCourt} from './parkDetails.js?v=3'
+import {frogCourt} from './parkDetails.js?v=4'
 // Narzan gallery by S. Upton. The plan follows building 1788 and the roof
 // outline seen from above: a crenellated north block around a small court,
 // a long pump room and the octagonal spring pavilion facing the park.

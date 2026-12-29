@@ -64,11 +64,11 @@ test('October Baths hands point right and up at 03:00 Moscow and share a pivot',
   const pivot=new T.Vector3().setFromMatrixPosition(h.face)
   const right=new T.Vector3().setFromMatrixColumn(h.face,0),normal=new T.Vector3().setFromMatrixColumn(h.face,2)
   // The dial faces away from the tower axis and reads from left to right.
-  const out=new T.Vector3(pivot.x+299.6,0,pivot.z+113.2).normalize()
+  const out=new T.Vector3(pivot.x+299.02,0,pivot.z+113.35).normalize()
   assert.ok(out.dot(normal)>.99)
   facings.add([Math.round(normal.x),Math.round(normal.z)].join())
   assert.ok(Math.abs(p.clone().sub(pivot).dot(right)-(h.minute?0:h.radius))<.001)
-  assert.ok(Math.abs(p.y-13.82-(h.minute?h.radius:0))<.001)
+  assert.ok(Math.abs(p.y-14.6-(h.minute?h.radius:0))<.001)
  }
  assert.equal(facings.size,4)
 })

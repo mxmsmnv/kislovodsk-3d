@@ -1,6 +1,6 @@
 import {chaliapinDacha} from './chaliapin-dacha.js?v=1'
 import * as T from './three.module.min.js'
-import {electronicsNarzanFacade} from './electronicsNarzan.js?v=5'
+import {electronicsNarzanFacade} from './electronicsNarzan.js?v=6'
 import {moscowJinalFacade} from './moscowJinal.js?v=9'
 import {classicSanatoriumFacade} from './classicSanatoria.js?v=2'
 import {villaSanatoriumFacade} from './villaSanatoria.js?v=1'
