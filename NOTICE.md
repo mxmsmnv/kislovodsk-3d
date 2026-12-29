@@ -520,3 +520,7 @@
 ## Версия 2.10.0
 
 Модели и анимации созданы программно по предоставленным изображениям. Для уточнения силуэта и деталей использованы [чертежи Peugeot 406](https://findblueprints.com/catalog/cars/peugeot/peugeot-406-sedan-1995), [Grave Digger](https://shop.monsterjam.com/products/1-24-grave-digger-series-23), [история Eagle](https://wiki.cwaboard.co.uk/wiki/Eagle), [миниатюра крылатого зверя](https://www.wetanz.com/us/artists/bawal-saggi/fell-beast-miniature-figure), [материалы Image Engine](https://image-engine.com/case-studies/game-of-thrones-season-7/) и [фотографии Vespa GTS](https://www.vespa.com/nz_EN/models/gts/gts-super-150-4s4v-2025/). Интерьеры, скрытые части и окраска интерпретированы авторами моделей. Звуки драконов синтезируются в браузере.
+
+## Модели передвижения
+
+Белка, кошка, собака, всадник, велосипедист, пешеход, пилоты, квадрокоптер, Ка-62 и Су-27 построены программно. Для пропорций и окраски просмотрены фотографии на Wikimedia Commons: [белка обыкновенная](https://commons.wikimedia.org/wiki/Category:Sciurus_vulgaris_in_Russia), [эстонская гончая](https://commons.wikimedia.org/wiki/Category:Estonian_Hound), [Ка-62](https://commons.wikimedia.org/wiki/Category:Kamov_Ka-62), [Су-27](https://commons.wikimedia.org/wiki/Category:Sukhoi_Su-27). Мелкие детали и надписи условны. Фотографии в состав карты не входят.

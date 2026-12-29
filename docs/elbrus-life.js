@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {resortActivity} from './resort-activity.js?v=1'
+import {resortActivity} from './resort-activity.js?v=2112'
 import {elbrusActivity} from './elbrus-activity.js?v=1'
 import {character,loadCharacter} from './characters.js?v=2'
 import {carGeometry} from './vehicles.js?v=384'

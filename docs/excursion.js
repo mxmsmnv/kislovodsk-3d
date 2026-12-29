@@ -1,7 +1,7 @@
 import {customRoad,isDragon,isSpecial,getRide,specialView} from './special-rides.js?v=2100'
 import {atvLaunch} from './atv-launch.js?v=2742'
-import {balloon} from './balloon.js?v=1'
-import {paraglider} from './paraglider.js?v=4'
+import {balloon} from './balloon.js?v=2112'
+import {paraglider} from './paraglider.js?v=2112'
 import {scenic} from './gorge-flight.js?v=2'
 import {vehicleSurface} from './walkTraffic.js?v=369'
 import * as T from './three.module.min.js'
@@ -9,12 +9,12 @@ import {driverCabin} from './cabins.js?v=2100'
 import {readAsset} from './asset-store.js?v=20'
 import {carGeometry} from './vehicles.js?v=384'
 import {yardAssets} from './yard-assets.js?v=3'
-import {pilotEye} from './su27.js?v=4'
+import {pilotEye} from './su27.js?v=2112'
 import {loadCharacter,hikerModel} from './characters.js?v=2'
-import {traveller} from './travellers.js?v=279'
+import {traveller} from './travellers.js?v=2112'
 import {margin,cloudBand} from './drone.js?v=521'
 import {datum} from './flight-control.js?v=5'
-import {animals} from './wildlife.js?v=279'
+import {animals} from './wildlife.js?v=2112'
 const {sin,cos,min,max,hypot,random}=Math
 const {smoothstep:smooth,clamp}=T.MathUtils
 const distance={balloon:32,paraglider:17,walk:3.4,bike:4.2,moto:4.6,atv:4.4,niva:7.6,plane:32,drone:18,quad:2.9}
@@ -343,7 +343,7 @@ export function excursion(scene,garage,timeCar){
     const high=atv?1.59:2.35,low=atv?.94:1.56
     anchor.set(0,low+(high-low)*seatBlend,(atv?.32:.095)*seatBlend).applyQuaternion(body.quaternion).add(body.position)
    }else if((heli||jet)&&seatBlend){
-    if(heli)seatPoint.set(.49,.12,-1.85)
+    if(heli)seatPoint.set(.49,.12,-2.4)
     else seatPoint.set(...pilotEye)
     anchor.lerp(seatPoint.applyQuaternion(body.quaternion).add(body.position),seatBlend)
    }else if(vehicle){
