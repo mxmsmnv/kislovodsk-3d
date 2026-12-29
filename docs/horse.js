@@ -145,7 +145,9 @@ export function steed(k,{coat='black',mounted=true}={}){
  for(const front of [true,false])for(const side of [-1,1]){
   const x=side*.19,z=front?-.551:.57
   const arm=joint(root,x,1.16,z),shin=joint(arm,0,-.55,0)
-  limbs.push({arm,shin,front})
+  const foot=joint(shin,0,-.45,0)
+  foot.name='hoof'
+  limbs.push({arm,shin,foot,front})
   const h=front?-.065:.086
   loft(arm,hide,[[0,.274,h,.075,.103],[0,.126,h,.153,front?.193:.229],
    [0,-.076,0,.142,front?.178:.205],[0,-.231,-h,.114,.131],
@@ -155,8 +157,8 @@ export function steed(k,{coat='black',mounted=true}={}){
    [0,-.22,.005,.037,.042],[0,-.327,.009,.041,.046],
    [0,-.38,.006,.056,.063],[0,-.43,-.014,.042,.049],[0,-.486,-.046,.058,.066]],16,4)
   for(const s of [-1,1])tube(shin,shade,[[s*.036,-.02,.022],[s*.028,-.19,.035],[s*.037,-.369,.04]],.009)
-  loft(shin,hoof,[[0,-.45,-.03,.044,.052],[0,-.478,-.046,.068,.071],[0,-.539,-.068,.078,.099],[0,-.55,-.068,.077,.096]],20,3)
-  oval(shin,iron,0,-.548,-.068,.077,.008,.095)
+  loft(foot,hoof,[[0,0,-.03,.044,.052],[0,-.028,-.046,.068,.071],[0,-.089,-.068,.078,.099],[0,-.1,-.068,.077,.096]],20,3)
+  oval(foot,iron,0,-.098,-.068,.077,.008,.095)
  }
  for(const d of [-1,1]){
   rod(head,leather,[d*.158,.122,0],[d*.125,-.312,-.32],.018)
@@ -264,7 +266,9 @@ export function steed(k,{coat='black',mounted=true}={}){
   trunk.rotation.z=turn*.048
   neck.rotation.x=-.051+.047*sin(time*1.43)+effort*.074*sin(beat)
   neck.rotation.y=turn*.31+.056*sin(time*.95)
-  head.rotation.x=-.056+.048*cos(time*1.53)
+  const walk=gait===gaits[0]
+  head.rotation.x=-.056+.048*cos(time*1.53)*(1-effort)-.03*effort*sin(2*beat)
+  if(walk)neck.rotation.x+=.055*effort*sin(2*beat-.6)
   for(const {ear,s} of ears){
    const listen=max(0,sin(time*1.72+s))**8*(1-effort)
    ear.rotation.y=s*.58*listen+turn*.35
@@ -281,7 +285,7 @@ export function steed(k,{coat='black',mounted=true}={}){
    arm.rotation.y=-turn*.15
   }
   updateReins()
-  for(const [i,{arm,shin,front}] of limbs.entries()){
+  for(const [i,{arm,shin,foot,front}] of limbs.entries()){
    const t=cycle-gait.offset[i],p=t-Math.floor(t)
    const support=(1-gait.span)/2,flight=max(0,min(1,(p-support)/gait.span))
    // Report the instant each foot finishes swinging, including reverse steps.
@@ -289,13 +293,22 @@ export function steed(k,{coat='black',mounted=true}={}){
    if(!lift&&hoof&&Math.floor(before-contact)!==Math.floor(cycle-contact))hoof(i,gait.kph)
    const rise=sin(PI*flight)
    const swing=p<support?p/support:p>1-support?(p-1)/support:cos(PI*flight)
-   const z=swing*min(.49,support*gait.stride)*effort*(1-jump)+jump*(front?-.11:.37)
-   const h=1.16+bounce-effort*gait.lift*rise*(1-jump)-jump*(front?.55:.34)
-   // Two-link inverse kinematics. Knees and hocks flex in opposite directions.
-   const bend=(front?1:-1)*Math.acos(min(1,Math.hypot(z,h)/1.16))
-   arm.position.y=1.16+bounce
-   arm.rotation.x=-Math.atan2(z,h)+bend
-   shin.rotation.x=-2*bend
+   // The shoulder follows the long stride while the shoe stays planted.
+   const reach=swing*support*gait.stride*effort*(1-jump)
+   const follow=reach*(gallop?.33:.26)
+   arm.position.z=(front?-.551:.57)+follow
+   const z=reach-follow+jump*(front?-.11:.37)
+   const sole=.106+effort*gait.lift*rise*(1-jump)+jump*(front?.55:.34)
+   const h=min(1.096+bounce-sole,Math.sqrt(max(0,1-z*z)))
+   arm.position.y=h+sole
+   // Upper limb and cannon end at the fetlock, 55 and 45 cm apart.
+   const d=Math.hypot(z,h)
+   const angle=(a,b)=>Math.acos(min(1,max(-1,(d*d+a*a-b*b)/(2*a*d))))
+   const sign=front?1:-1
+   const upper=angle(.55,.45)
+   arm.rotation.x=-Math.atan2(z,h)+sign*upper
+   shin.rotation.x=-sign*(upper+angle(.45,.55))
+   foot.rotation.x=-arm.rotation.x-shin.rotation.x-.42*rise*effort-.52*jump
   }
  }
 }

@@ -1,7 +1,9 @@
 import * as T from './three.module.min.js'
 import {sculpt} from './sculpt.js?v=2721'
 
-const {sin,cos,abs,min,exp}=Math
+const {sin,cos,abs,min,max,exp,PI}=Math
+const {smoothstep:smooth,lerp:mix}=T.MathUtils
+const wrap=t=>t-Math.floor(t)
 export const animals={
  horse:{eye:2.33,follow:5.25,step:6,scale:2},
  dog:{eye:.62,follow:2.05,step:10,scale:1},
@@ -91,23 +93,43 @@ export function mammal(k,id){
  }
  const legs=[]
  for(const s of [-1,1])for(const end of [-1,1]){
-  const hip=joint(spine,s*.103,0,end*.237),knee=joint(hip,0,-.18,-end*.042)
-  const width=end>0?(squirrel?.106:.089):.068
+  const hip=joint(spine,s*(squirrel&&end<0?.079:.103),0,end*.237)
+  const knee=joint(hip,0,-.214,0),paw=joint(knee,0,-.214,0)
+  paw.name=end<0?'forepaw':'hindpaw'
+  const width=end>0?(squirrel?.109:.089):squirrel?.054:.068
   loft(hip,fur,[[0,.071,0,width*.63,width*.72],[0,-.039,0,width,width*1.22],
-   [0,-.143,-end*.032,.054,.065],[0,-.19,-end*.042,.04,.041]],14,3)
-  loft(knee,fur,[[0,.024,0,.033,.038],[0,-.013,0,.044,.045],
-   [0,-.098,end*.028,.031,.032],[0,-.17,end*.042,.028,.033]],12,3)
-  oval(knee,cream,0,-.179,end*.042-.026,.043,.037,.075)
-  for(let j=-1;j<=1;j++)oval(knee,cream,j*.025,-.19,end*.042-.082,.018,.025,.033-.007*abs(j))
-  legs.push({hip,knee,offset:squirrel?(end>0?0:3.14)+s*.18:s*end>0?0:Math.PI})
+   [0,-.15,0,.052,.064],[0,-.225,0,.037,.041]],14,3)
+  loft(knee,fur,[[0,.024,0,.033,.038],[0,-.013,0,.043,.045],
+   [0,-.134,end*.025,.03,.032],[0,-.214,0,.027,.029]],12,3)
+  oval(paw,cream,0,0,-.026,.043,.037,.075)
+  for(let j=-1;j<=1;j++)oval(paw,cream,j*.025,-.011,-.082,.018,.025,.033-.007*abs(j))
+  if(squirrel)paw.scale.set(.76,1,end>0?1.16:.76)
+  legs.push({hip,knee,paw,end,s})
  }
  const tail=joint(spine,0,.05,.32)
+ let plume
  if(squirrel){
-  // A swept plume with overlapping copper and chestnut locks.
+  // Loft two poses with matching rings. The GPU interpolates both the
+  // surface and the normals of every lock, keeping one draw for the tail.
+  const straight=new T.Group()
+  loft(straight,fur,[[0,0,0,.05,.06],[0,.074,.21,.083,.084],[0,.094,.439,.121,.12],
+   [0,.079,.673,.137,.131],[0,.013,.922,.11,.104],[0,-.065,1.153,.014,.018]])
+  pose.afterBake=()=>{
+   plume=tail.children[0]
+   const target=straight.children[0].geometry
+   for(const key of ['position','normal'])plume.geometry.morphAttributes[key]=[target.attributes[key]]
+   plume.updateMorphTargets()
+  }
   loft(tail,fur,[[0,0,0,.05,.06],[0,.19,.245,.105,.114],[0,.433,.304,.169,.176],
    [0,.684,.164,.163,.152],[0,.762,-.075,.106,.111],[0,.684,-.225,.014,.018]])
   for(let i=0;i<24;i++){
    const x=sin(i*2.4),z=cos(i*2.4),curl=sin(i*3.7)
+   loft(straight,fur,[
+    [x*.042,.038,.089,.019,.021],[x*.082,.076-z*.085,.244,.032,.028],
+    [x*.117+.016*curl,.094-z*.122,.448+.028*curl,.039,.037],
+    [x*.133-.013*curl,.079-z*.13,.689+.041*curl,.036,.029],
+    [x*.096,.013-z*.101,.924,.024,.024],[x*.046,-.073-z*.058,1.145+.066*curl,.002,.002]
+   ],7,3)
    loft(tail,[0xa23913,0xd95613,0xf28937,0xbf471b][i%4],[
     [x*.042,.074,.104,.019,.021],[x*.102,.245,.265+z*.126,.032,.028],
     [x*.16+.023*curl,.451+.057*curl,.285+z*.173,.039,.037],[x*.145-.02*curl,.691+z*.137,.161+z*.064+.048*curl,.036,.029],
@@ -123,27 +145,60 @@ export function mammal(k,id){
    [0,.166,.371,.044,.058],[0,.312,.476,.026,.031]])
   loft(tail,cream,[[0,.245,.432,.036,.041],[0,.321,.482,.031,.032],[0,.409,.502,.003,.004]])
  }
- let clock=0,run=0
- return (dt,turn,phase,slope,travel)=>{
+ let clock=0,run=0,cycle=0,quick=0
+ const scale=animals[id].scale
+ function pose(dt,turn,phase,slope,travel=0){
   clock+=dt
-  run+=(min(1,abs(travel)/Math.max(.001,dt)*1.6)-run)*(1-exp(-dt*12))
-  const stride=phase*(squirrel?2.45:cat?1.85:1.12)
-  spine.position.y=.395+run*abs(sin(stride))*(squirrel?.125:.039)
-  spine.rotation.x=squirrel?.16*sin(stride)*run:0
+  const speed=abs(travel)/max(.001,dt)/scale
+  run+=(min(1,speed*4)-run)*(1-exp(-dt*18))
+  quick+=(smooth(speed,1.1,2.25)-quick)*(1-exp(-dt*9))
+  // Measure distance in body units. At a walk each hind paw leads its
+  // forepaw by a quarter cycle. At a trot diagonal pairs touch together.
+  const length=squirrel?mix(1.23,2.16,quick):mix(.66,cat?1.48:1.26,quick)
+  cycle=wrap(cycle+travel/(scale*length))
+  const stride=cycle*2*PI
+  const leap=squirrel?sin(PI*min(1,max(0,(cycle-.49)/.51)))**2:0
+  const nod=squirrel?-.21*sin(stride+.5):.029*sin(stride*2-.3)
+  spine.position.y=.395+run*(squirrel?.113*leap-.04:.014*sin(stride*2-1.1)-.012)
+  spine.rotation.x=nod*run
   head.rotation.y=turn*.38+sin(clock*1.9)*.11*(1-run)
-  head.rotation.x=-slope*.6+.055*sin(clock*3)
-  for(const eye of eyes)eye.scale.y=1-.94*Math.max(0,cos(clock*1.75+2))**170
+  head.rotation.x=-slope*.6+.055*sin(clock*3)*(1-run)-spine.rotation.x*.83
+  head.position.y=(squirrel?.21:.18)-run*(cat?.076:dog?.025:.013)+.006*sin(clock*3)
+  for(const eye of eyes)eye.scale.y=1-.94*max(0,cos(clock*1.75+2))**170
   for(const {ear,s} of ears){
-   ear.rotation.x=dog?-.16*run*cos(stride*2):.28*Math.max(0,sin(clock*3+s))**12
+   ear.rotation.x=dog?-.16*run*cos(stride*2-.7):.28*max(0,sin(clock*3+s))**12
    ear.rotation.z=s*(dog?.23*run*abs(sin(stride)):-.1)+turn*.14
   }
-  tail.rotation.y=(squirrel?-.31:0)+sin(clock*(dog?8:3))*(dog?.57:.28)
-  tail.rotation.x=(squirrel?.24:0)+.16*sin(clock*3+stride)
-  for(const {hip,knee,offset} of legs){
-   hip.rotation.x=sin(stride+offset)*.65*run
-   knee.rotation.x=-Math.max(0,cos(stride+offset))*.78*run
+  tail.rotation.y=(squirrel?-.15:0)+sin(clock*(dog?8:3))*(dog?.57:.28)-turn*.29
+  if(plume)plume.morphTargetInfluences[0]=run*(.69+.31*leap)
+  tail.rotation.x=squirrel?.18+run*(-.14+.091*sin(stride-1.1))-spine.rotation.x:cat?.15*sin(clock*3)+run*.97:.14*sin(clock*3+stride)
+  const pitch=spine.rotation.x
+  for(const {hip,knee,paw,end,s} of legs){
+   const front=end<0
+   const offset=squirrel?(front?0:.29)+s*.014:(s>0?.5:0)+(front?mix(.25,.5,quick):0)
+   const p=wrap(cycle-offset)
+   const stance=min(squirrel?.28:.61,(squirrel?.36:.39)/length)
+   const swing=max(0,(p-stance)/(1-stance))
+   const lift=sin(PI*swing)**2
+   // During support the paw travels backwards exactly as fast as the body.
+   const step=length*(min(p,stance)-stance*.5-stance*smooth(swing,0,1))
+   const extension=leap*smooth(swing,0,.15)*(1-smooth(swing,.91,1))
+   const z=mix(step,end*.307,extension)*run+end*.237*(1-cos(pitch))
+   const rise=run*(lift*(squirrel?.136:front?.099:.08)+extension*.156)
+   const y=spine.position.y-end*.237*sin(pitch)-.037-rise
+   // Let the shoulder blade slide a little when the leg reaches forward.
+   const reach=Math.hypot(y,z)
+   const slide=max(0,reach-.428)/max(.001,reach)
+   hip.position.y=(-y*cos(pitch)+z*sin(pitch))*slide
+   hip.position.z=end*.237+(z*cos(pitch)+y*sin(pitch))*slide
+   const bend=end*Math.acos(min(1,reach/.428))
+   hip.rotation.x=-Math.atan2(z,y)+bend-pitch
+   knee.rotation.x=-2*bend
+   paw.rotation.x=-pitch-hip.rotation.x-knee.rotation.x-.37*lift*run
   }
  }
+ pose(0,0,0,0,0)
+ return pose
 }
 
 // Arched vanes with a raised shaft. Both sides are coloured so the white
@@ -206,16 +261,26 @@ export function woodpecker(k){
   for(let i=0;i<5;i++)vane(add,tail,[s*.002*i,0,0],[s*(.004+.007*i),-.009,.102-.002*i*i],.007,i>=3?white:black)
  }
  return (t,age,bank,beat,phase,climb)=>{
-  const stroke=t*39,flap=Math.max(0,min(1,.56+.74*sin(t*5)))
+  // Four fast strokes, then sweep both wings back against the body.
+  // The little arc belongs to the model only, never to the pilot camera.
+  const cycle=wrap(t/.86),stroke=cycle*2*PI*6
+  const flap=smooth(cycle,0,.09)*(1-smooth(cycle,.58,.71))
+  const fold=1-flap,arc=2*PI*(cycle-.29)
+  root.position.y=.047*sin(arc)
+  root.rotation.x=climb+.13*cos(arc)
   head.rotation.y=.12*sin(t*4)+bank*.3
-  root.rotation.x=climb
+  head.rotation.x=-.1*cos(arc)
   tail.rotation.y=-bank*.42
-  tail.scale.x=1+abs(bank)*.7+.14*flap
-  tail.rotation.x=.09*sin(stroke-.6)*flap-climb*.25
+  tail.scale.x=.79+abs(bank)*.7+.34*flap
+  tail.rotation.x=.09*sin(stroke-.6)*flap-climb*.25-.14*cos(arc)
   for(const {wing,hand,s} of wings){
-   wing.rotation.z=s*(.15+sin(stroke)*(.45+.42*beat)*flap)+bank*.09
+   wing.rotation.order='YXZ'
+   wing.rotation.y=-s*(1.39*fold+.14*flap*(1+cos(stroke)))
+   wing.rotation.z=s*(.14+sin(stroke)*(.72+.27*beat))*flap+bank*.09
+   wing.rotation.x=-.21*fold+.19*flap*cos(stroke)
+   wing.scale.z=1-.68*fold
    hand.rotation.z=s*.48*flap*sin(stroke-1.1)
-   hand.rotation.y=-s*(.38*(1-flap)+.15*flap*(1+cos(stroke)))
+   hand.rotation.y=-s*(.23*fold+.26*flap*(1+cos(stroke)))
   }
  }
 }

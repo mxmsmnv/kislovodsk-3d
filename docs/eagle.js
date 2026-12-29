@@ -1,4 +1,4 @@
-import {traveller} from './travellers.js?v=278'
+import {traveller} from './travellers.js?v=279'
 import * as T from './three.module.min.js'
 
 const {sin,cos,PI,max,min,exp}=Math
@@ -159,8 +159,8 @@ function wing(parent,sign,material,random){
    const delay=x*.57+wrist*.49+tip*.41
    const flex=sin(stroke-delay)
    const angle=lift-.18*smooth(x,.16,.53)+.22*wrist+.07*tip+
-    beat*((.64+.23*wrist)*flex-.43*wrist*recovery+.18*tip*sin(stroke-1.6))
-   const sweep=beat*recovery*(.16+.5*wrist)+.035*bank*sign
+    beat*((.64+.23*wrist)*flex-.55*wrist*recovery+.18*tip*sin(stroke-1.6))
+   const sweep=beat*recovery*(.16+.61*wrist)+.035*bank*sign
    twist[j]=beat*(.21+.53*wrist)*cos(stroke-delay)+.045*tip*sin(t*4.4+sign)
    if(!j)continue
    sx[j]=sx[j-1]+step*cos(angle)*cos(sweep)
@@ -287,7 +287,9 @@ function anatomy(parent,random,golden){
   neck.rotation.z=-bank*.74
   for(const eye of eyes)eye.scale.y=1-.96*Math.pow(max(0,cos(t*1.91)),190)
   legs.rotation.x=climb*tuck
-  legs.position.y=-.06*push+.045*dive-.005*(1-tuck)
+  // Keep toes on the perch during the crouch. After push-off the thighs
+  // rise with the breast before the claws trail behind the tail.
+  legs.position.y=.058*push+.045*dive-.005*(1-tuck)
   legs.position.z=-.043*(1-tuck)
   legs.scale.x=1-.5*dive
   for(const foot of feet)foot.rotation.x=mix(-.18,-1.83,tuck)
@@ -491,13 +493,13 @@ export function goldenEagle(scene,[startX,perchY,startZ],kind='eagle'){
    look+=((tour?.look??0)*fly-look)*ease
    tilt+=((tour?tour.tilt-.315:0)*fly-tilt)*ease
    // Alternate brief flapping bouts and long glides. Start on a raised wing.
-   const bout=sin(age*.94+.62*sin(age*.41))
-   const effort=max(1-smooth(age,1.8,3.4),smooth(bout,.42,.89)*.78,max(0,lift)*fly)
-   beat+=(spread*effort*(1-smooth(dive.fold,0,.4))-beat)*(1-exp(-dt*(effort>beat?7:4)))
+   const bout=cos((age-1.1)*1.12+.34*sin(age*.53))
+   const effort=max(1-smooth(age,1.8,3.4),smooth(bout,.54,.84)*.89,max(0,lift)*fly)
+   beat+=(spread*effort*(1-smooth(dive.fold,0,.4))-beat)*(1-exp(-dt*(effort>beat?8:6)))
    // Reach overhead, drive down from the shoulders, then accelerate the beat.
    if(age<.71)phase=PI*(.15+.56*smooth(age,.12,.71))
    else phase+=dt*(6.9+smooth(age,.71,2)*(2.7+beat*2.2)+sin(age*2.5)*.4)
-   bird.position.set(x,c.y+.038*beat*sin(phase)+.014*jump*sin(elapsed*2),z)
+   bird.position.set(x,c.y-.038*beat*sin(phase-.55)+.014*jump*sin(elapsed*2),z)
    bird.rotation.set(0,heading,bank,'YXZ')
    animate(elapsed,age,bank,beat*(1+.24*spread*(1-smooth(age,1.3,2.3))),phase,climb,smooth(dive.fold,0,1))
    zoomTarget=clamp(zoomTarget*exp(input.zoom*.75),.45,3.8)
