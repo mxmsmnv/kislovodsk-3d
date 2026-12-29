@@ -293,7 +293,7 @@ import {depotWalk,paintDepot} from './depotWalk.js?v=1'
 import {depotLot} from './depotLot.js?v=1'
 import {depotEdge} from './depotEdge.js?v=1'
 import {spaGate} from './spaGate.js?v=1'
-import {galleryCourt} from './galleryCourt.js?v=2'
+import {galleryCourt} from './galleryCourt.js?v=3'
 import {hotelCourt} from './hotelCourt.js?v=1'
 import {kurzalCourt,kurzalBridge,kurzalDecks,kurzalWalks} from './kurzal.js?v=356'
 import {rebDetail} from './rebDetail.js?v=1'
@@ -426,8 +426,8 @@ import {narzanBlock,narzanBuildings,prepareNarzanBlock} from './narzanBlock.js?v
 import {narzanHotel} from './narzanHotel.js?v=2'
 import {rebrova,paintRebrova,rebrovaBays} from './rebrova.js?v=350'
 import {kurortBeds,paintKurortBeds} from './kurortBeds.js?v=8'
-import {lowerWalk,paintLowerWalk,walkClear,centreWalks} from './lowerWalk.js?v=7'
-import {mainBaths} from './mainBaths.js?v=2'
+import {lowerWalk,paintLowerWalk,walkClear,centreWalks} from './lowerWalk.js?v=8'
+import {mainBaths} from './mainBaths.js?v=3'
 import {vysota,vysotaFootprints} from './vysota.js?v=2'
 import {resortFronts} from './resortFronts.js?v=2'
 import {beshtau} from './beshtau.js?v=353'
@@ -722,7 +722,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=39'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=579'
 import {waterfront} from './waterfront.js?v=39'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=607'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=609'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -788,7 +788,7 @@ import {buildHoneyRoad} from './honeyRoad.js?v=8'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
-import {loadModels} from './model-library.js?v=14'
+import {loadModels} from './model-library.js?v=15'
 import {citySound} from './sound.js?v=2721'
 import {carRadio} from './car-radio.js?v=6'
 import {driveNavigator} from './drive-navigator.js?v=10'
@@ -1093,10 +1093,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=607'
+import {roadPainter} from './road-paint.js?v=609'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=607'
+import {roadStream} from './road-stream.js?v=609'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({

@@ -1122,12 +1122,12 @@ function surbVardan(studio,height){
  }
 }
 
-import {narzan,smallCascade,cranes} from './heritage.js?v=5'
+import {narzan,smallCascade,cranes} from './heritage.js?v=6'
 import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=352'
 import {middlePark} from './middle-park.js?v=4'
 import {boulevard} from './boulevard.js?v=359'
 import {staircase} from './staircase.js?v=1'
-import {restoreModel} from './model-library.js?v=13'
+import {restoreModel} from './model-library.js?v=15'
 import {krugozor} from './krugozor.js?v=6'
 import {citySites,cityCodes,stadiumDetails} from './civic.js?v=4'
 export const sites=[
