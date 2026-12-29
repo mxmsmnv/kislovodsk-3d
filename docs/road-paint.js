@@ -1,4 +1,4 @@
-import {t} from './language.js?v=521'
+import {t} from './language.js?v=280'
 import {paintForestRoad} from './forestRoad.js?v=1'
 import {paintPyatBump} from './pyatRoad.js?v=2'
 import {paintGaidarWest} from './gaidarWest.js?v=1'
@@ -177,8 +177,11 @@ import {paintDrive} from './administration.js?v=1'
 import {paintSquare} from './liebknecht.js?v=3'
 import {paintMall} from './city-centre.js?v=1'
 import {paintPobedy} from './pobedy.js?v=11'
-import {addParkPaths,parkPaint} from './park.js?v=523'
+import {addParkPaths,parkPaint} from './park.js?v=607'
 import {paintLowerPark} from './lower-park.js?v=522'
+import {paintOldLakePark} from './old-lake-plan.js?v=4'
+import {lakeRunName} from './old-lake-rim.js?v=1'
+import {paintLakeEntry} from './old-lake-east.js?v=1'
 import {mirrorPondOutline} from './glass-stream.js?v=5'
 import {riverPalette} from './riverbanks.js?v=2'
 import {paintPostOffice} from './bridges.js?v=26'
@@ -810,6 +813,8 @@ function roads(){
  honeyGroundPaint(add,honeyData)
  addParkPaths(add,d.p.filter(([, ,line])=>!isRingPath(line)),city.woods)
  addRingPaths(add,d.p)
+ paintLakeEntry(add)
+ paintOldLakePark(add,d.p.find(([,name])=>name===lakeRunName))
  for(let a of d.t)add(a,'#686358',3.6)
  addStationPaving(add)
  // Station promenade and the paved access loop.

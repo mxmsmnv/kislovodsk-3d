@@ -3,7 +3,7 @@ import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2'
 import {carCluster} from './car-cluster.js?v=270'
 import {instruments} from './instruments.js?v=270'
 import {diagnostic} from './diagnostic.js?v=277'
-import {t,language,distance} from './language.js?v=521'
+import {t,language,distance} from './language.js?v=280'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
@@ -35,7 +35,7 @@ import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
 import {guideLayer} from './guide-layer.js?v=2734'
-import {glass} from './glass.js?v=2761'
+import {glass} from './glass.js?v=280'
 import {jeepTours} from './jeep-tours.js?v=2761'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
@@ -468,7 +468,16 @@ import {mallGrade,mallBays,mallStreet,adjustMallLights} from './city-centre.js?v
 import {hotelFront} from './bristol.js?v=1'
 import {bridgeGrove,pobedyStreet,hotelBays,hotelGrade} from './pobedy.js?v=11'
 import {stationStreet,forecourtHeight} from './vokzalnaya.js?v=3'
-import {addParkPaths,parkPaint,plantPark,parkShrubs} from './park.js?v=523'
+import {addParkPaths,parkPaint,plantPark,parkShrubs} from './park.js?v=607'
+import {bashkirGrade,bashkirPath,bashkirPines,bashkirTreeClear,gymSite} from './bashkir-route.js?v=1'
+import {bashkirFitness,bashkirRunners} from './bashkir-circle.js?v=1'
+import {oldLakeGrade,oldLakeTrees,oldLakeTreeClear,lakeGardenWalks,oldLakeBays,prepareOldLakeAccess,oldLakeRun} from './old-lake-plan.js?v=4'
+import {oldLakePark} from './old-lake-park.js?v=3'
+import {makeLakeCircuit,prepareLakeWater} from './old-lake-rim.js?v=1'
+import {oldLakeEast,upperLakeTreeClear,upperApproach} from './old-lake-east.js?v=1'
+import {lakeZipline,zipTreeClear} from './old-lake-zipline.js?v=2'
+let circleRunners
+let lakeZip
 import {prepareLowerPark,lowerParkCanopy,lowerParkClearing,paintLowerPark,lowerParkDetails,mirrorPondGrade} from './lower-park.js?v=522'
 import {glassStream,mirrorWaterAt,mirrorPondOutline} from './glass-stream.js?v=5'
 import {parkRoutes} from './terrenkur.js?v=355'
@@ -487,15 +496,15 @@ import {traveller} from './travellers.js?v=279'
 import {garageId,garageFront,timeCar} from './dmc-flight.js?v=271'
 import {timeDrive,roadLimit,airLimit,contact as carContact} from './dmc-motion.js?v=270'
 let dmc,tripView,carPicker
-import {goldenEagle} from './eagle.js?v=279'
-import {walk,roadStart} from './walk.js?v=389'
+import {goldenEagle} from './eagle.js?v=291'
+import {walk,roadStart} from './walk.js?v=390'
 import {groundWalls,buildingParts} from './ground-walls.js?v=572'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=274'
 import {movement,keyboardNavigation} from './movement.js?v=274'
 import {enterFlight,top} from './flight-control.js?v=5'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=521'
-import {panels,sightList} from './panels.js?v=2761'
+import {panels,sightList} from './panels.js?v=2841'
 import {clearance,terrainSurface} from './clearance.js?v=521'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
 import {alignParkCrossings,alignKislovodskayaBridgePaths,buildBridges,postOfficeJunction,paintPostOffice} from './bridges.js?v=26'
@@ -520,6 +529,8 @@ function carShoulder(x,z){
  return shoulderAt(x,z)
 }
 function drivingGround(x,z){
+ const yard=complex?.courtGround(x,z)
+ if(yard!=null)return yard
  const shoulder=carShoulder(x,z)
  return shoulder==null?bridgeGround(x,z):max(shoulder,height(x,z))
 }
@@ -569,7 +580,7 @@ import {trafficRoutes,demand} from './traffic.js?v=572'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
- const shells=buildingParts(scene,complex.house,obstacles.ground)
+ const shells=buildingParts(scene,complex.house,obstacles.ground).concat(complex.walls)
  streetWalls??=groundWalls(city.b,shells,museumGatePassage,.28,carShoulder)
  if(carTrip)carWalls??=groundWalls(city.b,shells,museumGatePassage,1.35,carShoulder)
 }
@@ -592,12 +603,13 @@ function horseSurface(x,z,surface){
 }
 function streetBlocked(x,z,heading=yaw){
  prepareWalls()
+ if(rider?.offRoad)return footAccess(x,z,true)
  if(!carTrip)return streetWalls(x,z)||mirrorWaterAt(x,z)||(obstacles.blocked(x,z,!!rider)&&!museumGatePassage(x,z))
  return streetBlocked.turnBlocked(x,z,heading)
 }
 // The DeLorean can also land off the mountain roads. Keep solid outlines and map limits.
 function ensureCarWalls(){
- carWalls??=groundWalls(city.b,buildingParts(scene,complex.house,obstacles.ground),museumGatePassage,1.35,
+ carWalls??=groundWalls(city.b,buildingParts(scene,complex.house,obstacles.ground).concat(complex.walls),museumGatePassage,1.35,
   (x,z)=>dmc?.active?0:carShoulder(x,z))
 }
 function dmcBlocked(x,z,heading){
@@ -610,7 +622,7 @@ function dmcBlocked(x,z,heading){
 }
 // Sample the full vehicle along its heading, especially the ends of the articulated bus.
 // Road shoulders limit the car, not its trailing camera.
-streetBlocked.camera=(x,z)=>!inGum(x,z)&&(labBlocked(x,z)||streetWalls?.(x,z)||false)
+streetBlocked.camera=(x,z)=>rider?.offRoad?(streetWalls?.footprint(x,z)||!!labBlocked(x,z)):!inGum(x,z)&&(labBlocked(x,z)||streetWalls?.(x,z)||false)
 function driverPose(x,z,heading,vehicle){
  const pose=vehicleFootprint(x,z,heading,vehicle)
  pose.y=drivingGround(x,z)
@@ -644,7 +656,7 @@ streetBlocked.turnBlocked=(x,z,heading)=>{
  return false
 }
 streetBlocked.slide=(x,z,dx,dz,heading)=>{
- if(!carTrip){
+ if(!carTrip&&!rider?.offRoad){
   const [u,v]=streetWalls.slide(x,z,dx,dz)
   return streetBlocked.turnBlocked(x+u,z+v,heading)?[0,0]:[u,v]
  }
@@ -683,7 +695,7 @@ let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
 let sky,weather,pins,season='summer',winter=false
-import {register} from './catalog.js?v=487'
+import {register} from './catalog.js?v=488'
 import {miraBuildings,miraQuarter,paintMiraQuarter} from './mira-quarter.js?v=3'
 import {krepostMuseum,museumGatePassage} from './krepost-museum.js?v=2'
 import {krepostSanatorium,krepostBuildings} from './krepost-sanatorium.js?v=3'
@@ -709,8 +721,8 @@ import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=1'
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=38'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=579'
-import {waterfront} from './waterfront.js?v=38'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=533'
+import {waterfront} from './waterfront.js?v=39'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=607'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=134'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -783,7 +795,7 @@ import {driveNavigator} from './drive-navigator.js?v=10'
 import {miniMap} from './minimap.js?v=277'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
-import {plaza} from './plaza.js?v=272'
+import {plaza,courtyardCut} from './plaza.js?v=289'
 let complex,roadRoutes=[],navigatorRoads=[],directions,radio,debug,meters,cluster
 const displayName=name=>{
  const value=translatePlace(t(name),language)
@@ -901,6 +913,8 @@ function height(x,z){
  original=mayrvedaGrade(x,z,original)
  original=pumpRoomGrade(x,z,original)
  if(x>=3460&&x<=3540&&z>=200&&z<=320)original=tennisGrade(x,z,original)
+ original=bashkirGrade(x,z,original)
+ original=oldLakeGrade(x,z,original)
  return original+(12-original)*clamp(min(u0+19,144-u0,v0+19,80-v0)/19,0,1)
 }
 function refresh(shadow=false){overviewCache?.reset();dirty=true;needsShadow||=shadow}
@@ -1079,10 +1093,10 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=581'
+import {roadPainter} from './road-paint.js?v=607'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=581'
+import {roadStream} from './road-stream.js?v=607'
 let streamRoad
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
@@ -1092,6 +1106,7 @@ function roadDetail(mat){
  mat.onBeforeCompile=s=>{
   s.uniforms.patchCenter={value:near.position}
   let decl='uniform vec3 patchCenter;\n',body='#include <map_fragment>\nvec2 streetXZ=(vMapUv-.5)*vec2(3200.,-3200.)+patchCenter.xz;\n'
+  body+=courtyardCut('streetXZ')
   if(gum)body+='if(streetXZ.x< -12000.)discard;\n'
   // The moving street grid sits 5 cm above the terrain. Leave a narrow
   // overlap at the fine waterfall grid so its lower edge never shows sky.
@@ -1157,7 +1172,7 @@ function roadDetail(mat){
  return update
 }
 let routes,paint,baseX=Infinity,baseZ=Infinity
-import {citySurface} from './city-surface.js?v=521'
+import {citySurface,parkGrid} from './city-surface.js?v=522'
 function terrain(){
  roadHeights.fill(NaN)
  const source={city,d,honeyData,roadTags,zebraSites,survey}
@@ -1191,7 +1206,8 @@ function terrain(){
    }
    #include <opaque_fragment>`)
   s.fragmentShader='uniform float patchActive; uniform vec3 localCenter;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  if(patchActive>.5 && all(lessThan(abs((vMapUv-0.5)*vec2(16000.,-16000.)-vec2(0.,1000.)-localCenter.xz),vec2(1594.)))) discard;`)
+  if(patchActive>.5 && all(lessThan(abs((vMapUv-0.5)*vec2(16000.,-16000.)-vec2(0.,1000.)-localCenter.xz),vec2(1594.)))) discard;
+  ${courtyardCut('(vMapUv-.5)*vec2(16000.,-16000.)-vec2(0.,1000.)')}`)
  }
 }
 function updateNear(preparing=false){
@@ -1930,6 +1946,22 @@ function grow(X,Z){
  obstacles.reset();plants.forEach(m=>m.count=0)
  details?.beginTrees()
  const a=city.trees,outer=max(520,clamp(dist*2.7,1000,4600)*viewRange)**2
+ if(hypot(X-gymSite[0],Z-gymSite[1])<Math.sqrt(outer)+320){
+  for(const [x,z,h,seed] of bashkirPines){
+   const r=(x-X)**2+(z-Z)**2
+   if(r>outer)continue
+   const range=dist>560?r:min(r,(x-ex)**2+(z-ez)**2)
+   canopy.draw(put,obstacles,x,terrainSurface(roadVertex,x,z,20),z,'pine',seed,h,range,on.real)
+  }
+ }
+ if(hypot(X+2370,Z+1470)<Math.sqrt(outer)+270){
+  for(const [x,z,h,seed] of oldLakeTrees){
+   const r=(x-X)**2+(z-Z)**2
+   if(r>outer)continue
+   const range=dist>560?r:min(r,(x-ex)**2+(z-ez)**2)
+   canopy.draw(put,obstacles,x,terrainSurface(roadVertex,x,z,20),z,seed%5===0?'pine':'ash',seed,h,range,on.real)
+  }
+ }
  // Match the two rows to the existing rose beds and keep the centre walk open.
  const ca=cos(.252),sa=sin(.252)
  if((X-1460)**2+(Z-441)**2<(Math.sqrt(outer)+160)**2){
@@ -1948,7 +1980,7 @@ function grow(X,Z){
   if(x===1389&&z===895||x===1390&&z===989||x===1402&&z===945||x===1403&&z===913)continue
   if(x===1396&&(z===685||z===728)||x===1407&&(z===646||z===626)||x===1406&&z===771)continue
   if(x===890&&z===100||x===889&&z===115||x===-129&&z===352)continue
-  if(insideFleetYard(x,z)||meadow(x,z)||walkClear(x,z)||hypot(x+192,z+22)<8||castleTreeClear(x,z))continue
+  if(insideFleetYard(x,z)||meadow(x,z)||walkClear(x,z)||hypot(x+192,z+22)<8||castleTreeClear(x,z)||bashkirTreeClear(x,z)||oldLakeTreeClear(x,z)||upperLakeTreeClear(x,z)||zipTreeClear(x,z))continue
   if(x===-261&&z===-492||x===-259&&(z===-511||z===-486))continue
   if(x===846&&z===-4985||x===821&&z===-4969||x===834&&z===-4995||z===-5014&&(x===839||x===843)||x===850&&z===-5029)continue
   if(hypot(x-698,z+4569)<13||hypot(x-680,z+4550)<12)continue
@@ -2129,7 +2161,7 @@ function traffic(){
  routeSign=ikarusDisplay(carGroup)
  signalUpdate=signalLights(trafficControl.signals,carGroup,T,batch,put,upload,bridgeGround,touchDevice)
  nearCars=createVehicles(carGroup,touchDevice,prepareFade)
- parking=createParking(carGroup,touchDevice,lampSites,zebraSites,hotelBays(d.r[10][2]).concat(mallBays(),hallBays(),shopBays(),lyceumBays(),bays94(d.r),bays151(d.r),rebrovaBays(),stationBays(),slopeBays(d.r),firstBays(),birchBays(),miraBays(),herzenBays(),libraryBays(),yanBays(),chkalovBays(),roseBays(),museumBays(),hillBays(),cascadeBays(d.r),volBays(d.r),pruBays(d.r),kirovBays(d.r),gateBays(),riseBays(d.r),aviationBays(d.r),zhBays(d.r),dzBays(d.r),perBays(d.r),sanBays(d.r),geBays(d.r),kolBays(d.r),lerBays(d.r),darBays(d.r),marketBays(d.r),oktBays(d.r),interBays(d.r),kurgBays(d.r),katBays(d.r),ermBays(d.r),zetBays(d.r),velBays(d.r),mosBays(d.r),shirBays(d.r),kubBays(d.r),rubBays(d.r),krupBays(d.r),telBays(d.r),kutBays(d.r),upperKutBays(),ozBays(d.r),kuiBays(d.r),gubBays(d.r),linBays(d.r),dekBays(d.r),dobBays(d.r),zhukBays(d.r),profBays(d.r),pikBays(d.r),olBays(d.r),pruBays(d.r),voyBays(d.r),podBays(d.r),lomBays(d.r),erBays(d.r),octBays(d.r),medBays(d.r),zanBays(d.r),kirBays(d.r),ostBays(d.r),lakeBays(d.r),woodBays(d.r),safBays(d.r),luchBays(d.r),gorBays(d.r),rowBays(d.r),shaRowBays(d.r),eskRowBays(d.r),mirWallBays(d.r),plazaBays(),clinicDriveBays(d.r),clinicBays(),fortYardBays(d.r),climbBays(),ravineBays(),forestBays(),honeyBays()),insideFleetYard)
+ parking=createParking(carGroup,touchDevice,lampSites,zebraSites,hotelBays(d.r[10][2]).concat(mallBays(),hallBays(),shopBays(),lyceumBays(),bays94(d.r),bays151(d.r),rebrovaBays(),stationBays(),slopeBays(d.r),firstBays(),birchBays(),miraBays(),herzenBays(),libraryBays(),yanBays(),chkalovBays(),roseBays(),museumBays(),hillBays(),cascadeBays(d.r),volBays(d.r),pruBays(d.r),kirovBays(d.r),gateBays(),riseBays(d.r),aviationBays(d.r),zhBays(d.r),dzBays(d.r),perBays(d.r),sanBays(d.r),geBays(d.r),kolBays(d.r),lerBays(d.r),darBays(d.r),marketBays(d.r),oktBays(d.r),interBays(d.r),kurgBays(d.r),katBays(d.r),ermBays(d.r),zetBays(d.r),velBays(d.r),mosBays(d.r),shirBays(d.r),kubBays(d.r),rubBays(d.r),krupBays(d.r),telBays(d.r),kutBays(d.r),upperKutBays(),ozBays(d.r),kuiBays(d.r),gubBays(d.r),linBays(d.r),dekBays(d.r),dobBays(d.r),zhukBays(d.r),profBays(d.r),pikBays(d.r),olBays(d.r),pruBays(d.r),voyBays(d.r),podBays(d.r),lomBays(d.r),erBays(d.r),octBays(d.r),medBays(d.r),zanBays(d.r),kirBays(d.r),ostBays(d.r),lakeBays(d.r),woodBays(d.r),safBays(d.r),luchBays(d.r),gorBays(d.r),rowBays(d.r),shaRowBays(d.r),eskRowBays(d.r),mirWallBays(d.r),plazaBays(),clinicDriveBays(d.r),clinicBays(),fortYardBays(d.r),climbBays(),ravineBays(),forestBays(),honeyBays(),oldLakeBays),insideFleetYard)
  if(airport)airportTrip=airportDrive(carPicker,parking,nearCars,()=>({
   X,Z,mode:groundMode,speed:measuredKph,ground:bridgeGround,terrain:obstacles,
   drive:dt=>{
@@ -2546,9 +2578,7 @@ function camera(){
  let fov=45+(15+20*T.MathUtils.smoothstep(innerHeight/innerWidth,1.05,1.85))*plazaLens
  // The Plaza lens normally depends on the focus. During yaw, the focus
  // circles the pilot, so keep the lens fixed until returning to map mode.
- if(flight?.fromSpace)fov=T.MathUtils.lerp(flight.fov,60+20*T.MathUtils.smoothstep(innerHeight/innerWidth,1.05,1.85),T.MathUtils.smoothstep(flight.progress,.71,1))
- else if(flight?.approach)fov+=6*flight.approach.swell
- else if(flight?.home)fov=T.MathUtils.lerp(flight.fov,fov,flight.progress)
+ if(flight?.approach)fov+=6*flight.approach.swell
  else if(cruise?.turnFov!=null)fov=cruise.turnFov
  else if(settling?.fov!=null)fov=T.MathUtils.lerp(settling.fov,fov,T.MathUtils.smoothstep(performance.now()-settling.start,0,850))
  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -2556,7 +2586,7 @@ function camera(){
  // would change the viewing angle and eventually reveal the globe.
  const mountain=mountainLimit()
  if(mountain)dist=min(dist,mountain)
- const close=!flying&&!modes?.ground&&!flight?.intro&&!flight?.pose?1-T.MathUtils.smoothstep(dist,6,42):0
+ const close=!flying&&!modes?.ground&&!flight?.intro?1-T.MathUtils.smoothstep(dist,6,42):0
  const shiftX=mobile.matches?0:-153*(1-close)
  const radius=(mountain||flight?.intro?dist:armLength(dist))*Math.tan(PI/8)/Math.tan(fov*PI/360)
  if(mountain||tours?.following||pitch>1.57&&dist>2400)cam.clearViewOffset()
@@ -2573,9 +2603,9 @@ function camera(){
  let h=focusHeight(),s=radius*cos(pitch)
  if(tours?.following)h=bridgeGround(X,Z)+1.15
  else if(close)h=T.MathUtils.lerp(h,obstacles.ground(X,Z)+streetFocus,close)
- const pose=flight?.pose,rise=radius*sin(pitch)+(mountain||flight?.intro?0:zoomLift(dist))
- const cx=pose?.x??cruise?.x??(X+s*sin(yaw)),cz=pose?.z??cruise?.z??(Z+s*cos(yaw))
- const protect=cruise||flight?.home||flight?.approach||(!modes?.ground&&$('#cameraPad').classList.contains('guided'))
+ const rise=radius*sin(pitch)+(mountain||flight?.intro?0:zoomLift(dist))
+ const cx=cruise?.x??(X+s*sin(yaw)),cz=cruise?.z??(Z+s*cos(yaw))
+ const protect=cruise||flight?.approach||(!modes?.ground&&$('#cameraPad').classList.contains('guided'))
  const floorY=eagleActive||dmc?.active&&(!dmc.ready||dmc.routePhase||cruise.contact)?cruise.y:
   protect?obstacles.swept(tripView.position?.x??cam.position.x,tripView.position?.z??cam.position.z,cx,cz,on.trees):
   modes?.ground?height(cx,cz)+8:obstacles.orbitFloor(cx,cz,close,on.houses)
@@ -2585,12 +2615,6 @@ function camera(){
   if(c.y<=floorY&&sin(c.pathPitch)<0)c.pathPitch=round(c.pathPitch/PI)*PI
   c.y=max(c.y,floorY)
   h=c.y-rise
- }else if(pose){
-  h=T.MathUtils.lerp(pose.y-rise,h,T.MathUtils.smoothstep(flight.progress,.87,1))
- }else if(flight?.home){
-  const {offset,progress}=flight
-  // Logarithmic return from orbit, linear near the destination.
-  h+=Math.sign(offset)*3000*Math.expm1(Math.log1p(abs(offset)/3000)*(1-progress))
  }else if(settling){
   const t=clamp((performance.now()-settling.start)/850,0,1)
   h+=settling.offset*(1-t*t*(3-2*t))
@@ -2600,8 +2624,7 @@ function camera(){
  cam.position.set(cx,mountain&&inElbrus(X,Z)?mountainEye(height,X,Z,cx,cz,h,orbitY):orbitY,cz)
  // Centre the globe gently as the horizon leaves the flight view.
  const orbit=T.MathUtils.smoothstep(cam.position.y,22000,1700000)
- if(pose)cam.rotation.set(-pose.angle,yaw,0,'YXZ')
- else cam.lookAt(X,h-orbit*max(0,cam.position.y),Z)
+ cam.lookAt(X,h-orbit*max(0,cam.position.y),Z)
  if(flying&&!flight&&!demo){
   // Head movement changes the view only. Keep the globe's automatic pitch.
   const depression=cruise?Math.atan2(rise+orbit*max(0,cam.position.y),s):Math.asin(clamp(-cam.getWorldDirection(vector).y,-1,1))
@@ -2658,7 +2681,7 @@ function camera(){
  cam.updateMatrixWorld()
  airNav(cam,flying&&airport&&(airMode==='plane'||airMode==='drone')?cruise:null,yaw,airMode==='plane',approach)
  showFences(cam.position,on,obstacles.ground,viewRange)
- updateEarth(night,!flight?.intro,flight?.fromSpace?flight.progress:0,flying)
+ updateEarth(night,!flight?.intro,0,flying)
  ringCliff.visible=hypot(X+2111,Z+4613)<dist+2600*viewRange
  if(searchLight.visible){
   searchLight.intensity=clamp(dist*dist*3.1,1500,44000)
@@ -2722,14 +2745,14 @@ function camera(){
   sun.shadow.bias=-min(.00015,texel*.62/4200)
   Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:1,far:4200});sc.updateProjectionMatrix();needsShadow=true
  }
- $('#north svg').style.transform='rotate('+yaw+'rad)'
- const north=$('#north'),aligned=pitch>1.55&&abs(sin(yaw/2))<.001
- if(north.getAttribute('aria-pressed')!==String(aligned)){
-  north.setAttribute('aria-pressed',String(aligned))
-  north.setAttribute('aria-label',t(aligned?'Вернуть наклон карты':'Север вверх · вид сверху'))
+ const mode=$('#mode'),flat=pitch>1.55
+ mode.querySelector('svg').style.transform='rotate('+yaw+'rad)'
+ const next=flat?'3D':'2D'
+ if(mode.lastElementChild.textContent!==next||!mode.title){
+  mode.setAttribute('aria-label',next)
+  mode.lastElementChild.textContent=next
+  mode.title=t(flat?'Вернуть наклон карты':'Север вверх · вид сверху')
  }
- const mode=pitch>1.55?'3D':'2D'
- if($('#mode').textContent!==mode)$('#mode').textContent=mode
  let scale=max(dist,cam.position.y-880)*.828/innerHeight,num=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000,5000000,10000000].find(n=>n/scale>50)||10000000
  const rulerText=num>2000?distance(num/1000,'км'):distance(num,'м')
  if($('#bar').textContent!==rulerText)$('#bar').textContent=rulerText;$('#bar').style.width=num/scale+'px'
@@ -2742,19 +2765,51 @@ function resize(){
  gl.setSize(innerWidth,innerHeight,false);refresh()
 }
 const loader=$('#cityLoad'),counter=$('#loadCount')
-function progress(percent){
- loader.style.setProperty('--loaded',percent+'%')
- loader.style.setProperty('--tone',percent/100)
- counter.setAttribute('aria-valuenow',percent)
- const digits=String(percent).padStart(3,' ')
- Array.from(counter.children).forEach((el,i)=>{
-  if(el.dataset.digit===digits[i])return
-  const old=el.dataset.digit??(i?'0':' ')
-  el.dataset.digit=digits[i]
-  const strip=document.createElement('span')
-  strip.textContent=old+'\n'+digits[i]
-  el.replaceChildren(strip)
+const letters=Array.from(loader.querySelectorAll('.neon tspan'))
+const colorLayer=loader.querySelector('#cityColor')
+const reducedLoadMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+// Each reel carries into the next digit over the last percent of its cycle.
+const reels=Array.from(counter.children,(slot,i)=>{
+ const unit=10**(2-i),strip=document.createElement('span')
+ strip.textContent=Array.from({length:100/unit+1},(_,n)=>!n&&i<2?' ':n%10).join('\n')
+ slot.replaceChildren(strip)
+ return {strip,unit}
+})
+// Drive every visible indicator from the same fractional percentage.
+function showProgress(value){
+ for(const {strip,unit} of reels){
+  const row=Math.floor(value/unit)+Math.max(0,value%unit-unit+1)
+  strip.style.transform='translateY('+(-row)+'em)'
+ }
+ letters.forEach((letter,i)=>{
+  letter.style.opacity=Math.max(0,Math.min(1,value/10-i))
  })
+ counter.setAttribute('aria-valuenow',Math.floor(value))
+ loader.style.setProperty('--loaded',value+'%')
+ colorLayer.style.clipPath='inset('+(100-value)+'% 0 0)'
+}
+let targetLoad=0,shownLoad=0,lastTick=0,loadingFrame=false
+let finishLoad
+const loadComplete=new Promise(resolve=>{finishLoad=resolve})
+function advanceLoad(now){
+ // Limit catch-up after a long mesh build so no letter flashes past.
+ const dt=Math.max(0,Math.min(50,now-lastTick))/1000
+ lastTick=now
+ const gap=targetLoad-shownLoad
+ const speed=Math.min(40,12+gap*.85)
+ shownLoad=reducedLoadMotion?targetLoad:Math.min(targetLoad,shownLoad+speed*dt)
+ showProgress(shownLoad)
+ loadingFrame=shownLoad<targetLoad
+ if(loadingFrame)requestAnimationFrame(advanceLoad)
+ else if(shownLoad===100)finishLoad()
+}
+function progress(percent){
+ if(percent<=targetLoad)return
+ targetLoad=Math.min(100,percent)
+ if(loadingFrame)return
+ lastTick=performance.now()
+ loadingFrame=true
+ requestAnimationFrame(advanceLoad)
 }
 const paintStep=percent=>{
  progress(percent)
@@ -3102,6 +3157,10 @@ async function setup(){
  krepostSanatorium(art,height,atlas.keys.get('r52').n)
  cottage(art,height)
  narsana(art,(x,z)=>horseSurface(x,z,(a,b)=>terrainSurface(roadVertex,a,b,20)+.05))
+ bashkirFitness(art,bridgeGround)
+ oldLakePark(art,bridgeGround)
+ oldLakeEast(art,bridgeGround)
+ lakeZip=lakeZipline(scene,art,bridgeGround)
  stable=paddock(scene,traveller,bridgeGround)
  art.finish()
  facadeDetails.reserveFronts()
@@ -3129,7 +3188,7 @@ async function setup(){
  const valleyRiver=riverBarrier([[valleyWater[0],valleyWater[2],1.34]])
  const inValley=(x,z)=>x> -3900&&x< -1350&&z>22360&&z<23900
  const aulWater=riverBarrier(khasautStreams.filter(([name])=>name).map(([name,w,axis])=>[name,axis,w/6]))
- obstacles.ground=(x,z)=>alpine?.bermamyt.deckHeight(x,z)??(resortScene?resortScene.lifts.platform(x,z)??shoreLevel(x,z):undefined)??(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
+ obstacles.ground=(x,z)=>alpine?.bermamyt.deckHeight(x,z)??complex.courtGround(x,z)??(resortScene?resortScene.lifts.platform(x,z)??shoreLevel(x,z):undefined)??(airport&&inAirport(x,z)?platformGround(x,z)??airportGround(x,z,airport):undefined)??(z>6250&&highlands?(inValley(x,z)?roadAt(x,z,2.2,true)?.y:undefined)??bridgeGround(x,z):northDeck.at(x,z)?.y??(x< -6050?roadAt(x,z)?.y:null)??baseGround(x,z))
  obstacles.blocked=(x,z,driving=false)=>{
   if(highlands&&!driving){
    if(hypot(x-fallPoint[0],z-fallPoint[1])<155)return !roadAt(x,z,2.8,true)
@@ -3175,7 +3234,7 @@ async function setup(){
  const rivers=riverBarrier(streams.map(([name,width,axis])=>[name,axis,width/riverPalette(name)[1][1]]))
  const access=walkingAccess([...seasonalRoads,...(highlands?observatoryRoads:[])],zebraSites,
   [...d.lake.filter((_,i)=>i!==51),...(resortScene?.lakes??[])])
- footAccess=(x,z)=>{
+ footAccess=(x,z,offRoad=false)=>{
   prepareWalls()
   if(!inMap(x,z)||streetWalls.footprint(x,z)||mirrorWaterAt(x,z)||parkWalkable(x,z)===false)return true
   const deck=northDeck.at(x,z)
@@ -3186,6 +3245,14 @@ async function setup(){
   if(passage!==undefined)return !passage
   if(resortScene&&resortWalk(x,z)&&!access.road(x,z))return false
   if(access.water(x,z)||waterBarrier(x,z)||rivers(x,z))return true
+  // Share physical barriers with walking, but allow crossing roads anywhere.
+  if(offRoad){
+   if(electronicsNarzanBlocked(x,z)||(x-261)**2+(z+718)**2<16)return true
+   if(highlands&&labBlocked(x,z))return true
+   if(highlands&&inValley(x,z)&&valleyRiver(x,z)&&!roadAt(x,z,2.25,true))return true
+   if(highlands&&x> -17300&&x< -15900&&z>21200&&z<21980&&aulWater(x,z)&&!roadAt(x,z,3.9,true))return true
+   return false
+  }
   if(airport&&inAirport(x,z)&&airportAt(x,z,.1))return !access.crossing(x,z)
   return access.blocked(x,z)
  }
@@ -3198,6 +3265,7 @@ async function setup(){
  details=seasonalDetails(scene,seasonalRoads,walkways,obstacles.ground,
   (x,z)=>walkers.roads(x,z)||obstacles.blocked(x,z),touchDevice,zebraSites)
  updateBoulevardPair=boulevardPair(scene,height)
+ circleRunners=bashkirRunners(scene,bridgeGround,touchDevice)
  const imagery=landscape([...localSurfaces,...regionalSurfaces],mountains,refresh,touchDevice,airportScene?.land,elbrusScene?.userData.map,regionalSurfaces)
  urbanGrass=cityGrass(scene,bridgeGround,touchDevice,near,{...d,p:walkways},(x,z)=>{
   if(!streetWalls)prepareWalls()
@@ -3345,7 +3413,8 @@ function frame(t){
   const pos=eagleActive?cruise:tripView.position??cam.position
   sound.update(t,groundMode||(eagleActive&&birdKey==='woodpecker'?birdKey:flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
  }
- if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!resortActive&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
+ const localAthletes=walkers.enabled&&(circleRunners.nearby(cam.position)||lakeZip.nearby(cam.position))
+ if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!resortActive&&!localAthletes&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
  updateClocks()
  if(on.cars){
   trafficControl.advance(fleet,t*.001,walkingPosition())
@@ -3387,6 +3456,8 @@ function frame(t){
  urbanGrass(cam,season,on.trees,t*.001)
  details.update(t*.001,cam,season,exposure.day,on.trees,walkers.enabled)
  if(carTrip||groundMode==='moto')roadLights.update(night,carControls.braking||keyboard.braking)
+ circleRunners.update(t*.001,cam.position,walkers.enabled)
+ lakeZip.update(t*.001,cam.position,walkers.enabled)
  if(on.cars)drive(t*.001)
  if(needsShadow){gl.shadowMap.needsUpdate=true;needsShadow=false}
  updateCable(t*.001,on.public&&dist<6100)
@@ -3451,51 +3522,9 @@ function fly(x,z,r,a=yaw,p=pitch){
  if(range<.001&&abs(r-dist)<.001&&abs(da)<.00001&&abs(pitch-p)<.00001){yaw=a;flight=null}
  refresh()
 }
-// Timed camera knots: seconds, east, south, log elevation ASL, yaw, depression, focus distance.
-function arrival(f){
- const [x,z,d,a,p]=plazaView()
- const lens=45+15+20*T.MathUtils.smoothstep(innerHeight/innerWidth,1.05,1.85)
- const r=d*Math.tan(PI/8)/Math.tan(lens*PI/360)
- const initial=-3.21+Math.atan2(sin(yaw+3.21),cos(yaw+3.21))
- const at=(t,u,v,agl,az,el,reach)=>[t,u,v,Math.log(880+height(u,v)+agl),az,el,reach]
- return [
-  [0,cam.position.x,cam.position.z,Math.log(880+cam.position.y),initial,f.startAngle,armLength(dist)],
-  at(7.5,720,-4670,2100,-3.21,.68,1500),
-  at(9.55,204,-1550,680,-2.98,.49,740),
-  at(11.25,172,-348,250,-2.61,.39,385),
-  at(13.1,728,-163,101,-2.76,.34,216),
-  at(15,x+r*cos(p)*sin(a),z+r*cos(p)*cos(a),42,a,p,d)
- ]
-}
-function approachCity(f,q){
- const path=f.path,t=q*f.duration/1000
- let i=0
- while(t>path[i+1][0])i++
- const a=path[i],b=path[i+1],dt=b[0]-a[0],u=(t-a[0])/dt
- // Harmonic tangents preserve monotone descent and ease through the bends.
- const [x,z,logY,az,angle,d]=a.slice(1).map((v,k)=>{
-  const slope=j=>(path[j+1][k+1]-path[j][k+1])/(path[j+1][0]-path[j][0])
-  function tangent(j){
-   if(!j)return k===2?slope(0):0
-   if(j===path.length-1)return 0
-   const l=slope(j-1),r=slope(j)
-   return l*r>0?2*l*r/(l+r):0
-  }
-  return v+(b[k+1]-v)*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1))
- })
- f.progress=q
- f.pose={x,z,y:Math.exp(logY)-880,angle}
- yaw=az;dist=d;pitch=T.MathUtils.lerp(f.from[4],angle,T.MathUtils.smoothstep(t,0,7.5))
- const end=T.MathUtils.smoothstep(t,12.6,15)
- X=T.MathUtils.lerp(x-d*cos(pitch)*sin(yaw),f.to[0],end)
- Z=T.MathUtils.lerp(z-d*cos(pitch)*cos(yaw),f.to[1],end)
- if(q===1){[X,Z,dist,yaw,pitch]=plazaView();flight=null}
- bound()
-}
 function flyFrame(t){
  if(flight.intro){approachFrame(flight,t);return}
  let f=flight,q=clamp((t-f.start)/f.duration,0,1),p=q*q*(3-2*q)
- if(f.fromSpace){approachCity(f,q);return}
  if(f.approach){
   const step=approachStep(f.from,f.to,q)
   ;[X,Z,dist,yaw,pitch]=step.view
@@ -3504,7 +3533,6 @@ function flyFrame(t){
   bound()
   return
  }
- if(f.home)f.progress=p=q*q*q*(10+q*(-15+6*q))
  if(f.bus?.active){
   f.to[0]=f.bus.pose.x
   f.to[1]=f.bus.pose.z
@@ -3608,8 +3636,6 @@ function clearSight(){
 }
 function movableMenu(){
  const handle=aside.querySelector('header')
- handle.title=t('Перетащите панель за заголовок')
- let drag
  const panel=$('#content'),pad=$('#cameraPad'),bar=$('#bar')
  function available(x){
   const limit=pad.getBoundingClientRect(),ruler=bar.getBoundingClientRect()
@@ -3625,32 +3651,11 @@ function movableMenu(){
   panel.style.maxHeight=room+'px'
   panel.style.setProperty('--listSpace',max(76,room-125)+'px')
  }
- function position(x,y){
-  aside.style.left=round(clamp(x,6,max(6,innerWidth-aside.offsetWidth-74)))+'px'
-  const bottom=available(aside.offsetLeft)
-  aside.style.top=round(clamp(y,6,max(6,bottom-max(aside.offsetHeight,180))))+'px'
-  constrain()
-  refresh()
- }
- handle.onpointerdown=e=>{
-  if(e.button!==0||!e.isPrimary||e.target.closest('button'))return
-  const r=aside.getBoundingClientRect()
-  drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top}
-  handle.setPointerCapture(e.pointerId)
- }
- handle.onpointermove=e=>{
-  if(drag?.id===e.pointerId)position(e.clientX-drag.x,e.clientY-drag.y)
- }
- handle.onlostpointercapture=()=>{drag=null}
- function fit(){
-  if(aside.style.left)position(aside.offsetLeft,aside.offsetTop)
-  else constrain()
- }
- fit()
+ constrain()
  const observer=new ResizeObserver(constrain)
  observer.observe(pad);observer.observe(bar);observer.observe(handle)
  window.addEventListener('panelmove',constrain)
- window.addEventListener('resize',fit)
+ window.addEventListener('resize',constrain)
  $('#resetSight').onclick=clearSight
 }
 const speedText=k=>distance(k,'км/ч')
@@ -3758,10 +3763,10 @@ function menu(){
   prefs.scrollTop=0
  }
  $('#favorites').hidden=false
- panels($,hide,travel,section,carPicker)
+ const closePanels=panels($,hide,travel,section,carPicker,tripChoices())
  const focus=()=>cv.focus({preventScroll:true})
  const closeMenus=()=>{
-  $('#fold').click()
+  if(innerWidth<760)closePanels()
   if(mobile.matches&&$('#tools').classList.contains('wide'))$('#wide').click()
  }
  const fit=(points,bottom=0)=>{
@@ -3771,15 +3776,11 @@ function menu(){
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
- reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus:()=>{
-  tours?.dismiss()
-  closeMenus()
- }})
- tours=jeepTours({fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus:()=>{
-  reference.dismiss()
-  closeMenus()
- },move(x,z,heading,first,dt){
+ reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus})
+ tours=jeepTours({fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first,dt){
   if(first){
+   closePanels()
+   reference.dismiss()
    if(flying)guide(false)
    leaveGround()
    stopMotion()
@@ -3794,7 +3795,6 @@ function menu(){
   X=x;Z=z
   refresh()
  }})
- tripChoices()
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}
 
  const input=$('input[type=search]'),results=$('#results')
@@ -3984,7 +3984,7 @@ function menu(){
   next?.focus()
  }
  $('#info').onclick=async()=>{
-  $('#mapHelp').showModal()
+  if(!$('#mapHelp').open)return
   const link=$('#surveyLink')
   try{
    const {samples,totals,progressRecords,format}=await import('./survey.js?v=7')
@@ -4002,28 +4002,12 @@ function menu(){
  })
  clock.oninput=()=>{time=+clock.value/60;changeLighting(true,true)}
  document.querySelectorAll('[data-hour]').forEach(el=>el.onclick=()=>{if(time!==+el.dataset.hour){time=+el.dataset.hour;changeLighting()}})
- $('#home').onclick=()=>{
- if(eagleActive||dmc?.active)guide(false)
- leaveGround()
-  const offset=cam.position.y-focusHeight()-zoomLift(dist)-armLength(dist)*Math.tan(PI/8)/Math.tan(cam.fov*PI/360)*sin(pitch)
-  const fov=cam.fov
-  keyboard?.stop()
-  choose(6)
-  settling=null
-  if(!flight){
-   const pose=[X,Z,dist,yaw,pitch]
-   flight={from:pose,to:pose,targetYaw:yaw,arc:0,local:true}
-  }
-  const fromSpace=cam.position.y+880>=18000
-  const startAngle=Math.asin(clamp(-cam.getWorldDirection(vector).y,-1,1))
-  Object.assign(flight,{start:performance.now(),duration:fromSpace?15000:3000,home:true,fromSpace,startAngle,offset,fov,progress:0})
-  if(fromSpace)flight.path=arrival(flight)
+ $('#mode').onclick=()=>{
+  leaveGround()
+  if(flying)guide(false)
+  const flat=pitch>1.55
+  fly(X,Z,dist,flat?yaw:0,flat?.68:PI/2-.0001)
  }
- $('#north').onclick=()=>{
-  if(modes.ground){yaw=0;refresh();return}
-  fly(X,Z,dist,0,pitch>1.55&&abs(sin(yaw/2))<.001?.55:1.5707)
- }
- $('#mode').onclick=()=>{leaveGround();if(flying)guide(false);fly(X,Z,dist,yaw,pitch>1.55?.68:PI/2-.0001)}
  const zoomTo=f=>fly(X,Z,clamp((flight?.local?flight.to[2]:dist)*f,minMapDistance,maxZoom))
  $('#plus').onclick=()=>zoomTo(.7);$('#minus').onclick=()=>zoomTo(1.43)
  $('#photo').onclick=()=>{
@@ -4976,8 +4960,8 @@ function guide(active){
  syncMeter()
  resetSpeed()
  $('#cameraPad').classList.toggle('guided',active);refresh()
- droneButton.setAttribute('aria-pressed',String(active))
- droneButton.setAttribute('aria-label',t(active?(touring?scenicModes[airMode].name:airMode==='delorean'?'DeLorean DMC-12':airMode==='plane'?'Самолёт':airMode==='quad'?'Квадрокоптер':'Вертолёт Ка-62'):'Передвижение'))
+ droneButton.classList.toggle('inMotion',active)
+ droneButton.setAttribute('title',t(active?(touring?scenicModes[airMode].name:airMode==='delorean'?'DeLorean DMC-12':airMode==='plane'?'Самолёт':airMode==='quad'?'Квадрокоптер':'Вертолёт Ка-62'):'Передвижение'))
  if(!active){keyboard?.stop();beam(false)}
  window.dispatchEvent(new Event("resize"))
 }
@@ -4990,9 +4974,8 @@ function birdFor(id){
 import {balloon} from './balloon.js?v=1'
 import {paraglider} from './paraglider.js?v=4'
 function tripChoices(){
- $('#drone').addEventListener('click',()=>{if(tours.visible)tours.dismiss();if(reference.visible)reference.dismiss()})
  const menu=$('#travel')
- const groups=[...menu.querySelectorAll('details')]
+ const groups=[...menu.querySelectorAll('#tripList>section')]
  const notes=[
   ['Вперёд','Тормоз','Пешком A/D — шаг в сторону. На транспорте — поворот руля.','C — сигнал или звонок. L — фары автомобиля и мотоцикла.'],
   ['Вперёд','Назад','Конь — Z/X меняют аллюр. Пробел — прыжок.','C — ржание. Мышь — осмотреться.'],
@@ -5005,13 +4988,6 @@ function tripChoices(){
   menu.querySelector('.keyNotes').innerHTML='<p>'+a+'</p><p>'+b+'</p><p>Колесо мыши — приближение и смена вида.</p>'
   for(const key of menu.querySelectorAll('kbd'))key.classList.toggle('inactive',i<2&&'QERF'.includes(key.textContent[0])||i===2&&'QE'.includes(key.textContent[0]))
  }
- for(const group of groups)group.ontoggle=()=>{
-  if(group.open){
-   for(const other of groups)if(other!==group)other.open=false
-   keys(group)
-  }
- }
- keys(groups[0])
  const queue=[...menu.querySelectorAll('.rides [data-trip]')]
  function paintNext(){
   if(menu.hidden||!queue.length)return
@@ -5038,6 +5014,10 @@ function tripChoices(){
   speed.dispatchEvent(new Event('input',{bubbles:true}))
  }
  lever.onpointerup=()=>cv.focus({preventScroll:true})
+ return id=>{
+  for(const group of groups)group.hidden=group.id!==id
+  keys(document.getElementById(id))
+ }
 }
 const roadRides={...twoWheelers,atv:{length:2.32,width:1.34,height:1.87}}
 const trips={...Object.fromEntries(Object.entries(animals).filter(([id])=>id!=='horse').map(([id,a])=>[id,[a.step,a.eye]])),gunn:[gaits[0].kph,animals.horse.eye],walk:[6,1.65],bike:[10,1.65],moto:[50,1.7],atv:[30,1.64],niva:[20,1.31]}
@@ -5092,8 +5072,8 @@ function groundPanel(id){
  $('#cameraPad').classList.toggle('onGround',active)
  setDriverButton(carTrip||id==='gunn'||id==='atv'||id==='moto')
  if(id==='gunn'||id==='atv'||id==='moto')$('#driverView span').textContent=t('От первого лица')
- droneButton.setAttribute('aria-pressed',String(active))
- droneButton.setAttribute('aria-label',carTrip?t(carPicker.car.label):active?document.querySelector('[data-trip="'+id+'"]').firstChild.textContent.trim():t('Передвижение'))
+ droneButton.classList.toggle('inMotion',active)
+ droneButton.setAttribute('title',carTrip?t(carPicker.car.label):active?document.querySelector('[data-trip="'+id+'"]').firstChild.textContent.trim():t('Передвижение'))
  resetSpeed();refresh()
  window.dispatchEvent(new Event('resize'))
 }
@@ -5171,7 +5151,7 @@ async function travel(id,landing,resume=false){
    cruise=eagle.enter(original,launchPoint)
    if(launchPoint)signalButton(id)
    dist=85;pitch=.21;chosen=-1;$('#card').hidden=true
-   droneButton.setAttribute('aria-label',launchPoint?'Дятел':id==='redEagle'?'Беркут':'Орёл')
+   droneButton.setAttribute('title',launchPoint?'Дятел':id==='redEagle'?'Беркут':'Орёл')
    $('#flightGuide [data-key=KeyW]').setAttribute('aria-label','W · Взлёт и набор высоты')
    $('#flightGuide [data-key=KeyS]').setAttribute('aria-label','S · Снижение')
    $('#flightGuide [data-key=KeyF]').setAttribute('aria-label','F · '+t('Удерживайте для пикирования'))
@@ -5188,7 +5168,7 @@ async function travel(id,landing,resume=false){
   // Restoring the exact position skips the normal spawn collision search.
   prepareWalls()
   const vehicle=carTrip?carPicker.car:roadRides[id]
-  rider=vehicle?{...vehicle,steer:0}:null
+  rider=vehicle?{...vehicle,steer:0,offRoad:Object.hasOwn(roadRides,id)}:null
   if(id==='gunn'){chosen=-1;$('#card').hidden=true;resetGaze()}
   if(modes.select(id==='gunn'?'gunn':'ground'))groundPanel(id)
   else {carTrip=false;rider=null;alert(t('Нет свободного места. Выберите другую точку карты.'));return}
@@ -5516,6 +5496,7 @@ function interact(){
   blocked:streetBlocked,ride:()=>rider,
   terrain:obstacles.ground,buildings:city.b,roads:d.r,paths:d.p,vehicleTop,vehicleAt,
   blockedOnFoot(x,z,feet,from){
+   if(rider?.offRoad)return streetBlocked.turnBlocked(x,z,yaw)
    if(resortScene&&resortScene.lifts.platform(x,z)!=null)return false
    if(highlands&&!rider&&labBlocked(x,z))return true
    if(highlands&&!rider){
@@ -5533,6 +5514,8 @@ function interact(){
   pilot,attitude,quad:()=>airMode==='quad',surface:height,floor:flightFloor,
   startCar(view){
    airportDeck=undefined
+   // Search at the map focus without snapping to a lane or restoring a road guide.
+   if(rider?.offRoad)return resumeLanding?{...resumeLanding,guide:null}:undefined
    if(resumeLanding){
     if(!rider&&footAccess(view.X,view.Z))return undefined
     if(rider&&resumeLanding.road&&!resumeLanding.guide){
@@ -5676,6 +5659,9 @@ async function start(){
   return completed(value,i+1)
  })
   ;[survey,city,d,raw,dem,roofs,lake,ridgeData,gardens,honeyHeights,honeyData]=await Promise.all([images,...downloads])
+ prepareOldLakeAccess(d)
+ prepareLakeWater(d)
+ d.p.push(bashkirPath,...lakeGardenWalks,[3.5,'',upperApproach],makeLakeCircuit(oldLakeRun[2],d.p[2934][2]))
  highlands=await relief
  gum=await passRelief
  mara=await maraRelief
@@ -6544,9 +6530,13 @@ async function start(){
   window.addEventListener('keydown',()=>{restoredFlight=false},{capture:true})
  }
  await paintStep(100)
- await new Promise(resolve=>setTimeout(resolve,360))
+ // Hold the fully lit sign only after the last letter and the reels settle.
+ await loadComplete
+ await new Promise(resolve=>setTimeout(resolve,1000))
  loader.classList.add('complete')
- setTimeout(()=>loader.remove(),500)
+ loader.addEventListener('transitionend',event=>{
+  if(event.target===loader&&event.propertyName==='opacity')loader.remove()
+ })
  if(touchDevice)setTimeout(startup.finish,25000)
  if(!embedded){running=true;frameId=requestAnimationFrame(frame)}
  if(!embedded)return

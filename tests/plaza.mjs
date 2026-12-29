@@ -12,20 +12,56 @@ const paint={fillText(){},fillRect(){},scale(){},arc(){},beginPath(){},fill(){},
 globalThis.document={createElement:()=>({getContext:()=>paint})}
 const scene=new T.Scene()
 const resort=plaza(scene)
+// The play tunnel must stay between the front lawn and the gallery.
+const tunnels=[]
+resort.site.traverse(mesh=>{
+ if(mesh.geometry?.isTubeGeometry||mesh.geometry?.type==='TubeGeometry'){
+  mesh.geometry.computeBoundingBox()
+  const b=mesh.geometry.boundingBox
+  if(b.min.x>50&&b.max.x<60.5&&b.min.z>39&&b.max.z<44)tunnels.push(b)
+ }
+})
+assert.equal(tunnels.length,1,'playground tunnel by the entrance')
+// Check the visible surface as well as the walking profile, in rotated site coordinates.
+resort.site.updateMatrixWorld(true)
+const point=(x,z)=>resort.site.localToWorld(new T.Vector3(x,0,z))
+const floorAt=(x,z)=>{
+ const p=point(x,z)
+ return resort.courtGround(p.x,p.z)
+}
+const down=new T.Vector3(0,-1,0)
+function pavingAt(x,z){
+ const p=point(x,z)
+ p.y+=1.2
+ return new T.Raycaster(p,down).intersectObject(resort.site,true)
+  .find(hit=>hit.object.material.blending!==T.AdditiveBlending).point.y
+}
+const topStep=floorAt(39.8,40.3),bottomStep=floorAt(47,40.3)
+assert.ok(Math.abs(topStep-bottomStep-1.92)<1e-5)
+assert.equal(floorAt(51,31),undefined,'the lawn must stay outside the cut')
+assert.ok(Math.abs(pavingAt(52,42)-floorAt(52,42))<.001,'no slab over the playground')
+assert.ok(Math.abs(pavingAt(48,42)-bottomStep)<.001,'clear lower passage')
+let lastY=topStep
+for(let i=0;i<70;i++){
+ const x=39.9+i*.1,y=floorAt(x,40.3)
+ assert.ok(y<=lastY+1e-6&&lastY-y<.05,'continuous descent')
+ assert.ok(Math.abs(pavingAt(x,40.3)-y)<.17,'foot height within one riser')
+ lastY=y
+}
 const trees=scene.children[0].children.find(group=>group.children.some(m=>m.geometry?.attributes.leafUV))
 assert.ok(trees.children.some(m=>m.geometry?.userData.woodCount&&m.geometry.attributes.leafUV))
 assert.ok(trees.children.some(m=>m.material?.userData.crown))
 const turf=scene.getObjectByName('Газоны Плаза')
 assert.ok(turf.count>1000)
 const lawns=[[51,31,16,13],[78,27,8,23],[46,6.3,25,8],[77,5,11,5]]
-const point=new T.Vector3(),triangles=beds(parterreRadius)
+const grassPoint=new T.Vector3(),triangles=beds(parterreRadius)
 for(let i=0;i<turf.count;i++){
- point.fromArray(turf.instanceMatrix.array,i*16+12)
- assert.ok(lawns.some(([x,z,w,d])=>Math.abs(point.x-x)<w/2-.4&&Math.abs(point.z-z)<d/2-.4))
+ grassPoint.fromArray(turf.instanceMatrix.array,i*16+12)
+ assert.ok(lawns.some(([x,z,w,d])=>Math.abs(grassPoint.x-x)<w/2-.4&&Math.abs(grassPoint.z-z)<d/2-.4))
  assert.ok(triangles.every(tri=>tri.some(p=>
-  ((point.x-51)*p.x+(point.z-31)*p.y)/parterreRadius+parterreRadius/2<=-.55)))
- assert.ok(Math.abs(point.y-.53)<.01)
- const world=resort.site.localToWorld(point)
+  ((grassPoint.x-51)*p.x+(grassPoint.z-31)*p.y)/parterreRadius+parterreRadius/2<=-.55)))
+ assert.ok(Math.abs(grassPoint.y-.53)<.01)
+ const world=resort.site.localToWorld(grassPoint)
  assert.ok(resort.courtyardAt(world.x,world.z))
 }
 assert.equal(resort.courtyardAt(245,671),false)

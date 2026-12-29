@@ -5,10 +5,21 @@ import {bladeMaterial} from './grass-blades.js?v=2'
 import {lawnGeometry} from './city-grass.js?v=1'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
+// Match the cut in both terrain meshes to the courtyard foundation.
+const court={left:36,right:59.45,front:39.2,back:44.35}
+const angle=-.262,cs=Math.cos(angle),sn=Math.sin(angle)
+export function courtyardCut(xz){
+ const {left,right,front,back}=court
+ return `{
+  vec2 p=${xz}-vec2(994.,-92.);
+  vec2 q=mat2(${cs},${sn},${-sn},${cs})*p;
+  if(all(lessThan(abs(q-vec2(${(left+right)/2},${(front+back)/2})),vec2(${(right-left)/2},${(back-front)/2}))))discard;
+ }`
+}
 // Local metres. Origin at the north-west corner, street along X.
 export function plaza(scene,compact=false){
  const site=new T.Group(),house=new T.Group(),garden=new T.Group(),trees=new T.Group(),lamps=new T.Group()
- site.position.set(994,12,-92);site.rotation.y=-.262;scene.add(site);site.add(house,garden,trees,lamps)
+ site.position.set(994,12,-92);site.rotation.y=angle;scene.add(site);site.add(house,garden,trees,lamps)
  // Small reliefs share one pass per material and disappear beyond street scale.
  const close=new T.Group()
  house.add(close)
@@ -312,7 +323,7 @@ export function plaza(scene,compact=false){
   box(x-side*3,28.2,63.4,12.3,.3,4.85,'#c7b9ac')
   box(x,24.87,29,.72,.54,40,'#b1aaa0')
   for(let j=0;j<(side<0?2:4);j++)box(x+3,25.1,22+j*6,1.25,1.1,1.75,'#dfdcd6')
-  // A is on the pool side. Only A carries the rooftop sign.
+  // A is on the playground side. Only A carries the rooftop sign.
   if(side<0){
    add(pane,x-10.4,13.4,11.8,1.28,26.8,3.4,glass,3)
    for(let j=0;j<8;j++){
@@ -460,19 +471,144 @@ export function plaza(scene,compact=false){
  for(const z of [49.3,66])for(const y of [6.53,6.77,7])box(52,y,z,62,.03,.04,steel)
  parent=house
  add(paving,66,.24,18,6.9,.15,39,'#c4b8ac')
- box(53,.33,41.55,15,.36,4.7,white)
- box(53,.54,41.55,14.4,.12,4.2,'#75bbc8')
- // Narrow reflecting pool against the gallery: coping, mosaic and pool ladder.
- for(const side of [-1,1]){
-  box(53,.63,41.55+side*2.22,15,.14,.24,stone)
-  box(53+side*7.35,.63,41.55,.28,.14,4.23,stone)
-  for(let i=0;i<35;i++)box(46+i*.41,.612,41.55+side*2.027,.39,.05,.114,i%2?'#378895':'#56a6b2')
-  for(const x of [46.38,47.08]){
-   round(x,1.01,41.55+side*1.99,.051,.94,steel)
-   round(x,1.08,41.55+side*2.53,.051,.75,steel)
-   box(x,1.47,41.55+side*2.26,.055,.054,.58,steel)
+ // Lower gallery walk and play court. Local +X points towards the canopy.
+ const {left,right,front,back}=court
+ const upper=.155,rise=.16,lower=upper-12*rise
+ const stairStart=40,stairBack=41.25,rail='#303b3c'
+ const walls=[]
+ function barrier(x1,z1,x2,z2){
+  const outline=[]
+  for(const [x,z] of [[x1,z1],[x2,z1],[x2,z2],[x1,z2],[x1,z1]]){
+   const p=site.localToWorld(new T.Vector3(x,0,z))
+   outline.push(p.x,p.z)
+  }
+  walls.push(outline)
+ }
+ parent=garden
+ function slab(x1,x2,z1,z2,y,h,c){
+  add(paving,(x1+x2)/2,y-h/2,(z1+z2)/2,x2-x1,h,z2-z1,c)
+ }
+ // Split both layers of the existing paving around the same opening.
+ for(const [x1,x2,z1,z2,y,h,c] of [[19.5,84.5,-2,66,.08,5.38,'#d9d2c4'],[32,72,8.5,43.5,upper,.11,'#ebdfce']]){
+  slab(x1,x2,z1,front,y,h,c)
+  slab(x1,left,front,z2,y,h,c)
+  slab(right,x2,front,z2,y,h,c)
+  if(z2>back)slab(left,right,back,z2,y,h,c)
+ }
+ slab(left,right,front,back,lower,.25,'#eadcca')
+ slab(left,stairStart,front,stairBack,upper,upper-lower,stone)
+ // Stone retaining walls, pale coping and the lower gallery storefront.
+ function parapet(x1,x2,z1,z2){
+  slab(x1,x2,z1,z2,upper+.37,upper-lower+.4,stone)
+  box((x1+x2)/2,upper+.41,(z1+z2)/2,x2-x1+.05,.08,z2-z1+.05,cream)
+  barrier(x1,z1,x2,z2)
+ }
+ parapet(stairStart,right,front,front+.18)
+ parapet(right-.18,right,front+.18,back)
+ parapet(left,left+.18,stairBack,back)
+ parapet(left+.18,stairStart,stairBack-.18,stairBack)
+ barrier(left,back-.08,right,back)
+ slab(left,right,back-.08,back,upper,upper-lower+.04,stone)
+ for(let i=0;i<8;i++){
+  const x=left+.88+1.32*i
+  box(x,lower+.91,back-.1,1.28,1.78,.06,'#484448')
+  box(x,lower+1.52,back-.14,1.3,.05,.04,bronze)
+ }
+ // Three short flights with two level landings. Shared profile for feet and rails.
+ const profile=[[stairStart,upper]]
+ for(let i=1;i<=12;i++){
+  const [x,y]=profile.at(-1),end=x+.38
+  if(i<12)slab(x,end,front+.18,stairBack,y-rise,y-rise-lower,cream)
+  box(x+.025,y-rise+.008,40.31,.05,.016,1.86,'#bfac94')
+  profile.push([end,y-rise])
+  if(i%4===0&&i<12){
+   slab(end,end+1.02,front+.18,stairBack,y-rise,y-rise-lower,stone)
+   profile.push([end+1.02,y-rise])
   }
  }
+ const railZ=stairBack-.07
+ barrier(stairStart,railZ-.065,profile.at(-1)[0],railZ+.065)
+ for(let i=0;i<profile.length;i++){
+  const [x,y]=profile[i]
+  if(i%5===0||i%5===4||i%5===2)round(x,y+.39,railZ,.067,1.14,rail)
+  if(!i)continue
+  const [u,v]=profile[i-1]
+  for(const h of [.46,.71,.96])box((u+x)/2,(y+v)/2+h,railZ,Math.hypot(x-u,y-v)+.025,.052,.055,rail,0,Math.atan2(y-v,x-u))
+  box((u+x)/2,(y+v)/2-.09,railZ,Math.hypot(x-u,y-v)+.015,.26,.16,stone,0,Math.atan2(y-v,x-u))
+ }
+ function courtGround(x,z){
+  // Fast reject outside the rotated courtyard before local projection.
+  if(x<1015||x>1044||z< -47||z> -32)return
+  const dx=x-site.position.x,dz=z-site.position.z
+  const u=cs*dx-sn*dz,v=sn*dx+cs*dz
+  if(u<left||u>right||v<front||v>back)return
+  if(v<stairBack){
+   if(u<=stairStart)return site.position.y+upper
+   for(let i=1;i<profile.length;i++){
+    const [end,y]=profile[i]
+    if(u>end)continue
+    const [start,h]=profile[i-1]
+    return site.position.y+h+(y-h)*(u-start)/(end-start)
+   }
+  }
+  return site.position.y+lower+(u>=50.45&&v<=43.9?.035:0)
+ }
+ const play=new T.Group()
+ play.position.y=lower+.035-.25
+ house.add(play)
+ parent=play
+ const blue='#369acf',yellow='#ffda21',red='#ed4334'
+ box(54.95,.16,41.55,9,.18,4.7,'#e1ccbd')
+ box(54.95,.28,43.86,9,.11,.08,stone)
+ // Tower, bridge and climbing frame.
+ const tx=57.13,tz=42.47
+ box(tx,1.53,tz,1.24,.14,1.24,yellow)
+ add(cone,tx,3.52,tz,1.92,.65,1.92,red)
+ round(tx,3.85,tz,.11,.08,red)
+ for(const side of [-1,1]){
+  const z=tz+side*.56
+  for(const x of [tx-.56,tx+.56])round(x,1.73,z,.095,2.98,blue)
+  for(const x of [tx-2.4,tx-1.4]){
+   round(x,1.45,z,.085,2.4,blue)
+   add(ball,x,2.65,z,.105,.105,.105,yellow)
+  }
+  box(tx-1.48,1.47,z,1.91,.12,.09,blue)
+  for(const h of [1.87,2.19,2.51])box(tx-1.48,h,z,1.89,.054,.054,blue)
+  const x=tx-1.9+side*.5
+  round(x,1.02,39.95,.085,1.54,blue)
+  for(const h of [.94,1.39])rotated(x,h+.5,40.93,2.21,.067,.067,blue,-Math.PI/2,.47)
+  rotated(x,.9,40.93,2.34,.08,.08,blue,-Math.PI/2,.54)
+ }
+ for(let i=0;i<10;i++)box(tx-2.31+i*.18,1.55,tz,.17,.1,1.06,yellow)
+ for(let i=0;i<7;i++)box(tx-1.9,.34+i*.18,39.96+i*.3,1,.065,.09,yellow)
+ for(let i=0;i<3;i++)box(tx,1.87+i*.31,tz+.56,1.12,.055,.055,blue)
+ // An open slide with raised edges and a level run-out.
+ const slide=[[.53,1.55],[.79,1.51],[1.03,1.36],[1.85,.55],[2.1,.4],[2.5,.36]]
+ for(let i=1;i<slide.length;i++){
+  const [x,y]=slide[i-1],[u,v]=slide[i]
+  for(const side of [-1,0,1])box(tx+(x+u)/2,(y+v)/2+(side?.095:0),tz+side*.35,
+   Math.hypot(u-x,v-y)+.045,side?.26:.08,side?.06:.7,yellow,0,Math.atan2(v-y,u-x))
+ }
+ // Curved tunnel with blue joint rings and a short open exit.
+ const path=new T.CatmullRomCurve3([
+  [tx,1.96,41.98],[tx,1.86,41.54],[tx,1.42,40.95],
+  [tx+.2,1.01,40.4],[tx+.69,.78,40.03],[tx+1.13,.75,40.01]
+ ].map(p=>new T.Vector3(...p)))
+ const tunnel=new T.TubeGeometry(path,36,.38,24,false)
+ const collar=new T.TorusGeometry(.38,.035,6,24)
+ const axis=new T.Vector3(0,0,1),rotation=new T.Quaternion()
+ for(const t of [.04,.38,.72,1]){
+  rotation.setFromUnitVectors(axis,path.getTangentAt(t))
+  const ring=collar.clone().applyQuaternion(rotation)
+  const p=path.getPointAt(t)
+  add(ring,p.x,p.y,p.z,1,1,1,blue)
+ }
+ add(tunnel,0,0,0,1,1,1,yellow)
+ box(tx,2.46,41.96,1.1,.18,.08,blue)
+ for(const side of [-1,1])box(tx+side*.47,1.98,41.96,.14,.8,.08,blue)
+ box(tx+1.4,.35,40.01,.64,.08,.68,yellow)
+ for(const side of [-1,1])box(tx+1.4,.44,40.01+side*.33,.64,.22,.07,yellow)
+ parent=house
  // Eastern annex with barrel roof
  wall(114,34,20,6.8,39,cream)
  box(124.11,3.45,34,.35,5.3,36,'#519fb0',3)
@@ -485,8 +621,6 @@ export function plaza(scene,compact=false){
   for(const z of [14.65,53.35])box(114+20*t,6.35+(y-6.35)*.5,z,1.12,y-6.35,.18,glass)
  }
  parent=garden
- add(paving,52,-2.61,32,65,5.38,68,'#d9d2c4')
- add(paving,52,.1,26,40,.11,35,'#ebdfce')
  // Front lawn, main parterre and the two beds across the drive.
  const beds=[[51,31,16,13],[78,27,8,23],[46,6.3,25,8],[77,5,11,5]]
  const lawnClock={value:0}
@@ -693,7 +827,7 @@ export function plaza(scene,compact=false){
  }
  for(let {geo,parent,lit,parts} of batches.values()){
   let mat=woody.get(geo)??new T.MeshLambertMaterial(),m=new T.InstancedMesh(geo,mat,parts.length)
-  if(geo===shell)mat.side=T.DoubleSide
+  if(geo===shell||geo===tunnel)mat.side=T.DoubleSide
   if(geo===paving)courtyard(mat)
   if(geo===turf)lawnSurface(mat)
   if(geo===shell||geo===pane)facadeSDF(mat,geo===shell?'wall':'pane')
@@ -735,7 +869,7 @@ export function plaza(scene,compact=false){
   site.worldToLocal(courtyardPoint.set(x,0,z))
   return courtyardPoint.x>17&&courtyardPoint.x<87&&courtyardPoint.z> -4&&courtyardPoint.z<69
  }
- return {house,site,detailView,entrance,roofLanding,roofApproach,roofSurface,courtyardAt,update(on,night,buildingLight,late,winter=0){
+ return {house,site,courtGround,walls,detailView,entrance,roofLanding,roofApproach,roofSurface,courtyardAt,update(on,night,buildingLight,late,winter=0){
   if((snow>=.5)!==(winter>=.5))broad.setDrawRange(0,winter>=.5?broad.userData.woodCount:Infinity)
   snow=winter
   evening=night
