@@ -8,7 +8,7 @@ import {gardenCrown,gardenMaterial,parkShrub} from './garden-crowns.js?v=8'
 import {architectureMaterial} from './architecture-material.js?v=5'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=2120'
-import {dropCanvas} from './memory-diet.js?v=1'
+import {dropCanvas} from './memory-diet.js?v=2121'
 const {cos,sin,PI,floor,hypot,max,min}=Math
 // Keep both ends on the original attachment points. The lower rings form
 // buttress roots, while the middle rings bend around the axis of the tree.
@@ -244,8 +244,8 @@ export function studio(scene,record,compact=false){
    m.emissive.set(warm?'#ffcd70':'#ffe6b4')
    m.emissiveIntensity=(key<0?buildingLight:night)*(key<-10?1-late:1)*(warm?1.5:.85)
   }
-  for(let {parts,layer,far,bounds,shrub} of groups){
-   let {center:c,radius:r}=bounds
+  for(const group of groups){
+   const {parts,layer,far,bounds,shrub}=group,{center:c,radius:r}=bounds
    const visible=show[layer]&&d<far*2.7&&hypot(x-c.x,z-c.z)<r+min(far,330+d*1.12)*range
    if(shrub&&visible){
     // Each shrub group covers one 36 m square. Keep the same rooted
@@ -255,6 +255,9 @@ export function studio(scene,record,compact=false){
      distance<(compact?36:92)?geometries.shrubMiddle:geometries.parkShrub
     for(const m of parts)m.geometry=geometry
    }
+   // Most groups keep their state while the camera moves.
+   if(group.visible===visible)continue
+   group.visible=visible
    for(const m of parts)m.visible=visible
   }
   for(const {m,layer,draw} of signs){

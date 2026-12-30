@@ -11,7 +11,9 @@ import {t,language,distance} from './language.js?v=280'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
-import {slimBuffers,dropCanvas} from './memory-diet.js?v=1'
+import {slimBuffers,dropCanvas} from './memory-diet.js?v=2121'
+import {skipStillObjects} from './still-objects.js?v=1'
+import {autoQuality} from './auto-quality.js?v=1'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
 import {PackedValues} from './packed-values.js?v=2120'
 import {solShalyapin} from './sol-shalyapin.js?v=1'
@@ -489,7 +491,7 @@ import {parkRoutes} from './terrenkur.js?v=355'
 import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
-import {updateBoulevard,boulevardClear} from './boulevard.js?v=2120'
+import {updateBoulevard,boulevardClear} from './boulevard.js?v=2121'
 import {garage,cars,preview} from './garage.js?v=2113'
 import {mapSession} from './map-session.js?v=2100'
 import {driverLights} from './driver-lights.js?v=2113'
@@ -671,14 +673,17 @@ import {joinSurveys,sealJoins} from './terrain-joins.js?v=2'
 import {terrainTiles,joinRoads} from './tiles.js?v=521'
 import {panorama} from './panorama.js?v=521'
 import {wireframe} from './wireframe.js?v=2110'
+skipStillObjects()
+const sharpness=autoQuality()
 let showGrid=false,drawGrid
 let cullLand,overviewCache
 function renderStreet(){
  if(webgl.isContextLost())return
  // Cap only the 3D buffer on large displays. Keep labels and controls native.
  const native=min(devicePixelRatio,recovering?1:touchDevice?1.25:1.6)
- const ratio=(flying||groundMode)&&$('#adaptiveTrip').checked?
+ const wanted=(flying||groundMode)&&$('#adaptiveTrip').checked?
   min(native,max(.70,Math.sqrt(2150000/(innerWidth*innerHeight)))):native
+ const ratio=max(min(.7,wanted),wanted*($('#adaptiveTrip').checked?sharpness.scale:1))
  if(gl.getPixelRatio()!==ratio)gl.setPixelRatio(ratio)
  updateCrags?.(cam,season)
  cullLand?.(cam)
@@ -718,7 +723,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=7'
-import {studio} from './studio.js?v=2120'
+import {studio} from './studio.js?v=2121'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -734,7 +739,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=41'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=2110'
 import {waterfront} from './waterfront.js?v=39'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=2120'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=2121'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=135'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -3319,6 +3324,7 @@ function countFrame(t){
 document.addEventListener('visibilitychange',()=>{sampleStart=frameCount=averageFPS=0})
 function frame(t){
  if(!visible)return
+ if(running&&!document.hidden)sharpness.tick(t)
  if(webgl.isContextLost()){
   if(running)frameId=requestAnimationFrame(frame)
   return
@@ -6575,7 +6581,7 @@ async function start(){
  restore(true,saved)
  // Draw a stationary first frame before the cover leaves, even on a cached visit.
  running=false
- if(!touchDevice){
+ {
   // Released buffers cannot be uploaded again after a lost context. Stop
   // drawing at once and reload the page when the graphics come back.
   const diet=slimBuffers(webgl)

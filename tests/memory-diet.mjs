@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
-import {slimBuffers,dropCanvas} from '../docs/memory-diet.js'
+import {slimBuffers,dropCanvas,packMatrices} from '../docs/memory-diet.js'
 
 // Just enough of WebGL to upload buffers and read them back.
 function fakeGL(){
@@ -84,4 +84,30 @@ test('A canvas is emptied once its texture is uploaded',()=>{
  assert.equal(texture.image.width,512)
  texture.onUpdate()
  assert.deepEqual(texture.image,{width:0,height:0})
+})
+
+test('Matrices of objects never shown are packed without loss',()=>{
+ let time=0
+ const gl=fakeGL(),diet=slimBuffers(gl,{delay:10,now:()=>time})
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),100),dummy=new T.Object3D()
+ for(let i=0;i<100;i++){
+  dummy.position.set(i*1.37,Math.sin(i),-i);dummy.rotation.y=i*.31;dummy.scale.set(1+i/7,2,3+i/9)
+  dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)
+ }
+ const before=mesh.instanceMatrix.array.slice(),packed=packMatrices(before)
+ assert.ok(packed.byteLength<=before.byteLength*.6)
+ assert.deepEqual(new Uint8Array(packed.unpack(new Float32Array(1600)).buffer),new Uint8Array(before.buffer))
+ diet.add(mesh)
+ time=15;diet.sweep()
+ assert.ok(!released(mesh.instanceMatrix))
+ time=25;diet.sweep()
+ assert.ok(released(mesh.instanceMatrix))
+ assert.deepEqual([...mesh.instanceMatrix.array],[...before])
+ assert.equal(diet.stats.bytes,0)
+ upload(gl,mesh.instanceMatrix)
+ time=60;diet.sweep()
+ assert.ok(released(mesh.instanceMatrix))
+ assert.deepEqual([...mesh.instanceMatrix.array],[...before])
+ // Nothing repeats here, so there is nothing to gain.
+ assert.equal(packMatrices(Float32Array.from({length:64},(_,i)=>i*i)),null)
 })
