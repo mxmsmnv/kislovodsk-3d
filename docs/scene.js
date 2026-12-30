@@ -5134,8 +5134,16 @@ function tripChoices(){
  return id=>{
   for(const group of groups)group.hidden=group.id!==id
   const group=document.getElementById(id)
-  queue=[...group.querySelectorAll('.rides [data-trip]')].filter(b=>!b.querySelector('canvas'))
-  requestAnimationFrame(paintNext)
+  // Ready pictures. Building every model for its preview would load all the
+  // vehicles and their textures at once, too much for a phone.
+  for(const button of group.querySelectorAll('.rides [data-trip]')){
+   if(button.querySelector('canvas,img'))continue
+   const image=new Image(264,132)
+   image.alt='';image.setAttribute('aria-hidden','true')
+   image.onerror=()=>{image.remove();queue.push(button);requestAnimationFrame(paintNext)}
+   image.src='rides/'+button.dataset.trip+'.webp?v=1'
+   button.append(image)
+  }
   keys(group)
  }
 }

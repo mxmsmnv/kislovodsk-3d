@@ -1717,7 +1717,7 @@ body:has(#tourPlayer:not([hidden])) :is(#cameraPad,#tags,#infoPins){display:none
 #carGrid{display:contents}
 #travel .rides{grid-template-columns:repeat(auto-fit,minmax(min(126px,44%),1fr))}
 #travel .rides button{font-weight:600;min-width:0}
-#travel .rides canvas{position:static;order:-1;pointer-events:none;width:100%;height:auto;aspect-ratio:2;filter:drop-shadow(0 5px 3px #16223432)}
+#travel .rides :is(canvas,[data-trip]>img){position:static;order:-1;pointer-events:none;width:100%;height:auto;aspect-ratio:2;filter:drop-shadow(0 5px 3px #16223432)}
 #travel .rides small:empty{display:none}
 #travel [data-trip=map]{margin-top:14px;justify-content:center}
 @media(max-width:840px),(max-height:590px){
