@@ -3,7 +3,7 @@
 // Nothing is sent anywhere, except to a computer in the same home network
 // that serves the map itself through tools/live-journal.mjs.
 const key='kislovodsk.journal',tabKey='kislovodsk.journal.tab'
-const kept=12,limit=120
+const kept=12,limit=150,trend=36
 
 export function homeAddress(host){
  return host==='localhost'||/^127\.|^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\.|\.local$/.test(host)
@@ -31,7 +31,7 @@ export function openJournal({storage,tab,now=()=>Date.now(),device='',send}={}){
  try{ids=JSON.parse(storage.getItem(key))??[]}catch{}
  if(!Array.isArray(ids))ids=[]
  try{const id=tab.getItem(tabKey);if(ids.includes(id))previous=load(id)}catch{}
- const start=now(),run={id:start.toString(36)+Math.random().toString(36).slice(2,6),at:start,device,ready:false,hidden:false,end:null,beat:null,events:[]}
+ const start=now(),run={id:start.toString(36)+Math.random().toString(36).slice(2,6),at:start,device,ready:false,hidden:false,end:null,beat:null,beats:[],events:[]}
  try{tab.setItem(tabKey,run.id)}catch{}
  try{for(const id of ids.slice(0,1-kept))storage.removeItem(key+'.'+id)}catch{}
  ids=[...ids.slice(1-kept),run.id]
@@ -53,9 +53,11 @@ export function openJournal({storage,tab,now=()=>Date.now(),device='',send}={}){
   // The tab was killed while in use a moment ago: start lighter this time.
   killed:recent&&(reason==='closed'||reason==='loading'),
   ready(text=''){run.ready=true;note('Карта готова'+(text&&' · '+text))},
-  // The latest state replaces the one before it, to keep the diary short.
+  // The last three minutes are enough to see what was growing.
   beat(text){
    run.beat=[now()-start,text]
+   run.beats.push(run.beat)
+   if(run.beats.length>trend)run.beats.shift()
    save()
    send?.({id:run.id,at:now(),text,beat:true})
   },
@@ -67,7 +69,7 @@ export function openJournal({storage,tab,now=()=>Date.now(),device='',send}={}){
    return ids.map(id=>id===run.id?run:load(id)).filter(Boolean).map(run=>[
     '— '+new Date(run.at).toISOString(),
     ...run.events.map(([ms,text])=>time(ms)+text),
-    ...(run.beat?[time(run.beat[0])+'последнее состояние: '+run.beat[1]]:[])
+    ...(run.beats?.length?['Состояние каждые 5 секунд:',...run.beats.map(([ms,text])=>time(ms)+text)]:[])
    ].join('\n')).join('\n')
   }
  }
@@ -89,10 +91,18 @@ export function pageJournal(enabled){
   const url=new URL('journal',location.origin+'/')
   send=entry=>{try{navigator.sendBeacon(url,JSON.stringify(entry))}catch{}}
  }
- let storage,tab
+ let storage,tab,resized
  try{storage=localStorage;tab=sessionStorage}catch{}
  const journal=openJournal({storage,tab,device,send})
  window.addEventListener('error',e=>journal.note('Ошибка: '+(e.message||e.target?.src||'файл не загрузился')+(e.filename?' · '+e.filename.split('/').pop()+':'+e.lineno:'')))
+ // A file that fails to load does not bubble up to the window.
+ document.addEventListener('error',e=>{const url=e.target?.src||e.target?.href;if(url)journal.note('Не загрузился файл: '+url.split('/').pop())},true)
+ window.addEventListener('resize',()=>{clearTimeout(resized);resized=setTimeout(()=>journal.note('Размер окна: '+innerWidth+'×'+innerHeight),600)})
+ window.addEventListener('offline',()=>journal.note('Пропала сеть'))
+ window.addEventListener('online',()=>journal.note('Сеть вернулась'))
+ const link=navigator.connection
+ if(link?.effectiveType)journal.note('Сеть: '+link.effectiveType+(link.saveData?' · экономия данных':''))
+ navigator.storage?.estimate?.().then(({usage,quota})=>journal.note('Хранилище сайта: '+Math.round(usage/1048576)+' из '+Math.round(quota/1048576)+' МБ')).catch(()=>{})
  window.addEventListener('unhandledrejection',e=>journal.note('Ошибка: '+(e.reason?.message??e.reason)))
  document.addEventListener('visibilitychange',()=>journal.hidden(document.hidden))
  window.addEventListener('pagehide',()=>journal.end('left'))

@@ -45,12 +45,12 @@ test('The journal stays short',()=>{
  const storage=shelf(),tab=shelf()
  for(let run=0;run<20;run++){
   const j=openJournal({storage,tab})
-  for(let i=0;i<500;i++)j.note('event '+i+'x'.repeat(500))
+  for(let i=0;i<500;i++){j.note('event '+i+'x'.repeat(500));j.beat('state '+i)}
  }
  const ids=JSON.parse(storage.getItem('kislovodsk.journal'))
  assert.equal(ids.length,12)
  assert.equal(storage.data.size,13)
- for(const id of ids)assert.ok(JSON.parse(storage.getItem('kislovodsk.journal.'+id)).events.length<=120)
+ for(const id of ids)assert.ok(JSON.parse(storage.getItem('kislovodsk.journal.'+id)).events.length<=150)
  assert.equal(openJournal({storage,tab}).text().match(/Старт/g).length,12)
 })
 test('Live sending is limited to the home network',()=>{

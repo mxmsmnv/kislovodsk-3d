@@ -12,7 +12,8 @@ import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
 import {slimBuffers,dropCanvas,skipEmptyUploads} from './memory-diet.js?v=2121'
-import {pageJournal,shareJournal} from './journal.js?v=2122'
+import {gpuMeter,gpuDetails} from './gpu-meter.js?v=1'
+import {pageJournal,shareJournal} from './journal.js?v=2123'
 import {skipStillObjects} from './still-objects.js?v=1'
 import {autoQuality} from './auto-quality.js?v=1'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
@@ -1118,7 +1119,7 @@ import {roadPainter} from './road-paint.js?v=2120'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
 import {roadStream} from './road-stream.js?v=2120'
-let streamRoad,leanBuffers=false
+let streamRoad,leanBuffers=false,buffersDiet,meter
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
   span,size:touchDevice?(span===3200&&!recovering?2048:1024):mobile.matches?1024:i?2048:1536,
@@ -2845,6 +2846,7 @@ function progress(percent){
  requestAnimationFrame(advanceLoad)
 }
 const paintStep=percent=>{
+ if(journal&&percent<100)journal.note('Загрузка '+percent+' %'+(meter?' · видеокарта '+gpuLoad():''))
  progress(percent)
  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
 }
@@ -3323,13 +3325,33 @@ let running=!embedded,visible=true,frameId
 const fpsBadge=$('#fps')
 let sampleStart=0,frameCount=0,averageFPS=0
 // One line for the journal: place, mode, speed and the load on the device.
-let countedFrames=0,countedSince=0
+let countedFrames=0,countedSince=0,longFrames=0,longest=0,stateFrame=0,journalMode='',journalLayers=''
+function gpuLoad(){
+ const {buffers,textures,targets,screen,peak}=meter.megabytes
+ return buffers+textures+targets+screen+' МБ (сетки '+buffers+', текстуры '+textures+', экран '+(targets+screen)+', пик '+(peak+screen)+')'
+}
+function journalFrame(t){
+ const pause=stateFrame?t-stateFrame:0
+ stateFrame=t;countedFrames++
+ if(pause>100)longFrames++
+ if(pause>longest)longest=pause
+ if(pause>1500)journal.note('Карта замерла на '+(pause/1000).toFixed(1)+' с')
+}
+function currentMode(){return carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')}
+function journalChanges(){
+ const mode=currentMode(),layers=[quality,season,round(time)+' ч',...Object.keys(on).filter(key=>on[key])].join(' ')
+ if(mode!==journalMode)journal.note('Режим: '+mode)
+ if(layers!==journalLayers)journal.note('Настройки: '+layers)
+ journalMode=mode;journalLayers=layers
+}
 function mapState(){
  const t=performance.now(),fps=round(1000*countedFrames/max(1,t-countedSince)),{memory,render}=gl.info
  countedFrames=0;countedSince=t
- const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
- return [mode,'X '+round(X)+' Z '+round(Z)+' D '+round(dist),fps+' FPS','чёткость '+gl.getPixelRatio().toFixed(2),
-  round(render.triangles/1000)+' тыс. треугольников',render.calls+' вызовов',memory.geometries+' сеток',memory.textures+' текстур',
+ const mode=currentMode(),pauses=longFrames?longFrames+' рывков до '+round(longest)+' мс':''
+ longFrames=longest=0
+ return [mode,'X '+round(X)+' Z '+round(Z)+' D '+round(dist),fps+' FPS',pauses,'чёткость '+gl.getPixelRatio().toFixed(2),
+  round(render.triangles/1000)+' тыс. треугольников',render.calls+' вызовов',memory.geometries+' сеток',memory.textures+' текстур','видеокарта '+gpuLoad(),
+  buffersDiet?'убрано копий '+round(buffersDiet.stats.bytes/1048576)+' МБ':'',
   performance.memory?round(performance.memory.usedJSHeapSize/1048576)+' МБ скрипт':''].filter(Boolean).join(' · ')
 }
 function countFrame(t){
@@ -3346,7 +3368,7 @@ function countFrame(t){
 document.addEventListener('visibilitychange',()=>{sampleStart=frameCount=averageFPS=0})
 function frame(t){
  if(!visible)return
- if(running&&!document.hidden){sharpness.tick(t);countedFrames++}
+ if(running&&!document.hidden){sharpness.tick(t);journalFrame(t)}
  if(webgl.isContextLost()){
   if(running)frameId=requestAnimationFrame(frame)
   return
@@ -5714,6 +5736,8 @@ async function start(){
  webgl=cv.getContext('webgl2',{antialias:!touchDevice,alpha:false,powerPreference:touchDevice?'default':'high-performance'})
  if(!webgl){openFlat();return}
  skipEmptyUploads(webgl)
+ meter=gpuMeter(webgl)
+ journal.note('Видеокарта: '+gpuDetails(webgl))
  recoverGraphics(cv,()=>leanBuffers?location.reload():refresh(true),openFlat)
  let raw,gardens,honeyHeights
  const data=['city.json','map.json','places.json','elevation.bin','roofs.json','lake.json','ridges.bin','gardens.json','honey-elevation.bin','honey-sites.json']
@@ -6609,7 +6633,7 @@ async function start(){
  {
   // Released buffers cannot be uploaded again after a lost context. Stop
   // drawing at once and reload the page when the graphics come back.
-  const diet=slimBuffers(webgl)
+  const diet=buffersDiet=slimBuffers(webgl)
   diet.add(scene)
   setInterval(diet.sweep,3000)
   leanBuffers=true
@@ -6642,7 +6666,12 @@ async function start(){
  }
  await paintStep(100)
  journal.ready(round(performance.now()/1000)+' с')
- if(!embedded)setInterval(()=>{if(!document.hidden)journal.beat(mapState())},5000)
+ if(!embedded){
+  journal.note('Самые большие текстуры: '+meter.largest().join(', '))
+  setInterval(()=>{if(!document.hidden)journalChanges()},1000)
+  setInterval(()=>{if(!document.hidden)journal.beat(mapState())},5000)
+  document.addEventListener('visibilitychange',()=>{stateFrame=0})
+ }
  // Hold the fully lit sign only after the last letter and the reels settle.
  await loadComplete
  await new Promise(resolve=>setTimeout(resolve,1000))
