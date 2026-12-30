@@ -1,5 +1,5 @@
 import {laneSamples} from './traffic.js?v=572'
-import {roadPose} from './vehicles.js?v=376'
+import {roadPose} from './vehicles.js?v=2113'
 
 const key=c=>c.seed+':'+c.reverse+':'+c.lane
 function arm(g,reverse){
