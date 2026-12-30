@@ -231,6 +231,7 @@ export function studio(scene,record,compact=false){
    matrices.take(m.instanceMatrix.array)
    m.instanceColor=new T.InstancedBufferAttribute(rgb.take(),3,compact)
    if(geo==='box'&&indoorLayers.has(layer))m.userData.buildingParts=true
+   if(key==='walls')m.userData.roofParts=true
    if(labels)m.userData.labels=labels
    m.castShadow=geo!=='parkGrass'&&geo!=='shrubFlower'&&geo!=='parkShrub'&&(far>900||layer==='trees')&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
    const parts=cityParts(m)
