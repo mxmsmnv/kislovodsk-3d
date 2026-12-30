@@ -496,6 +496,7 @@ import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalk
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=2125'
 import {garage,cars,preview} from './garage.js?v=2125'
 import {mapSession} from './map-session.js?v=2100'
+import {farLands,startPoints,farView} from './far-lands.js?v=1'
 import {driverLights} from './driver-lights.js?v=2125'
 let roadLights
 import {excursion} from './excursion.js?v=2125'
@@ -509,7 +510,7 @@ import {goldenEagle} from './eagle.js?v=2112'
 import {walk,roadStart} from './walk.js?v=390'
 import {groundWalls,buildingParts} from './ground-walls.js?v=572'
 import {handlebars} from './handlebars.js?v=202'
-import {touchDrive} from './touch-drive.js?v=274'
+import {touchDrive} from './touch-drive.js?v=275'
 import {movement,keyboardNavigation} from './movement.js?v=274'
 import {enterFlight,top} from './flight-control.js?v=2113'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=2113'
@@ -3414,7 +3415,7 @@ function frame(t){
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
  if(carTrip&&!demo)carControls.step(delta)
  walkFrame=t
- if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t);savePosition()}
+ if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t);savePosition();checkFar(t)}
  if((flying||groundMode)&&!drag&&(gaze.yaw||gaze.pitch)){
   const decay=Math.exp(-clamp(t-gaze.last,0,100)/100)
   gaze.last=t
@@ -3601,7 +3602,29 @@ function approachFrame(f,t){
  }
  refresh()
 }
+// Reload with the land around the given view, or around the current position.
+let far,farChecked=0
+function openFar(view){
+ journal.note('Загружается дальняя местность')
+ if(!view&&flight){[X,Z,dist,yaw,pitch]=flight.to;flight=null}
+ if(!view&&resumeChoice.checked){
+  // The saved session keeps the vehicle, the flight and the tour.
+  history.replaceState(null,'',location.pathname+location.search)
+  savePosition(true)
+ }else history.replaceState(null,'','#'+mapHash(...(view??[X,Z,dist,yaw,pitch])))
+ checkpointReady=false
+ running=false
+ location.reload()
+}
+function checkFar(t){
+ if(!far?.lazy||!checkpointReady||demo||flight?.intro||dmc?.active&&!dmc.ready||t-farChecked<500)return
+ farChecked=t
+ const aloft=flying&&cruise
+ const [x,z,r]=aloft?[cruise.x,cruise.z,0]:flight?.to??[X,Z,dist]
+ if(r<farView&&far.missing(x,z))openFar()
+}
 function fly(x,z,r,a=yaw,p=pitch){
+ if(checkpointReady&&!tours?.active&&r<farView&&far.missing(x,z)){openFar([x,z,r,a,p]);return}
  if(flying)guide(false)
  leaveGround()
  releaseAltitude()
@@ -5735,7 +5758,10 @@ function interact(){
  horn=walkingHorn($('#walkWarning'),()=>sound.audible&&$('#walkAudio').getAttribute('aria-pressed')==='true')
  passerbySpeech=pedestrianSpeech($('#pedestrianLine'))
  window.onresize=resize
- window.onhashchange=()=>{hideObjectHint();clearVehicleHint();restore()}
+ window.onhashchange=()=>{
+  if(startPoints(location.hash).some(point=>far.missing(...point))){checkpointReady=false;location.reload();return}
+  hideObjectHint();clearVehicleHint();restore()
+ }
 }
 function openFlat(){
  savePosition(true)
@@ -5770,27 +5796,27 @@ async function start(){
  let loaded=0
  const weights=[9,15,9,3,7,3,2,5,2,1,1]
  function completed(value,i){loaded+=weights[i];progress(loaded);return value}
- // The browser closed the page twice in a row. Open at least the city, without
- // the far mountains and the airport, unless the visitor was heading there.
- const [viewX,viewZ]=location.hash?location.hash.replace(/^#v3,/,'').split(',').map(Number):resumeChoice.checked&&session.read()?.view||[0,0]
- const cityOnly=touchDevice&&journal.kills>1&&abs(viewX)<9000&&abs(viewZ)<9000
- if(cityOnly)journal.note('Только город, без дальних гор и аэропорта')
+ // A phone holds the city and one side of the surroundings at most. So does
+ // any browser that has closed the page twice in a row.
+ const resumed=embedded||!resumeChoice.checked||location.hash?null:session.read()
+ far=farLands(touchDevice||journal.kills>1,startPoints(location.hash,resumed))
+ if(far.lazy)journal.note('Дальняя местность: '+([...far.loaded].join(' ')||'нет, только город'))
  // Avoid decoding all mountain meshes and copying their buffers at once on mobile.
  let queue=Promise.resolve()
- function terrainAsset(file,decode){
+ function terrainAsset(land,file,decode){
   const read=()=>readAsset(new URL(file,import.meta.url)).then(decode).catch(()=>null)
-  if(cityOnly)return Promise.resolve(null)
+  if(!far.loaded.has(land))return Promise.resolve(null)
   if(!touchDevice)return read()
   queue=queue.then(read)
   return queue
  }
- const relief=terrainAsset('./jily-relief.bin?v=8',mountainTerrain)
- const elbrusRelief=terrainAsset('./elbrus-height.bin?v=1',elbrusTerrain)
- const kmvAssets=readAsset(new URL('./kmv-objects.bin?v=1',import.meta.url)).catch(()=>null)
- const airportRelief=terrainAsset('./airport-relief.bin?v=5',airportTerrain)
- const resortRelief=terrainAsset('./resort-relief.bin?v=4',resortTerrain)
- const maraRelief=terrainAsset('./mara-relief.bin?v=7',maraTerrain)
- const passRelief=terrainAsset('./gum-relief.bin?v=5',gumTerrain)
+ const relief=terrainAsset('south','./jily-relief.bin?v=8',mountainTerrain)
+ const elbrusRelief=terrainAsset('south','./elbrus-height.bin?v=1',elbrusTerrain)
+ const kmvAssets=far.loaded.has('north')?readAsset(new URL('./kmv-objects.bin?v=1',import.meta.url)).catch(()=>null):null
+ const airportRelief=terrainAsset('north','./airport-relief.bin?v=5',airportTerrain)
+ const resortRelief=terrainAsset('west','./resort-relief.bin?v=4',resortTerrain)
+ const maraRelief=terrainAsset('west','./mara-relief.bin?v=7',maraTerrain)
+ const passRelief=terrainAsset('west','./gum-relief.bin?v=5',gumTerrain)
  const north=readAsset(new URL('./honey-access.bin?v=1',import.meta.url)).then(b=>new Int16Array(b)).catch(()=>null)
  const coverage=loadBuildingCoverage()
  const houseAddresses=loadHouseAddresses()
@@ -6630,10 +6656,13 @@ async function start(){
  registerChurches(city.b,places,atlas)
  prepareAddresses(city.b,places)
  districtPins(places,atlas)
- if(highlands||gum||airport)registerJily(places,atlas,!!gum,!!highlands,!!airport,!!resorts)
- if(airport)registerPeaks(places,atlas)
- if(elbrus)registerElbrus(places,atlas)
- registerResortFeatures(places,atlas,!!resorts,!!elbrus)
+ // List the places whose land is not loaded yet as well. Links store their numbers.
+ const later=land=>!far.loaded.has(land)
+ const westLater=later('west'),southLater=later('south'),northLater=later('north')
+ if(far.lazy||highlands||gum||airport)registerJily(places,atlas,!!gum||westLater,!!highlands||southLater,!!airport||northLater,!!resorts||westLater)
+ if(airport||northLater)registerPeaks(places,atlas)
+ if(elbrus||southLater)registerElbrus(places,atlas)
+ registerResortFeatures(places,atlas,!!resorts||westLater,!!elbrus||southLater)
  registerGorges(places,atlas)
  const addresses=await houseAddresses
  const index=houseIndex(city.b,places,addresses,false,d.r,(await coverage).outlines)
@@ -6641,7 +6670,7 @@ async function start(){
  for(const [i,name] of addresses.extra.entries())houseNames[city.b.length+i]=name
  for(const [name,x,z] of index.search)places.push([name,round(x),round(z),'pin'])
  registerNarsana(atlas,places)
- if(highlands)registerBermamytView(places,atlas)
+ if(highlands||southLater)registerBermamytView(places,atlas)
  applyBuildingCoverage(city.b,await coverage,roofs,atlas.facades)
  if(embedded){
   // Fetch in the background, but keep the heavy geometry build off the first screen.

@@ -98,6 +98,8 @@ export function touchDrive({panel,view,move,start,refresh,horn,cabin}){
    toggle(false)
    panel.hidden=!visible
    document.body.classList.toggle('touchDriving',visible)
+   // The unfolded menu would cover the radio and the small map.
+   if(visible&&document.querySelector('#tools')?.classList.contains('wide'))document.querySelector('#wide').click()
   },
   stop,
   display(inside){
