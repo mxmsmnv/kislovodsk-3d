@@ -6,12 +6,13 @@ import {frameBounds} from './tour-ui.js?v=2732'
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2113'
 import {carCluster} from './car-cluster.js?v=2113'
 import {instruments} from './instruments.js?v=2113'
-import {diagnostic} from './diagnostic.js?v=2113'
+import {diagnostic} from './diagnostic.js?v=2122'
 import {t,language,distance} from './language.js?v=280'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
 import {slimBuffers,dropCanvas,skipEmptyUploads} from './memory-diet.js?v=2121'
+import {pageJournal,shareJournal} from './journal.js?v=2122'
 import {skipStillObjects} from './still-objects.js?v=1'
 import {autoQuality} from './auto-quality.js?v=1'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
@@ -842,7 +843,10 @@ let city,d,roofs,dem,places,scene,cam,gl,sun,ambient,ground,cover,near,facade,bl
 // iPadOS also reports a desktop user agent and a wide landscape viewport.
 const touchDevice=navigator.maxTouchPoints>0&&(/iPad|iPhone|MacIntel|Macintosh|Android/.test(navigator.userAgent+' '+navigator.platform)||matchMedia('(pointer:coarse)').matches)
 const startup=mobileStartup(touchDevice)
-const recovering=startup.attempt>0
+const journal=pageJournal(window.parent===window)
+// After the browser has closed the tab for lack of memory, start lighter.
+const recovering=startup.attempt>0||touchDevice&&journal.killed
+if(recovering)journal.note('Облегчённый запуск')
 const session=mapSession(),resumeChoice=$('#resumeTrip')
 try{resumeChoice.checked=localStorage.getItem('openkislovodsk.resume')!=='no'}catch{}
 resumeChoice.onchange=()=>{
@@ -3318,6 +3322,16 @@ const embedded=window.parent!==window&&new URLSearchParams(location.search).get(
 let running=!embedded,visible=true,frameId
 const fpsBadge=$('#fps')
 let sampleStart=0,frameCount=0,averageFPS=0
+// One line for the journal: place, mode, speed and the load on the device.
+let countedFrames=0,countedSince=0
+function mapState(){
+ const t=performance.now(),fps=round(1000*countedFrames/max(1,t-countedSince)),{memory,render}=gl.info
+ countedFrames=0;countedSince=t
+ const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
+ return [mode,'X '+round(X)+' Z '+round(Z)+' D '+round(dist),fps+' FPS','чёткость '+gl.getPixelRatio().toFixed(2),
+  round(render.triangles/1000)+' тыс. треугольников',render.calls+' вызовов',memory.geometries+' сеток',memory.textures+' текстур',
+  performance.memory?round(performance.memory.usedJSHeapSize/1048576)+' МБ скрипт':''].filter(Boolean).join(' · ')
+}
 function countFrame(t){
  if(fpsBadge.hidden&&$('#diagnostic').hidden)return
  if(!sampleStart){sampleStart=t;return}
@@ -3332,7 +3346,7 @@ function countFrame(t){
 document.addEventListener('visibilitychange',()=>{sampleStart=frameCount=averageFPS=0})
 function frame(t){
  if(!visible)return
- if(running&&!document.hidden)sharpness.tick(t)
+ if(running&&!document.hidden){sharpness.tick(t);countedFrames++}
  if(webgl.isContextLost()){
   if(running)frameId=requestAnimationFrame(frame)
   return
@@ -3585,6 +3599,7 @@ function flyFrame(t){
  if(f.fit)refresh();else bound()
 }
 function choose(i,keepSearch=false){
+ journal.note('Место: '+places[i][0])
  tours?.reset()
  leaveGround()
  chosen=i
@@ -3882,10 +3897,11 @@ function menu(){
  roadLights=driverLights(scene,document.querySelectorAll('[data-headlights]'),refresh,()=>savePosition(true))
  cluster=carCluster($('#carCluster'),$('#speedDisplay'),()=>cv.focus({preventScroll:true}))
  meters=instruments($('#cameraPad'))
- debug=diagnostic($('#debugToggle'),$('#diagnostic'),()=>{
+ $('#shareJournal').onclick=()=>shareJournal(journal.text())
+ debug=diagnostic($('#debugToggle'),$('#diagnostic'),copying=>{
   const mode=carTrip?carPicker.car.key:groundMode||(flying?airMode:'map')
   const position=flying&&cruise?cruise:{x:X,z:Z,y:groundMode?(rider?drivingGround:obstacles.ground)(X,Z):height(X,Z)}
-  return {mode,position,yaw,pitch,speed:measuredKph,url:viewUrl(),fps:averageFPS}
+  return {mode,position,yaw,pitch,speed:measuredKph,url:viewUrl(),fps:averageFPS,journal:copying?journal.text():''}
  })
  radio=carRadio($('#carRadio'),sound,()=>cv.focus({preventScroll:true}))
  directions=driveNavigator({
@@ -6597,7 +6613,7 @@ async function start(){
   diet.add(scene)
   setInterval(diet.sweep,3000)
   leanBuffers=true
-  cv.addEventListener('webglcontextlost',()=>{savePosition(true);running=false;cancelAnimationFrame(frameId)})
+  cv.addEventListener('webglcontextlost',()=>{journal.note('Сбой видеокарты');journal.end('graphics');savePosition(true);running=false;cancelAnimationFrame(frameId)})
  }
  if(!touchDevice&&!embedded&&!recovering&&art.eaglePerch){
   // Upload the perch geometry and bird while the loading cover is in place.
@@ -6625,6 +6641,8 @@ async function start(){
   window.addEventListener('keydown',()=>{restoredFlight=false},{capture:true})
  }
  await paintStep(100)
+ journal.ready(round(performance.now()/1000)+' с')
+ if(!embedded)setInterval(()=>{if(!document.hidden)journal.beat(mapState())},5000)
  // Hold the fully lit sign only after the last letter and the reels settle.
  await loadComplete
  await new Promise(resolve=>setTimeout(resolve,1000))
