@@ -2,7 +2,7 @@ import {excludedBays} from './conflicts.js?v=9'
 import * as T from './three.module.min.js'
 import {meetsVehicle,carTop,vehicleContact} from './walkTraffic.js?v=369'
 import {yardAssets} from './yard-assets.js?v=3'
-import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=351'
+import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=2125'
 
 // A small, always-available car for distant spaces and during GLB streaming.
 function silhouette(){

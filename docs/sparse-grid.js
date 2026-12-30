@@ -1,6 +1,6 @@
-// Heights on a sparse grid of 32 by 32 cells. While the scene is stamped a
-// tile holds rows of 32 cells, allocated when first touched. pack() keeps
-// only the occupied cells, bit for bit.
+// Heights on a sparse grid of 32 by 32 cells. A row of 32 cells usually lies
+// under one flat roof, so it keeps a mask and a single height. Only rows with
+// different heights own a list of values. Everything is kept bit for bit.
 function bits(v){
  v-=v>>>1&0x55555555
  v=(v&0x33333333)+(v>>>2&0x33333333)
@@ -8,65 +8,92 @@ function bits(v){
 }
 
 const page=1<<16
+// Heights are finite, so this pattern of a float never appears as a height.
+const mixed=0xffc00000,number=0x3fffff
 export function sparseGrid(){
- // Row numbers start at one: zero marks an empty row.
  const tiles=new Map()
- let rows=[],heights=[],tileCount=0,rowCount=1
- let index,masks,starts,values
- const rowAt=slot=>rows[slot>>>16][slot&page-1]
- function reset(){tiles.clear();rows=[];heights=[];tileCount=0;rowCount=1}
+ let masks=[],words=[],heights=[],mixes=[],tileCount=0,mixCount=0,packed=null
+ function reset(){tiles.clear();masks=[];words=[];heights=[];mixes=[];tileCount=0;mixCount=0;packed=null}
  return {
   raise(key,cell,y){
+   y=Math.fround(y)
    let tile=tiles.get(key)
    if(tile===undefined){
     tile=tileCount++*32
-    if(tile>>>16===rows.length)rows.push(new Uint32Array(page))
+    if(tile>>>16===masks.length){
+     const buffer=new ArrayBuffer(page*4)
+     masks.push(new Uint32Array(page));words.push(new Uint32Array(buffer));heights.push(new Float32Array(buffer))
+    }
     tiles.set(key,tile)
    }
-   const slot=tile+(cell>>5)
-   let row=rowAt(slot)
-   if(!row){
-    row=rowCount++
-    rows[slot>>>16][slot&page-1]=row
-    while(row*32>>>16>=heights.length)heights.push(new Float32Array(page).fill(-Infinity))
+   const slot=tile+(cell>>5),part=slot>>>16,at=slot&page-1,bit=1<<(cell&31)
+   const mask=masks[part][at],word=words[part][at]
+   if(mask&&word>>>22===0x3ff){
+    const row=(word&number)*32+(cell&31),list=mixes[row>>>16],i=row&page-1
+    if(!(mask&bit)||list[i]<y)list[i]=y
+    masks[part][at]=mask|bit
+    return
    }
-   const at=row*32+(cell&31),part=heights[at>>>16],i=at&page-1
-   if(part[i]<y)part[i]=y
+   const old=heights[part][at]
+   if(!mask||mask===bit){
+    if(!mask||old<y)heights[part][at]=y
+    masks[part][at]=bit
+    return
+   }
+   if(old===y||mask&bit&&old>y){masks[part][at]=mask|bit;return}
+   const row=mixCount++*32
+   if(row>>>16===mixes.length)mixes.push(new Float32Array(page))
+   const list=mixes[row>>>16],start=row&page-1
+   list.fill(old,start,start+32)
+   list[start+(cell&31)]=y
+   masks[part][at]=mask|bit
+   words[part][at]=(mixed|row/32)>>>0
   },
   // Undefined outside the stamped tiles, -Infinity in their empty cells.
   get(key,cell){
-   if(!index){
-    const tile=tiles.get(key)
-    if(tile===undefined)return
-    const row=rowAt(tile+(cell>>5))
-    if(!row)return -Infinity
-    const at=row*32+(cell&31)
-    return heights[at>>>16][at&page-1]
-   }
-   const tile=index.get(key)
+   const tile=tiles.get(key)
    if(tile===undefined)return
-   const word=tile+(cell>>5),mask=masks[word],bit=cell&31
+   const slot=tile+(cell>>5),part=slot>>>16,at=slot&page-1,bit=cell&31,mask=masks[part][at]
    if(!(mask>>>bit&1))return -Infinity
-   return values[starts[word]+bits(mask&(1<<bit)-1)]
+   const word=words[part][at]
+   if(word>>>22!==0x3ff)return heights[part][at]
+   if(packed)return packed[(word&number)+bits(mask&(1<<bit)-1)]
+   const row=(word&number)*32+bit
+   return mixes[row>>>16][row&page-1]
   },
+  // Rows that became flat again lose their list, the others keep the
+  // occupied cells only.
   pack(){
-   let count=0,n=0
-   for(const part of heights)for(let i=0;i<page;i++)if(part[i]!==-Infinity)count++
-   index=new Map(tiles);masks=new Uint32Array(tiles.size*32);starts=new Uint32Array(tiles.size*32)
-   values=new Float32Array(count)
-   for(let word=0;word<masks.length;word++){
-    starts[word]=n
-    const row=rowAt(word)
-    if(!row)continue
-    const part=heights[row*32>>>16],at=row*32&page-1
-    let mask=0
-    for(let bit=0;bit<32;bit++)if(part[at+bit]!==-Infinity){mask|=1<<bit;values[n++]=part[at+bit]}
-    masks[word]=mask
+   const lists=[]
+   let size=0
+   for(let slot=0;slot<tileCount*32;slot++){
+    const part=slot>>>16,at=slot&page-1,mask=masks[part][at],word=words[part][at]
+    if(!mask||word>>>22!==0x3ff)continue
+    const row=(word&number)*32,list=mixes[row>>>16],start=row&page-1
+    let first,flat=true
+    for(let bit=0;bit<32;bit++)if(mask>>>bit&1){
+     const y=list[start+bit]
+     if(first===undefined)first=y
+     else if(y!==first){flat=false;break}
+    }
+    if(flat)heights[part][at]=first
+    else{lists.push(slot);size+=bits(mask)}
    }
-   reset()
+   // The pointer has 22 bits. Larger scenes keep their pages.
+   if(size>number)return
+   const values=new Float32Array(size)
+   let n=0
+   for(const slot of lists){
+    const part=slot>>>16,at=slot&page-1,mask=masks[part][at],row=(words[part][at]&number)*32
+    const list=mixes[row>>>16],start=row&page-1
+    words[part][at]=(mixed|n)>>>0
+    for(let bit=0;bit<32;bit++)if(mask>>>bit&1)values[n++]=list[start+bit]
+   }
+   packed=values;mixes=[]
   },
-  clear(){reset();index=masks=starts=values=undefined},
-  get bytes(){return index?masks.byteLength+starts.byteLength+values.byteLength:(rows.length+heights.length)*page*4}
+  clear:reset,
+  get bytes(){return (masks.length*2+mixes.length)*page*4+(packed?.byteLength??0)},
+  get rows(){return {tiles:tileCount,mixed:mixCount,values:packed?.length??0}}
  }
 }
 

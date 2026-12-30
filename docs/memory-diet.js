@@ -1,3 +1,5 @@
+import * as T from './three.module.min.js'
+
 // The city keeps about 20 000 static meshes. Once a buffer is on the GPU its
 // JavaScript copy is only needed by the rare code that reads it again, so the
 // copy is dropped and read back on demand.
@@ -27,8 +29,8 @@ export function packMatrices(array){
  }
 }
 
-export function slimBuffers(gl,{delay=5000,now=()=>performance.now()}={}){
- const waiting=new Map(),unseen=new Map(),seen=new WeakSet()
+export function slimBuffers(gl,{delay=5000,again=0,now=()=>performance.now()}={}){
+ const waiting=new Map(),unseen=new Map(),seen=new WeakSet(),returned=new WeakSet()
  const stats={released:0,bytes:0,restored:0}
 
  function release(attribute,buffer,packed){
@@ -52,11 +54,19 @@ export function slimBuffers(gl,{delay=5000,now=()=>performance.now()}={}){
    }
    plain(copy)
    stats.restored++;stats.released--;stats.bytes-=saved
+   // Assembly reads some buffers once more. Let such a copy go again, once.
+   if(buffer&&again&&!returned.has(attribute)){
+    returned.add(attribute)
+    waiting.set(attribute,{at:now()+again,version:attribute.version,buffer})
+   }
    return copy
   }
   function plain(value){
    Object.defineProperty(attribute,'array',{value,writable:true,configurable:true,enumerable:true})
+   delete attribute.peek
   }
+  // Reads packed matrices without bringing the whole copy back.
+  if(packed)attribute.peek=target=>packed.unpack(target)
   Object.defineProperty(attribute,'array',{get:restore,set:plain,configurable:true,enumerable:true})
   stats.released++;stats.bytes+=saved
  }
@@ -103,6 +113,16 @@ export function slimBuffers(gl,{delay=5000,now=()=>performance.now()}={}){
   })
  }
 
+ function pack(attribute,version){
+  if(attribute.version!==version||attribute.array.length<512||attribute.array.constructor!==Float32Array)return
+  const packed=packMatrices(attribute.array)
+  if(packed)release(attribute,null,packed)
+ }
+ // A phone cannot wait for the sweeps: the page peaks right after loading.
+ function settle(){
+  for(const [attribute,{version}] of unseen){unseen.delete(attribute);pack(attribute,version)}
+ }
+
  function sweep(){
   if(gl.isContextLost())return
   const t=now()
@@ -117,13 +137,54 @@ export function slimBuffers(gl,{delay=5000,now=()=>performance.now()}={}){
    if(t-at<2*delay)continue
    if(budget<0)break
    unseen.delete(attribute)
-   if(attribute.version!==version||attribute.array.length<512||attribute.array.constructor!==Float32Array)continue
    budget-=attribute.array.length
-   const packed=packMatrices(attribute.array)
-   if(packed)release(attribute,null,packed)
+   pack(attribute,version)
   }
  }
- return {add,sweep,stats}
+ return {add,sweep,settle,stats}
+}
+
+// Large geometry that has not been drawn yet, such as the far mountains, waits
+// in the page. Hand it to the graphics card without drawing a triangle, so
+// that the copies above can go. Returns the bytes sent; zero means done.
+export function gpuParking(renderer,root){
+ const known=new WeakSet(),target=new T.WebGLRenderTarget(1,1),camera=new T.Camera()
+ const mesh=new T.Mesh(undefined,new T.MeshBasicMaterial())
+ mesh.frustumCulled=false
+ let queue=[]
+ const released=a=>!!Object.getOwnPropertyDescriptor(a,'array')?.get
+ function collect(){root.traverse(({geometry:g})=>{
+  if(!g||known.has(g))return
+  known.add(g)
+  const parts=[g.index,...Object.values(g.attributes)]
+  if(parts.some(a=>a&&(!a.isBufferAttribute||a.usage!==T.StaticDrawUsage||released(a))))return
+  // Terrain tiles share their vertices. Count and send them once.
+  let bytes=0
+  for(const a of parts)if(a&&!known.has(a)){known.add(a);bytes+=a.array.byteLength}
+  if(bytes>60000&&g.attributes.position)queue.push([g,bytes])
+ })}
+ function send(budget){
+  let sent=0
+  const screen=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate,refresh=renderer.shadowMap.needsUpdate
+  renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false
+  renderer.setRenderTarget(target)
+  while(queue.length&&sent<budget){
+   const [geometry,bytes]=queue.shift(),{start,count}=geometry.drawRange
+   geometry.setDrawRange(0,0)
+   mesh.geometry=geometry
+   renderer.render(mesh,camera)
+   geometry.setDrawRange(start,count)
+   sent+=bytes
+  }
+  renderer.setRenderTarget(screen)
+  renderer.shadowMap.autoUpdate=shadows;renderer.shadowMap.needsUpdate=refresh
+  return sent
+ }
+ function finish(){
+  target.dispose();mesh.material.dispose()
+  mesh.geometry=null
+ }
+ return {collect,send,finish}
 }
 
 // A painted canvas is needed only until its texture reaches the GPU.

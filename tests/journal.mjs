@@ -25,6 +25,8 @@ test('The next start knows how the previous one ended',()=>{
   time+=5000
   const next=open()
   assert.equal(next.killed,killed)
+  assert.equal(next.kills,killed?2:0)
+  if(killed)assert.equal(open().kills,3)
   assert.match(next.text(),words)
  }
 })

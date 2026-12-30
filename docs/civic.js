@@ -1,4 +1,4 @@
-import {emergencyCenter} from './hillSanatoria.js?v=1'
+import {emergencyCenter} from './hillSanatoria.js?v=2125'
 // Local metres. The occupied envelopes follow the corresponding city.json
 // footprints. Architectural detailing is an interpretation, not a survey.
 const {sin,cos,PI,floor,max,min}=Math

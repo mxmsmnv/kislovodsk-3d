@@ -35,7 +35,7 @@ import {registerChurches} from './churches.js?v=5'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
 import {addFlatBlocks} from './city-corrections.js?v=207'
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
-import {busTerminal,terminalView} from './bus-terminal.js?v=2'
+import {busTerminal,terminalView} from './bus-terminal.js?v=2125'
 import {flatResortPins} from './resortViews.js?v=1'
 const displayName=name=>translatePlace(t(name),language)
 const $=q=>document.querySelector(q),canvas=$('canvas'),ctx=canvas.getContext('2d'),mobile=matchMedia('(max-width:980px)')

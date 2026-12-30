@@ -46,12 +46,16 @@ export function openJournal({storage,tab,now=()=>Date.now(),device='',send}={}){
   send?.({id:run.id,at:start+event[0],text:event[1]})
  }
  const reason=ending(previous),recent=!!previous&&start-(previous.at+(previous.beat?.[0]??0))<600000
+ const killed=recent&&(reason==='closed'||reason==='loading')
+ run.kills=killed?(previous.kills??0)+1:0
  note('Старт · '+device)
  if(reason)note('Прошлый запуск: '+words[reason]+(previous.beat?' · перед этим: '+previous.beat[1]:''))
  return {
   note,
   // The tab was killed while in use a moment ago: start lighter this time.
-  killed:recent&&(reason==='closed'||reason==='loading'),
+  killed,
+  // How many times in a row it has happened.
+  kills:run.kills,
   ready(text=''){run.ready=true;note('Карта готова'+(text&&' · '+text))},
   // The last three minutes are enough to see what was growing.
   beat(text){
@@ -78,7 +82,7 @@ export function openJournal({storage,tab,now=()=>Date.now(),device='',send}={}){
 export function pageJournal(enabled){
  if(!enabled){
   const none=()=>{}
-  return {note:none,ready:none,beat:none,hidden:none,end:none,resume:none,text:()=>'',killed:false}
+  return {note:none,ready:none,beat:none,hidden:none,end:none,resume:none,text:()=>'',killed:false,kills:0}
  }
  const agent=navigator.userAgent
  const system=agent.match(/iPhone OS [\d_]+|CPU OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+|Windows NT [\d.]+/)?.[0].replaceAll('_','.')??navigator.platform

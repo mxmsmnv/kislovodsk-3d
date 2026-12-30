@@ -1,6 +1,6 @@
 // Resort outlines follow city.b. The detailed facades use the same datum
 // as the terrain and building mesh rather than floating over the hill.
-import {terrainSurface} from './clearance.js?v=115'
+import {terrainSurface} from './clearance.js?v=2125'
 import {ordzhonikidzeBlock} from './ordzhonikidze.js?v=1'
 const {PI,cos,sin,atan2,hypot,sqrt,abs,round,max,min}=Math
 const ivory='#fff4dc',white='#f9f7ef',stone='#d9bea1',glass='#527484'

@@ -1,5 +1,5 @@
-import {roadLinks} from './links.js?v=2113'
-import {roadPose} from './vehicles.js?v=2113'
+import {roadLinks} from './links.js?v=2125'
+import {roadPose} from './vehicles.js?v=2125'
 import {meetsVehicle,vehicleOverlap,vehicleContact} from './walkTraffic.js?v=369'
 // Signals here represent a simulated traffic plan, not surveyed light positions.
 const {min,max,hypot,abs,round,sqrt,floor,atan2}=Math

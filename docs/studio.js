@@ -8,7 +8,7 @@ import {gardenCrown,gardenMaterial,parkShrub} from './garden-crowns.js?v=8'
 import {architectureMaterial} from './architecture-material.js?v=5'
 import {cityParts} from './tiles.js?v=521'
 import {PackedValues} from './packed-values.js?v=2120'
-import {dropCanvas} from './memory-diet.js?v=2121'
+import {dropCanvas} from './memory-diet.js?v=2125'
 const {cos,sin,PI,floor,hypot,max,min}=Math
 // Keep both ends on the original attachment points. The lower rings form
 // buttress roots, while the middle rings bend around the axis of the tree.
@@ -208,7 +208,9 @@ export function studio(scene,record,compact=false){
  }
  const groups=[]
  function finish(){
-  for(let {geo,layer,far,lit,finishPart,matrices,rgb,labels} of batches.values()){
+  for(let [batch,{geo,layer,far,lit,finishPart,matrices,rgb,labels}] of batches){
+   // Let go of each collected batch at once, not after the last one.
+   batches.delete(batch)
    // Separate building windows from lamps even if they use the same tint.
    const indoor=indoorLayers.has(layer)
    const tree=!!geometries[geo]?.attributes.leafUV

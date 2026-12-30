@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
-import {slimBuffers,dropCanvas,packMatrices,skipEmptyUploads} from '../docs/memory-diet.js'
+import {slimBuffers,gpuParking,dropCanvas,packMatrices,skipEmptyUploads} from '../docs/memory-diet.js'
 
 // Just enough of WebGL to upload buffers and read them back.
 function fakeGL(){
@@ -119,4 +119,31 @@ test('Empty ranges are not sent to the graphics card',()=>{
  gl.bufferSubData(1,0,[1,2,3],0,2)
  gl.bufferSubData(1,0,[1,2,3])
  assert.equal(sent.length,2)
+})
+
+test('Geometry is handed over once, undrawn and in portions',()=>{
+ const drawn=[]
+ const renderer={
+  shadowMap:{autoUpdate:true,needsUpdate:true},target:null,
+  getRenderTarget(){return this.target},setRenderTarget(t){this.target=t},
+  render(mesh){drawn.push([mesh.geometry,mesh.geometry.drawRange.count,this.shadowMap.needsUpdate])}
+ }
+ const root=new T.Group(),large=()=>new T.PlaneGeometry(10,10,60,60)
+ const first=large(),second=large(),tile=large(),moving=large()
+ tile.setAttribute('position',first.attributes.position);tile.setAttribute('normal',first.attributes.normal);tile.setAttribute('uv',first.attributes.uv)
+ moving.attributes.position.setUsage(T.DynamicDrawUsage)
+ first.setDrawRange(3,9)
+ for(const g of [first,second,tile,moving,new T.BoxGeometry()])root.add(new T.Mesh(g))
+ const parking=gpuParking(renderer,root)
+ parking.collect()
+ assert.ok(parking.send(1)>0)
+ assert.equal(drawn.length,1)
+ while(parking.send(1e9));
+ parking.collect()
+ assert.equal(parking.send(1e9),0)
+ assert.deepEqual(drawn.map(([g])=>g),[first,second])
+ assert.ok(drawn.every(([,count,shadow])=>count===0&&!shadow))
+ assert.deepEqual([first.drawRange.start,first.drawRange.count],[3,9])
+ assert.equal(renderer.target,null)
+ assert.deepEqual(renderer.shadowMap,{autoUpdate:true,needsUpdate:true})
 })

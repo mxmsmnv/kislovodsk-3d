@@ -1,6 +1,6 @@
 import {inHoneyDetail,honeyDetailStep} from './honeyTerrain.js?v=1'
 import * as T from './three.module.min.js'
-import {sparseGrid} from './sparse-grid.js?v=1'
+import {sparseGrid} from './sparse-grid.js?v=2125'
 
 // The drawn meshes use triangular faces. On a saddle their surface can
 // rise above the bilinear DEM sample, especially on the coarse outer grid.
@@ -27,12 +27,16 @@ export function clearance(scene,blocks,plaza,ring,height,decks,viaducts=[],honey
  }
  scene.updateMatrixWorld(true)
  const box=new T.Box3(),m=new T.Matrix4(),v=new T.Vector3()
+ let scratch=new Float32Array(16384)
  function instances(obj,resort=false){
   if(!obj.isInstancedMesh)return
   const g=obj.geometry
   if(!g.boundingBox)g.computeBoundingBox()
+  const {peek}=obj.instanceMatrix
+  if(peek&&scratch.length<obj.instanceMatrix.count*16)scratch=new Float32Array(obj.instanceMatrix.count*16)
+  const matrices=peek?peek(scratch.subarray(0,obj.instanceMatrix.count*16)):obj.instanceMatrix.array
   for(let i=0;i<obj.count;i++){
-   obj.getMatrixAt(i,m);m.premultiply(obj.matrixWorld)
+   m.fromArray(matrices,i*16);m.premultiply(obj.matrixWorld)
    box.copy(g.boundingBox).applyMatrix4(m)
    // Long rotated wings used to block large empty triangles of courtyard.
    // Intersect each candidate cell (plus one metre) with the two local axes.
