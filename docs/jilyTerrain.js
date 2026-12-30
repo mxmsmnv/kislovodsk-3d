@@ -1,3 +1,4 @@
+import {flattenBuckets} from './sparse-grid.js?v=1'
 import {rockMaterial} from './crags.js?v=16'
 import {buildMonks} from './bermamyt-monks.js?v=2'
 import {buildAmphitheatre} from './bermamyt-amphitheatre.js?v=1'
@@ -53,6 +54,7 @@ export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=
  }
  refine?.(geometry)
  const tiles=new Map()
+ let flat
  const key=(x,z)=>Math.floor(x/250)*512+Math.floor(z/250)
  function surface(x,z,bed=false){
   if(x<x0||x>right||z<z0||z>bottom)return
@@ -70,8 +72,12 @@ export function mountainTerrain(bytes,{x0=-32120,z0=7000,step=.8,right=0,bottom=
      tiles.get(k).push(i)
     }
    }
+   flat=flattenBuckets(tiles)
   }
-  for(const i of tiles.get(key(x,z))||[]){
+  const bucket=tiles.get(key(x,z))
+  if(bucket===undefined)return
+  for(let n=flat.starts[bucket];n<flat.starts[bucket+1];n++){
+   const i=flat.items[n]
    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3
    const dx=x-pos[a],dz=z-pos[a+2],bx=pos[b]-pos[a],bz=pos[b+2]-pos[a+2],cx=pos[c]-pos[a],cz=pos[c+2]-pos[a+2]
    const det=bx*cz-bz*cx

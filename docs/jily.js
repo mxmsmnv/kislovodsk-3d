@@ -249,18 +249,24 @@ export function connectApproach(path,height){
 export function roadAt(x,z,limit=4.1,walking=false){
  const candidates=segments.get(cell(x,z))
  if(!candidates)return
- let best=limit*limit,hit
- for(const [[a,b,h],[u,v,y],foot,access] of candidates){
-  if(foot&&!walking)continue
-  const dx=u-a,dz=v-b
+ let best=limit*limit,hit,share=0
+ // Called for every terrain vertex. Avoid temporary objects in the loop.
+ for(let i=0;i<candidates.length;i++){
+  const candidate=candidates[i]
+  if(candidate[2]&&!walking)continue
+  const a=candidate[0][0],b=candidate[0][1]
+  const dx=candidate[1][0]-a,dz=candidate[1][1]-b
   if(!dx&&!dz)continue
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
   const px=a+dx*t,pz=b+dz*t,d=(x-px)**2+(z-pz)**2
   if(d>best)continue
   best=d
-  hit={x:px,z:pz,y:h==null?null:h+(y-h)*t-880,dx,dz,foot,access,distance:Math.sqrt(d)}
+  hit=candidate;share=t
  }
- return hit
+ if(!hit)return
+ const [from,to,foot,access]=hit,a=from[0],b=from[1],h=from[2]
+ const dx=to[0]-a,dz=to[1]-b
+ return {x:a+dx*share,z:b+dz*share,y:h==null?null:h+(to[2]-h)*share-880,dx,dz,foot,access,distance:Math.sqrt(best)}
 }
 // At a junction a wheel may cross between two independently surveyed
 // centrelines. Interpolate the nearby road profiles and blend the shoulder
@@ -269,8 +275,11 @@ export function roadGrade(x,z,ground){
  const candidates=segments.get(cell(x,z))
  if(!candidates)return ground
  let weight=0,level=0,nearest=Infinity
- for(const [[a,b,h],[u,v,y],foot] of candidates){
-  if(foot||!Number.isFinite(h)||!Number.isFinite(y))continue
+ for(let i=0;i<candidates.length;i++){
+  const from=candidates[i][0],to=candidates[i][1]
+  const h=from[2],y=to[2]
+  if(candidates[i][2]||!Number.isFinite(h)||!Number.isFinite(y))continue
+  const a=from[0],b=from[1],u=to[0],v=to[1]
   const dx=u-a,dz=v-b,len=dx*dx+dz*dz
   if(!len)continue
   // Use the finite segment for the weight, but extend its grade through

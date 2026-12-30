@@ -1767,8 +1767,11 @@ function roads(){
   r.left=min(...xs);r.right=max(...xs);r.top=min(...zs);r.bottom=max(...zs)
  }
  return (size,x,z,span,old)=>{
-  if(old&&old.image.width!==size){old.dispose();old=null}
+  if(old&&old.paintSize!==size){old.dispose();old=null}
+  // The canvas is emptied after each upload. Give it back its size.
+  if(old&&old.image.width!==size)old.image.width=old.image.height=size
   let [tx,c]=old?[old,old.image.getContext('2d')]:texture(size),s=size/span,b=span/2+20
+  tx.paintSize=size
   c.resetTransform();c.clearRect(0,0,size,size)
   const real=on.real!==false
   c.fillStyle=real?'#848b58':'#ced3a9';c.fillRect(0,0,size,size)

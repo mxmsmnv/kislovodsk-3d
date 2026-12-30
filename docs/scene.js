@@ -11,8 +11,9 @@ import {t,language,distance} from './language.js?v=280'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
+import {slimBuffers,dropCanvas} from './memory-diet.js?v=1'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
-import {PackedValues} from './packed-values.js?v=1'
+import {PackedValues} from './packed-values.js?v=2120'
 import {solShalyapin} from './sol-shalyapin.js?v=1'
 import {marketFacades} from './market-facades.js?v=2'
 import {shaumyanFront,polyClinicFront,greenPark} from './shaumyan-clinic.js?v=2'
@@ -488,7 +489,7 @@ import {parkRoutes} from './terrenkur.js?v=355'
 import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
-import {updateBoulevard,boulevardClear} from './boulevard.js?v=359'
+import {updateBoulevard,boulevardClear} from './boulevard.js?v=2120'
 import {garage,cars,preview} from './garage.js?v=2113'
 import {mapSession} from './map-session.js?v=2100'
 import {driverLights} from './driver-lights.js?v=2113'
@@ -717,7 +718,7 @@ import {mayrveda,mayrvedaGrade,prepareMayrveda} from './mayrveda.js?v=2'
 import {kurortEast,paintKurortEast} from './kurortEast.js?v=4'
 import {prepareKavkazHotel,kavkazHotel,kavkazGrade} from './kavkazHotel.js?v=2'
 import {krugozorGrade,paintKrugozor,krugozorClear} from './krugozor.js?v=7'
-import {studio} from './studio.js?v=554'
+import {studio} from './studio.js?v=2120'
 import {architectureMaterial,cityDaylight} from './architecture-material.js?v=5'
 import {cottage} from './cottage.js?v=113'
 import {pobedy124} from './pobedy124.js?v=1'
@@ -733,7 +734,7 @@ import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=5'
 import {dress} from './architecture.js?v=41'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=2110'
 import {waterfront} from './waterfront.js?v=39'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=611'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=2120'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=135'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=521'
@@ -754,7 +755,7 @@ import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=2'
 import {airportDrive} from './airport-drive.js?v=2113'
 import {airportTerrain,buildAirport} from './airport-terrain.js?v=2113'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=2113'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=2120'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -1104,11 +1105,11 @@ function graphicsSettings(){
   save()
  }
 }
-import {roadPainter} from './road-paint.js?v=611'
+import {roadPainter} from './road-paint.js?v=2120'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=611'
-let streamRoad
+import {roadStream} from './road-stream.js?v=2120'
+let streamRoad,leanBuffers=false
 function roadDetail(mat){
  const levels=(touchDevice?[3200,384,112]:[384,112]).map((span,i)=>({
   span,size:touchDevice?(span===3200&&!recovering?2048:1024):mobile.matches?1024:i?2048:1536,
@@ -1148,7 +1149,7 @@ function roadDetail(mat){
    let {center,map,span}=l,step=span/(quality==='high'?8:5)
    if(keyboard?.moving&&cruise&&span===112)continue
    const size=mapSize(l.size)
-   if(map.value&&map.value.image.width!==size){
+   if(map.value&&(map.value.paintSize??map.value.image.width)!==size){
     map.value.dispose();map.value=null;center.value.set(50000,50000)
    }
    if(quality==='low'&&span===112)continue
@@ -1187,7 +1188,11 @@ import {citySurface,parkGrid} from './city-surface.js?v=522'
 function terrain(){
  roadHeights.fill(NaN)
  const source={city,d,honeyData,roadTags,zebraSites,survey}
- paint=roadPainter(source,on,texture,streetsByPath);renderedReal=true
+ paint=roadPainter(source,on,size=>{
+  const made=texture(size)
+  if(!touchDevice)dropCanvas(made[0])
+  return made
+ },streetsByPath);renderedReal=true
  if(!touchDevice&&!embedded&&!recovering)streamRoad=roadStream(source)
  const geo=citySurface(roadVertex)
  let mat=new T.MeshLambertMaterial({map:paint(2048,0,-1000,16000)})
@@ -1240,7 +1245,7 @@ function updateNear(preparing=false){
  const nextX=round(x/400)*400,nextZ=round(z/400)*400
  const size=mapSize(mobile.matches?2048:4096)
  const gap=max(abs(x-baseX),abs(z-baseZ))
- const streamed=cruise&&gap<1200&&near.material.map?.image.width===size&&
+ const streamed=cruise&&gap<1200&&near.material.map?.paintSize===size&&
   streamRoad?.surface(near.material.map,nextX,nextZ,size,on.real)
  if(streamed===null&&cruise)return
  baseX=nextX;baseZ=nextZ
@@ -5678,7 +5683,7 @@ async function start(){
  if(startup.attempt>=2){openFlat();return}
  webgl=cv.getContext('webgl2',{antialias:!touchDevice,alpha:false,powerPreference:touchDevice?'default':'high-performance'})
  if(!webgl){openFlat();return}
- recoverGraphics(cv,()=>refresh(true),openFlat)
+ recoverGraphics(cv,()=>leanBuffers?location.reload():refresh(true),openFlat)
  let raw,gardens,honeyHeights
  const data=['city.json','map.json','places.json','elevation.bin','roofs.json','lake.json','ridges.bin','gardens.json','honey-elevation.bin','honey-sites.json']
  let loaded=0
@@ -6570,6 +6575,15 @@ async function start(){
  restore(true,saved)
  // Draw a stationary first frame before the cover leaves, even on a cached visit.
  running=false
+ if(!touchDevice){
+  // Released buffers cannot be uploaded again after a lost context. Stop
+  // drawing at once and reload the page when the graphics come back.
+  const diet=slimBuffers(webgl)
+  diet.add(scene)
+  setInterval(diet.sweep,3000)
+  leanBuffers=true
+  cv.addEventListener('webglcontextlost',()=>{savePosition(true);running=false;cancelAnimationFrame(frameId)})
+ }
  if(!touchDevice&&!embedded&&!recovering&&art.eaglePerch){
   // Upload the perch geometry and bird while the loading cover is in place.
   eagle=birdFor('eagle')

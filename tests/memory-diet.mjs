@@ -1,0 +1,87 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from '../docs/three.module.min.js'
+import {slimBuffers,dropCanvas} from '../docs/memory-diet.js'
+
+// Just enough of WebGL to upload buffers and read them back.
+function fakeGL(){
+ const store=new Map(),bound={}
+ return {
+  lost:false,reads:0,bound,store,
+  isContextLost(){return this.lost},
+  getParameter:name=>bound[{0x8895:0x8893,0x8894:0x8892}[name]]??null,
+  bindBuffer(target,buffer){bound[target]=buffer},
+  getBufferSubData(target,offset,copy){this.reads++;copy.set(store.get(bound[target]))}
+ }
+}
+function upload(gl,attribute,kind=0x8892){
+ const buffer={}
+ gl.bindBuffer(kind,buffer)
+ gl.store.set(buffer,attribute.array.slice())
+ attribute.onUploadCallback()
+}
+const released=a=>!!Object.getOwnPropertyDescriptor(a,'array').get
+function scene(){
+ const geometry=new T.BoxGeometry(),mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial(),3)
+ for(let i=0;i<3;i++)mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(i,2,3))
+ return {geometry,mesh}
+}
+
+test('Uploaded static buffers leave and come back unchanged',()=>{
+ let time=0
+ const gl=fakeGL(),diet=slimBuffers(gl,{delay:10,now:()=>time}),{geometry,mesh}=scene()
+ const before=[...geometry.attributes.position.array],index=[...geometry.index.array],matrices=[...mesh.instanceMatrix.array]
+ diet.add(mesh)
+ upload(gl,geometry.attributes.position);upload(gl,geometry.index,0x8893);upload(gl,mesh.instanceMatrix)
+ diet.sweep()
+ assert.equal(diet.stats.released,0)
+ time=20;diet.sweep()
+ assert.equal(diet.stats.released,3)
+ assert.ok(released(geometry.attributes.position)&&released(geometry.index)&&released(mesh.instanceMatrix))
+ // Counts stay available without touching the data.
+ assert.equal(geometry.attributes.position.count,24)
+ assert.equal(diet.stats.restored,0)
+ assert.deepEqual([...geometry.attributes.position.array],before)
+ assert.deepEqual([...geometry.index.array],index)
+ assert.ok(geometry.index.array instanceof Uint16Array)
+ const m=new T.Matrix4();mesh.getMatrixAt(2,m)
+ assert.equal(m.elements[12],2)
+ assert.deepEqual([...mesh.instanceMatrix.array],matrices)
+ assert.equal(diet.stats.released,0)
+ assert.equal(diet.stats.bytes,0)
+})
+
+test('Changing, dynamic and pending buffers keep their copies',()=>{
+ let time=0
+ const gl=fakeGL(),diet=slimBuffers(gl,{delay:10,now:()=>time}),{geometry,mesh}=scene()
+ const {position,normal,uv}=geometry.attributes
+ uv.setUsage(T.DynamicDrawUsage)
+ diet.add(mesh)
+ upload(gl,position);upload(gl,position)
+ upload(gl,normal);normal.needsUpdate=true
+ upload(gl,uv)
+ time=20;diet.sweep()
+ assert.ok(!released(position)&&!released(normal)&&!released(uv))
+ upload(gl,mesh.instanceMatrix)
+ time=40;gl.lost=true;diet.sweep()
+ assert.ok(!released(mesh.instanceMatrix))
+})
+
+test('Disposing a geometry saves its data first',()=>{
+ let time=0
+ const gl=fakeGL(),diet=slimBuffers(gl,{delay:10,now:()=>time}),{geometry,mesh}=scene()
+ diet.add(mesh)
+ upload(gl,geometry.attributes.position)
+ time=20;diet.sweep()
+ geometry.dispose()
+ assert.ok(!released(geometry.attributes.position))
+ assert.equal(geometry.attributes.position.array.length,72)
+})
+
+test('A canvas is emptied once its texture is uploaded',()=>{
+ const texture={image:{width:512,height:256}}
+ dropCanvas(texture)
+ assert.equal(texture.image.width,512)
+ texture.onUpdate()
+ assert.deepEqual(texture.image,{width:0,height:0})
+})
