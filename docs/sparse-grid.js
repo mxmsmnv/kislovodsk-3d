@@ -1,23 +1,48 @@
-// Heights on a sparse grid of 32 by 32 cells. While the scene is stamped each
-// tile is a full array. pack() keeps only the occupied cells, bit for bit.
+// Heights on a sparse grid of 32 by 32 cells. While the scene is stamped a
+// tile holds rows of 32 cells, allocated when first touched. pack() keeps
+// only the occupied cells, bit for bit.
 function bits(v){
  v-=v>>>1&0x55555555
  v=(v&0x33333333)+(v>>>2&0x33333333)
  return Math.imul(v+(v>>>4)&0x0f0f0f0f,0x01010101)>>>24
 }
 
+const page=1<<16
 export function sparseGrid(){
+ // Row numbers start at one: zero marks an empty row.
  const tiles=new Map()
+ let rows=[],heights=[],tileCount=0,rowCount=1
  let index,masks,starts,values
+ const rowAt=slot=>rows[slot>>>16][slot&page-1]
+ function reset(){tiles.clear();rows=[];heights=[];tileCount=0;rowCount=1}
  return {
   raise(key,cell,y){
    let tile=tiles.get(key)
-   if(!tile){tile=new Float32Array(1024).fill(-Infinity);tiles.set(key,tile)}
-   if(tile[cell]<y)tile[cell]=y
+   if(tile===undefined){
+    tile=tileCount++*32
+    if(tile>>>16===rows.length)rows.push(new Uint32Array(page))
+    tiles.set(key,tile)
+   }
+   const slot=tile+(cell>>5)
+   let row=rowAt(slot)
+   if(!row){
+    row=rowCount++
+    rows[slot>>>16][slot&page-1]=row
+    while(row*32>>>16>=heights.length)heights.push(new Float32Array(page).fill(-Infinity))
+   }
+   const at=row*32+(cell&31),part=heights[at>>>16],i=at&page-1
+   if(part[i]<y)part[i]=y
   },
   // Undefined outside the stamped tiles, -Infinity in their empty cells.
   get(key,cell){
-   if(!index)return tiles.get(key)?.[cell]
+   if(!index){
+    const tile=tiles.get(key)
+    if(tile===undefined)return
+    const row=rowAt(tile+(cell>>5))
+    if(!row)return -Infinity
+    const at=row*32+(cell&31)
+    return heights[at>>>16][at&page-1]
+   }
    const tile=index.get(key)
    if(tile===undefined)return
    const word=tile+(cell>>5),mask=masks[word],bit=cell&31
@@ -25,23 +50,23 @@ export function sparseGrid(){
    return values[starts[word]+bits(mask&(1<<bit)-1)]
   },
   pack(){
-   let count=0,n=0,word=0
-   for(const tile of tiles.values())for(let i=0;i<1024;i++)if(tile[i]!==-Infinity)count++
-   index=new Map();masks=new Uint32Array(tiles.size*32);starts=new Uint32Array(tiles.size*32)
+   let count=0,n=0
+   for(const part of heights)for(let i=0;i<page;i++)if(part[i]!==-Infinity)count++
+   index=new Map(tiles);masks=new Uint32Array(tiles.size*32);starts=new Uint32Array(tiles.size*32)
    values=new Float32Array(count)
-   for(const [key,tile] of tiles){
-    index.set(key,word)
-    for(let i=0;i<1024;i+=32,word++){
-     starts[word]=n
-     let mask=0
-     for(let bit=0;bit<32;bit++)if(tile[i+bit]!==-Infinity){mask|=1<<bit;values[n++]=tile[i+bit]}
-     masks[word]=mask
-    }
-    tiles.delete(key)
+   for(let word=0;word<masks.length;word++){
+    starts[word]=n
+    const row=rowAt(word)
+    if(!row)continue
+    const part=heights[row*32>>>16],at=row*32&page-1
+    let mask=0
+    for(let bit=0;bit<32;bit++)if(part[at+bit]!==-Infinity){mask|=1<<bit;values[n++]=part[at+bit]}
+    masks[word]=mask
    }
+   reset()
   },
-  clear(){tiles.clear();index=masks=starts=values=undefined},
-  get bytes(){return index?masks.byteLength+starts.byteLength+values.byteLength:tiles.size*4096}
+  clear(){reset();index=masks=starts=values=undefined},
+  get bytes(){return index?masks.byteLength+starts.byteLength+values.byteLength:(rows.length+heights.length)*page*4}
  }
 }
 

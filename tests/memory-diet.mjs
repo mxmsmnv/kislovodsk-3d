@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../docs/three.module.min.js'
-import {slimBuffers,dropCanvas,packMatrices} from '../docs/memory-diet.js'
+import {slimBuffers,dropCanvas,packMatrices,skipEmptyUploads} from '../docs/memory-diet.js'
 
 // Just enough of WebGL to upload buffers and read them back.
 function fakeGL(){
@@ -110,4 +110,13 @@ test('Matrices of objects never shown are packed without loss',()=>{
  assert.deepEqual([...mesh.instanceMatrix.array],[...before])
  // Nothing repeats here, so there is nothing to gain.
  assert.equal(packMatrices(Float32Array.from({length:64},(_,i)=>i*i)),null)
+})
+
+test('Empty ranges are not sent to the graphics card',()=>{
+ const sent=[],gl={bufferSubData(...args){sent.push(args)}}
+ skipEmptyUploads(gl)
+ gl.bufferSubData(1,0,[1,2,3],0,0)
+ gl.bufferSubData(1,0,[1,2,3],0,2)
+ gl.bufferSubData(1,0,[1,2,3])
+ assert.equal(sent.length,2)
 })

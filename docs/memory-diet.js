@@ -130,3 +130,13 @@ export function slimBuffers(gl,{delay=5000,now=()=>performance.now()}={}){
 export function dropCanvas(texture){
  texture.onUpdate=()=>{texture.image.width=texture.image.height=0}
 }
+
+// WebGL reads a zero length as "up to the end of the array", so an empty
+// update range would send the whole buffer.
+export function skipEmptyUploads(gl){
+ const send=gl.bufferSubData
+ gl.bufferSubData=function(...args){
+  if(args.length===5&&args[4]===0)return
+  return send.apply(this,args)
+ }
+}

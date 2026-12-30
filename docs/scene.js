@@ -11,7 +11,7 @@ import {t,language,distance} from './language.js?v=280'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=3'
-import {slimBuffers,dropCanvas} from './memory-diet.js?v=2121'
+import {slimBuffers,dropCanvas,skipEmptyUploads} from './memory-diet.js?v=2121'
 import {skipStillObjects} from './still-objects.js?v=1'
 import {autoQuality} from './auto-quality.js?v=1'
 import {mapGestures,minMapDistance,streetFocus,streetAnchor} from './map-gestures.js?v=521'
@@ -1936,7 +1936,15 @@ function fallbackAxle(){
  geo.computeVertexNormals()
  return geo
 }
-function upload(...arr){for(let m of arr){m.instanceMatrix.needsUpdate=true;m.instanceMatrix.clearUpdateRanges();if(m.count)m.instanceMatrix.addUpdateRange(0,16*m.count);if(m.instanceColor){m.instanceColor.clearUpdateRanges();if(m.count)m.instanceColor.addUpdateRange(0,3*m.count);m.instanceColor.needsUpdate=true}}}
+function upload(...arr){
+ for(const m of arr){
+  // Without a range Three.js sends the whole buffer, even for no instances.
+  if(!m.count)continue
+  for(const a of [m.instanceMatrix,m.instanceColor])if(a){
+   a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true
+  }
+ }
+}
 import {seasonalDetails} from './seasonal-details.js?v=2112'
 let details
 import {canopyBatches,speciesAt} from './canopy.js?v=504'
@@ -5689,6 +5697,7 @@ async function start(){
  if(startup.attempt>=2){openFlat();return}
  webgl=cv.getContext('webgl2',{antialias:!touchDevice,alpha:false,powerPreference:touchDevice?'default':'high-performance'})
  if(!webgl){openFlat();return}
+ skipEmptyUploads(webgl)
  recoverGraphics(cv,()=>leanBuffers?location.reload():refresh(true),openFlat)
  let raw,gardens,honeyHeights
  const data=['city.json','map.json','places.json','elevation.bin','roofs.json','lake.json','ridges.bin','gardens.json','honey-elevation.bin','honey-sites.json']
