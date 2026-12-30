@@ -7,7 +7,7 @@ import * as T from './three.module.min.js'
 import {party,companion} from './companions.js?v=5'
 import {crowd,decodeWalks} from './walkers.js?v=3'
 import {loadCharacter,character} from './characters.js?v=2'
-import {readAsset} from './asset-store.js?v=20'
+import {readAsset} from './asset-store.js?v=2129'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))

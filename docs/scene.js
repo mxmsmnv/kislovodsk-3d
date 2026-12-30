@@ -31,7 +31,7 @@ import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
 import {districtStyles,districtFront,districtTreeClear,prepareDistrict,districtPins,belayaVezha} from './district-fronts.js?v=9'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=12'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
-import {slopeLife} from './slope-life.js?v=2125'
+import {slopeLife} from './slope-life.js?v=2129'
 import {cityGrass} from './city-grass.js?v=2125'
 let urbanGrass
 let troutLife,slopes
@@ -39,13 +39,13 @@ import {churchBuildings,registerChurches,renderChurches} from './churches.js?v=5
 import {addBlocks,blockStyle,blockDetails} from './city-corrections.js?v=207'
 import {pedestrianSpeech} from './pedestrianSpeech.js?v=3'
 import {fountainSound} from './fountainSound.js?v=7'
-import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheelers} from './walkTraffic.js?v=371'
+import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheelers} from './walkTraffic.js?v=2129'
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=120'
 import {guideLayer} from './guide-layer.js?v=2734'
 import {glass} from './glass.js?v=280'
-import {jeepTours} from './jeep-tours.js?v=2125'
+import {jeepTours} from './jeep-tours.js?v=2129'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
 import {pyatRoad} from './pyatRoad.js?v=2'
@@ -494,19 +494,19 @@ import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks} from './railway.js?v=10'
 import {updateBoulevard,boulevardClear} from './boulevard.js?v=2125'
-import {garage,cars,preview} from './garage.js?v=2125'
+import {garage,cars,preview} from './garage.js?v=2129'
 import {mapSession} from './map-session.js?v=2100'
 import {farLands,startPoints,farView} from './far-lands.js?v=1'
-import {driverLights} from './driver-lights.js?v=2125'
+import {driverLights} from './driver-lights.js?v=2129'
 let roadLights
-import {excursion} from './excursion.js?v=2125'
+import {excursion} from './excursion.js?v=2129'
 import {pawGround} from './paw-ground.js?v=521'
 import {animals} from './wildlife.js?v=2112'
-import {traveller} from './travellers.js?v=2112'
+import {traveller} from './travellers.js?v=2129'
 import {garageId,garageFront,timeCar} from './dmc-flight.js?v=2113'
 import {timeDrive,roadLimit,airLimit,contact as carContact} from './dmc-motion.js?v=2113'
 let dmc,tripView,carPicker
-import {goldenEagle} from './eagle.js?v=2112'
+import {goldenEagle} from './eagle.js?v=2129'
 import {walk,roadStart} from './walk.js?v=390'
 import {groundWalls,buildingParts} from './ground-walls.js?v=572'
 import {handlebars} from './handlebars.js?v=202'
@@ -576,17 +576,17 @@ function bridgeGround(x,z){
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
 import {landscape} from './landscape.js?v=589'
-import {pedestrians} from './pedestrians.js?v=2125'
+import {pedestrians} from './pedestrians.js?v=2129'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=2125'
 import {boulevardPair} from './boulevardPair.js?v=6'
-import {vehicles as createVehicles} from './vehicles.js?v=2125'
-import {createParking} from './parking.js?v=2125'
+import {vehicles as createVehicles} from './vehicles.js?v=2129'
+import {createParking} from './parking.js?v=2129'
 let parking
-import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2'
-import {trafficPlan,signalLights} from './junctions.js?v=2125'
+import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2129'
+import {trafficPlan,signalLights} from './junctions.js?v=2129'
 let trafficControl,signalUpdate,routeSign
 import conflicts from './conflicts.js?v=10'
-import {trafficRoutes,demand} from './traffic.js?v=572'
+import {trafficRoutes,demand} from './traffic.js?v=2129'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
  if(streetWalls&&(!carTrip||carWalls))return
@@ -715,7 +715,7 @@ let updateEarth
 const seasons=['summer','winter','spring','fall']
 const seasonMonths={spring:3,summer:6,fall:9,winter:0}
 let sky,weather,pins,season='summer',winter=false
-import {register} from './catalog.js?v=489'
+import {register} from './catalog.js?v=2129'
 import {miraBuildings,miraQuarter,paintMiraQuarter} from './mira-quarter.js?v=3'
 import {krepostMuseum,museumGatePassage} from './krepost-museum.js?v=2'
 import {krepostSanatorium,krepostBuildings} from './krepost-sanatorium.js?v=3'
@@ -741,8 +741,8 @@ import {prepareHillSanatoria,hillSanatoriumGrade} from './hillSanatoria.js?v=212
 import {parkSanatoriumGrade,prepareParkSanatoria} from './parkSanatoria.js?v=2125'
 import {dress} from './architecture.js?v=2125'
 import {ranges,lakeBed,borgustan} from './ranges.js?v=2110'
-import {waterfront} from './waterfront.js?v=39'
-import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=2125'
+import {waterfront} from './waterfront.js?v=2129'
+import {landmarks,sportsGrade,tennisGrade,sites} from './landmarks.js?v=2129'
 import {approachView,approachStep} from './map-approach.js?v=2'
 import {stationHands,cityClocks} from './moscow-clock.js?v=135'
 import {pineWalks,middleParkClear,prepareMiddlePark,pineGrade} from './middle-park.js?v=2125'
@@ -751,19 +751,19 @@ import {prepareMoscowJinal,moscowJinalGround,moscowJinalGrade,moscowJinalClear} 
 import {jinalStreet} from './jinalStreet.js?v=1'
 import {prepareElectronicsNarzan,electronicsNarzanClear,electronicsNarzanGrade,electronicsNarzanBlocked,electronicsNarzanWater} from './electronicsNarzan.js?v=2125'
 import {prepareResortCampus,leonidovGrade,leonidovClear} from './resort-campus.js?v=2125'
-import {readAsset,readImage} from './asset-store.js?v=20'
+import {readAsset,readImage} from './asset-store.js?v=2129'
 import {cableway} from './cableway.js?v=1'
 let updateCable
 import {ringClearing} from './ringMountain.js?v=2'
 import {gorgeCliffs} from './gorgeRelief.js?v=4'
 import {gorgeMap,registerGorges,gorgeRoutes} from './gorges.js?v=6'
 import {castleBuildings,castleWater,castleTreeClear,castleCliff,castleComplex,addCastleGround} from './castleGorge.js?v=2'
-import {buildKhasaut} from './khasaut.js?v=2125'
+import {buildKhasaut} from './khasaut.js?v=2129'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=2'
-import {airportDrive} from './airport-drive.js?v=2125'
-import {airportTerrain,buildAirport} from './airport-terrain.js?v=2125'
-import {elbrusTerrain,buildElbrus} from './elbrus.js?v=2125'
+import {airportDrive} from './airport-drive.js?v=2129'
+import {airportTerrain,buildAirport} from './airport-terrain.js?v=2129'
+import {elbrusTerrain,buildElbrus} from './elbrus.js?v=2129'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=6'
@@ -773,13 +773,13 @@ import {airNavigation} from './air-nav.js?v=2113'
 import {airportFlights} from './kmv-flights.js?v=8'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=7'
 import {registerResortFeatures} from './resort-features.js?v=6'
-import {resortTerrain,buildResorts} from './resort-terrain.js?v=2125'
+import {resortTerrain,buildResorts} from './resort-terrain.js?v=2129'
 import {resortWalk,shoreLevel} from './dombay-places.js?v=6'
 import {liftPanel} from './dombay-panel.js?v=5'
 import {resortRoads,resortRivers} from './resort-roads.js?v=5'
 import {resortTrees} from './resort-data.js?v=4'
-import {resortPlantBlocked} from './resort-life.js?v=2125'
-import {maraTerrain,buildMara} from './mara-terrain.js?v=2125'
+import {resortPlantBlocked} from './resort-life.js?v=2129'
+import {maraTerrain,buildMara} from './mara-terrain.js?v=2129'
 import {maraRoads,maraWater} from './mara.js?v=7'
 import {maraTrees} from './mara-data.js?v=3'
 import {bermamytLine} from './bermamyt-road.js?v=1'
@@ -787,7 +787,7 @@ import {horseRide,gaits} from './horse.js?v=2112'
 import {mountainHerds} from './herds.js?v=4'
 import {mountainOverview,distantObjects} from './mountain-view.js?v=1'
 import {airportLine} from './airport-data.js?v=1'
-import {gumTerrain,buildGum,village} from './gum.js?v=2125'
+import {gumTerrain,buildGum,village} from './gum.js?v=2129'
 import {bankTrees as gumTrees,gumStreams} from './gum-water.js?v=1'
 import {khasautRoad,khasautStreets,gumRoad,inGum,road as jilyRoad,plateauRoad,honeyRoad,honeyGrade,mountainRoutes,registerJily,registerBermamytView,inHighlands,inMap,clampMap,roadAt,roadGrade,startMountainDrive} from './jily.js?v=37'
 import {labRoad,labBlocked,labName,labWalk} from './labyrinth.js?v=1'
@@ -796,19 +796,19 @@ import {buildKarakaya} from './karakaya-terrain.js?v=1'
 import {fallTrail,fallStreams,fallPoint} from './karakaya.js?v=1'
 import {labyrinthVisit,trailSigns,atTrailhead} from './labyrinth-visit.js?v=1'
 import {buildLabyrinth} from './labyrinth-terrain.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=2125'
+import {roadMesh} from './jilyTerrain.js?v=2129'
 import {parkRoads,trail} from './narzan-valley-data.js?v=1'
 import {valleyWater,valleySounds,trailName,valleyForest} from './narzan-valley.js?v=1'
 import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
-import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=2125'
+import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=2129'
 let elbrus,elbrusScene
 let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
-import {buildHoneyRoad} from './honeyRoad.js?v=2125'
+import {buildHoneyRoad} from './honeyRoad.js?v=2129'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=6'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=1'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
-import {loadModels} from './model-library.js?v=17'
+import {loadModels} from './model-library.js?v=2129'
 import {citySound} from './sound.js?v=2722'
 import {carRadio} from './car-radio.js?v=6'
 import {driveNavigator} from './drive-navigator.js?v=10'
@@ -1967,7 +1967,7 @@ function upload(...arr){
   }
  }
 }
-import {seasonalDetails} from './seasonal-details.js?v=2112'
+import {seasonalDetails} from './seasonal-details.js?v=2129'
 let details
 import {canopyBatches,speciesAt} from './canopy.js?v=504'
 import {prepareBark} from './bark.js?v=1'
@@ -2339,6 +2339,15 @@ function walkingPosition(){
  if(rider&&modes?.ground)return driverPose(X,Z,yaw,rider)
  return modes?.ground&&!modes.riding?{x:X,z:Z,y:obstacles.ground(X,Z)+modes.lift}:null
 }
+const viewLine=new V(),trafficView={}
+// Trips neither start nor finish where the camera can see it.
+function trafficViewer(){
+ const eye=cam.position
+ if(eye.y-height(X,Z)>700)return null
+ cam.getWorldDirection(viewLine)
+ const d=hypot(viewLine.x,viewLine.z)||1
+ return Object.assign(trafficView,{x:eye.x,z:eye.z,dx:viewLine.x/d,dz:viewLine.z/d,near:110,far:430})
+}
 const rearColor=new C(0xd5180b),stopColor=new C(0xff3118).multiplyScalar(2.6)
 function drive(t){
  signalUpdate(t,cam.position.x,cam.position.z)
@@ -2352,7 +2361,7 @@ function drive(t){
   if(!car.to&&t-car.start>=3&&!car.pose?.ridden){fleet.delete(car.key);continue}
   if(!car.active||alpha<.002)continue
   const {len,length:L,color,bus,truck,taxi}=car
-  if(!car.pose.ridden)alpha*=min(1,(t-(car.enteredAt??(t-1)))*3,car.link?1:(car.end-car.travel)/2)
+  if(!car.pose.ridden)alpha*=min(1,(t-(car.enteredAt??(t-1)))*3,car.link||car.held?1:(car.end-car.travel)/2)
   if(alpha<.002)continue
   const {x,z,dx,dz}=car.pose
   let r=(X-x)**2+(Z-z)**2
@@ -2361,27 +2370,31 @@ function drive(t){
    if(dx*dx+dz*dz>6500**2)continue
    const y=bridgeGround(x,z)
    if(r>radius2||dx*dx+dz*dz+(eye.y-y)**2>350**2){
-    if(nearCars.visible(x,y,z,L))airCars.add(x,y+1.5,z,color)
+    if(nearCars.visible(x,y,z,L))airCars.add(x,y+1.5,z,nearCars.tone(car)??color)
     continue
    }
   }
   if(r>radius2)continue
+  // Dissolve over the last stretch instead of switching off at the limit.
+  if(!overview&&!car.pose.ridden)alpha*=min(1,(Math.sqrt(radius2)-Math.sqrt(r))/60)
+  if(alpha<.002)continue
   if(!nearCars.visible(x,bridgeGround(x,z),z,L))continue
   const [half,width]=nearCars.parkedFootprint(car)
-  const {y,slope}=vehicleSurface(bridgeGround,x,z,dx,dz,half*2,width*2)
+  const {y,slope,roll}=vehicleSurface(bridgeGround,x,z,dx,dz,half*2,width*2)
   const angle=Math.atan2(dx,dz)
-  const tilt=sin(slope),flat=cos(slope)
+  const tilt=sin(slope),flat=cos(slope),lean=sin(roll),level=cos(roll)
   const part=(m,p,h,w,v,l,col,side=0,spin=0)=>{
    if(m.count>=m.instanceMatrix.count)return
-   const forward=p*flat-h*tilt
+   const up=h*level+side*lean,forward=p*flat-up*tilt
+   side=side*level-h*lean
    m.geometry.attributes.carOpacity.setX(m.count,alpha)
-   put(m,x+dx*forward+dz*side,y+h*flat+p*tilt,z+dz*forward-dx*side,w,v,l,col,angle,slope-spin)
+   put(m,x+dx*forward+dz*side,y+up*flat+p*tilt,z+dz*forward-dx*side,w,v,l,col,angle,slope-spin)
   }
   const braking=car.braking
-  const model=nearCars.draw(car,cam.position,x,y,z,angle,slope,alpha,night)
+  const model=nearCars.draw(car,cam.position,x,y,z,angle,slope,alpha,night,roll)
   if(model){
    const length=model[1]
-   if(car.tour)routeSign.draw(x,y,z,angle,slope,cam.position,alpha)
+   if(car.tour)routeSign.draw(x,y,z,angle,slope,cam.position,alpha,roll)
    if(!model.optics&&(night||braking))for(const lamp of model.lights){
     if(lamp.front){
      if(night)part(headlights,lamp.z,lamp.y,.25,.107,.058,null,lamp.x)
@@ -3510,7 +3523,7 @@ function frame(t){
  if(!changing&&!dirty&&!tripView.animating&&!elbrusScene?.userData.active&&(!resortActive&&!localAthletes&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
  updateClocks()
  if(on.cars){
-  trafficControl.advance(fleet,t*.001,walkingPosition())
+  trafficControl.advance(fleet,t*.001,walkingPosition(),trafficViewer())
   horn?.update(t*.001,rider?null:trafficControl.waitingDrivers,X,Z,yaw)
  }else horn?.update(t*.001,null)
  if(modes?.follow())refresh()
@@ -4603,16 +4616,19 @@ function drawTags(t){
  for(let [i,o] of next)if(!activeTags.has(i)||activeTags.get(i).leaving)changed.push(o.d)
  const longest=max(1,...changed),wave=pulse&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  function motion(b,show){
-  const start=wave?+getComputedStyle(b).opacity:1
+  // Only a label caught halfway needs its present opacity. Asking the browser
+  // for the animations of hundreds of new labels froze the map on every trip.
+  const running=b.motion,start=wave&&running?+getComputedStyle(b).opacity:1
   let reversing=b.leaving
-  b.getAnimations().concat(b.line.getAnimations()).forEach(a=>a.cancel())
+  running?.forEach(a=>a.cancel());b.motion=null
   b.leaving=!show
   if(!wave){if(!show){activeTags.delete(b.tagId);b.line.remove();b.remove()}return}
   let effect=show?[{opacity:reversing?start:0,translate:'0 9px',scale:'.77',filter:'blur(3px)'},{opacity:1,translate:'0 -3px',scale:'1.058',filter:'blur(0px)',offset:.68},{opacity:1,translate:'0 0',scale:'1'}]:[{opacity:start,scale:'1'},{opacity:0,translate:'0 -7px',scale:'.83',filter:'blur(3px)'}]
   let timing={delay:min(990,b.rad/longest*990),duration:510,fill:'both',easing:'cubic-bezier(.21,.56,.27,1)'}
   let line=b.line.animate(show?[{opacity:0},{opacity:1}]:[{opacity:start},{opacity:0}],timing)
   let a=b.animate(effect,timing)
-  a.onfinish=()=>{line.cancel();if(b.leaving&&!show){activeTags.delete(b.tagId);b.line.remove();b.remove()}a.cancel()}
+  b.motion=[a,line]
+  a.onfinish=()=>{line.cancel();b.motion=null;if(b.leaving&&!show){activeTags.delete(b.tagId);b.line.remove();b.remove()}a.cancel()}
  }
  for(let [i,b] of activeTags)if(!next.has(i)&&(!b.leaving||flight))motion(b,false)
  for(let [i,{u,v,ax,ay,k,n,d}] of next){
@@ -5101,7 +5117,7 @@ function birdFor(id){
  return birdModels.get(id)
 }
 import {balloon} from './balloon.js?v=2112'
-import {paraglider} from './paraglider.js?v=2112'
+import {paraglider} from './paraglider.js?v=2129'
 function tripChoices(){
  const menu=$('#travel')
  const groups=[...menu.querySelectorAll('#tripList>section')]
@@ -5655,7 +5671,7 @@ function interact(){
    if(abs(bottom-y)<1.65){
     const [half,width]=nearCars.parkedFootprint(p.body)
     const support=vehicleSurface(bridgeGround,p.x,p.z,p.dx,p.dz,half*2,width*2)
-    const surface=support.y+((x-p.x)*p.dx+(z-p.z)*p.dz)*Math.tan(support.slope)+carTop(x,z,p,nearCars.bodyHeight(p.body))
+    const surface=support.y+((x-p.x)*p.dx+(z-p.z)*p.dz)*Math.tan(support.slope)+((x-p.x)*p.dz-(z-p.z)*p.dx)*support.cross+carTop(x,z,p,nearCars.bodyHeight(p.body))
     if(top==null||surface>top){top=surface;pose=p}
    }
    return false

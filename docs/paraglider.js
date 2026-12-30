@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {kit} from './travellers.js?v=2112'
+import {kit} from './travellers.js?v=2129'
 import {figure} from './person.js?v=1'
 import {sculpt} from './sculpt.js?v=2721'
 

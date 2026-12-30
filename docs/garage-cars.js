@@ -1,5 +1,5 @@
-import {ikarusModel} from './ikarus.js?v=2'
-import {services} from './serviceVehicles.js?v=5'
+import {ikarusModel} from './ikarus.js?v=2129'
+import {services} from './serviceVehicles.js?v=2129'
 
 // Dimensions of the full-size models used in the driver's seat, in metres.
 const drivingDimensions={

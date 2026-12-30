@@ -1,4 +1,4 @@
-import {motorcyclePlate} from './vehicle-details.js?v=381'
+import {motorcyclePlate} from './vehicle-details.js?v=2129'
 import {twoWheelRig} from './vehicle-wheels.js?v=2112'
 import {su27} from './su27.js?v=2112'
 import {quadcopter} from './quadcopter.js?v=1'

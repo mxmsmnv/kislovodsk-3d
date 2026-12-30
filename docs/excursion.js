@@ -1,17 +1,17 @@
 import {customRoad,isDragon,isSpecial,getRide,specialView} from './special-rides.js?v=2100'
 import {atvLaunch} from './atv-launch.js?v=2742'
 import {balloon} from './balloon.js?v=2112'
-import {paraglider} from './paraglider.js?v=2112'
+import {paraglider} from './paraglider.js?v=2129'
 import {scenic} from './gorge-flight.js?v=2113'
-import {vehicleSurface} from './walkTraffic.js?v=369'
+import {vehicleSurface} from './walkTraffic.js?v=2129'
 import * as T from './three.module.min.js'
 import {driverCabin} from './cabins.js?v=2100'
-import {readAsset} from './asset-store.js?v=20'
-import {carGeometry} from './vehicles.js?v=2125'
+import {readAsset} from './asset-store.js?v=2129'
+import {carGeometry} from './vehicles.js?v=2129'
 import {yardAssets} from './yard-assets.js?v=3'
 import {pilotEye} from './su27.js?v=2112'
 import {loadCharacter,hikerModel} from './characters.js?v=2'
-import {traveller} from './travellers.js?v=2112'
+import {traveller} from './travellers.js?v=2129'
 import {margin,cloudBand} from './drone.js?v=2113'
 import {datum} from './flight-control.js?v=2113'
 import {animals} from './wildlife.js?v=2112'
@@ -109,7 +109,7 @@ function windshield(scene){
 export function excursion(scene,garage,timeCar){
  const cache=new Map(),anchor=new T.Vector3(),seatPoint=new T.Vector3(),axis=new T.Vector3()
  let drawCabin,cabin,flares,driver=false,cabinFov=68
- let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,previous,initialNear
+ let id,model,sky,dash,goal=1,zoom=1,last,phase,turn,slope,lean=0,previous,initialNear
  let trip=0,reverse=false
  let viewHeight,viewYaw,viewSlope,boom,boomLift,settling=false
  const axle=new T.Vector3(),pivot=new T.Vector3(),flat=new T.Quaternion()
@@ -205,7 +205,7 @@ export function excursion(scene,garage,timeCar){
      }
      scene.add(m.body)
     }
-    model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=trip=0;reverse=false
+    model=cache.get(modelKey);last=time;goal=zoom=id==='quad'?0:1;phase=turn=slope=lean=trip=0;reverse=false
     launch=(id==='atv'||id==='moto')?atvLaunch():null
     dash?.reset()
     if(savedView){
@@ -249,6 +249,8 @@ export function excursion(scene,garage,timeCar){
     Math.atan2(ground(p.x-sin(yaw),p.z-cos(yaw))-ground(p.x+sin(yaw),p.z+cos(yaw)),2)
    slope+=(clamp(tilt,-.45,.45)-slope)*(dt?blend:air?0:1)
    if(id==='plane'&&p.pathPitch!=null)slope=p.pathPitch
+   // The body faces -Z here, so the traffic roll changes sign.
+   lean+=((support?-support.roll:0)-lean)*(viewHeight==null||Math.abs(travel)>15?1:blend)
    if(support){
     previous.y=base+vehicle.eye
     // Follow the road grade, but isolate the camera from short changes
@@ -272,7 +274,7 @@ export function excursion(scene,garage,timeCar){
    const orbit=air?smooth(p.y,12000,150000):0
    const jet=id==='plane',displayPitch=jet?Math.asin(sin(slope)):slope
    const riding=id==='gunn',atv=(id==='atv'||id==='moto')
-   const bank=pet||id==='atv'?0:tour?turn*(id==='balloon'?.022:.37):quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)
+   const bank=pet||id==='atv'?0:tour?turn*(id==='balloon'?.022:.37):quad?-attitude.bank:air?turn*(id==='plane'?.76:.23)-attitude.bank*.46:walk?0:turn*(car?-.042:.32)*min(1,speed/15)+lean
    const clearance=walk||id==='gunn'?lift:0
    body.position.set(p.x,base,p.z)
    if((walk||id==='gunn')&&model.shadow){
