@@ -1,12 +1,13 @@
 import {impacts} from './impact.js?v=21310'
-import {pedestrianSpacing} from './pedestrianSpacing.js?v=356'
+import {pedestrianSpacing} from './pedestrianSpacing.js?v=21321'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
 import {crossingLights} from './walk-signals.js?v=21320'
 import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=2125'
 import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'
-import {jointAt,peopleCrowd} from './people.js?v=21320'
+import {walkingGait} from './people-gait.js?v=1'
+import {jointAt,peopleCrowd} from './people.js?v=21321'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -173,7 +174,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  const color=new T.Color(),matrix=new T.Matrix4(),clip=new T.Frustum()
  const p=new T.Vector3(),before=new T.Vector3(),after=new T.Vector3(),sphere=new T.Sphere(p,1.22)
  const collide=impacts(scene)
- const visible=[],people=[],pool=[],cache=new Map(),contacts=pedestrianContacts(),spacing=pedestrianSpacing()
+ const visible=[],people=[],pool=[],cache=new Map(),contacts=pedestrianContacts(),spacing=pedestrianSpacing(),gait=walkingGait()
  bodies.setColorAt(0,color)
  bodies.instanceColor.setUsage(T.DynamicDrawUsage)
  for(const mesh of [bodies,shadows]){
@@ -216,7 +217,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   const dx=sin(yaw),dz=cos(yaw),size=sizeFor(seed,w.child)
   const pick=(a,i)=>a[floor(hash(seed+i)*a.length)]
   const top=pick(coats,2),legs=pick(pants,3),face=pick(skin,4),head=pick(hair,5)
-  const phase=w.idle?.25:(w.elapsed??t)*speed/(1.33*size)+hash(seed+6)
+  const phase=w.idle?.25:(w.steps??t*speed)/(1.33*size)+hash(seed+6)
   const bob=-.023*cos(4*PI*phase),hip=.878+bob
   const cap=cold||hash(seed+7)<.37,pack=hash(seed+8)<(walk.park?.57:.23)
   const trekking=w.solo&&walk.park&&hash(seed+12)<.19
@@ -269,13 +270,14 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   shadows.setMatrixAt(shadows.count++,matrix)
   if(cast?.count){
    const type=modelType(w),number=cast.pick(type<4,hash(seed+17),type===4)
-   const clip=w.owner?'lead':w.child?w.idle?'kidIdle':'kidWalk':w.idle?hash(seed+19)<.5?'look':'idle':trekking?'trek':'walk'
+   const clip=w.owner?'lead':w.child?'kidWalk':trekking?'trek':'walk'
+   const rest=w.owner?'leadIdle':w.child?'kidIdle':hash(seed+19)<.5?'look':'idle',pace=w.pace??1
    const asset=cast.models.get(number)?.asset
    if(asset){
     const height=w.child?1.74*size/1.2:1.77*(.6+.42*size)*(type<4?.95:1),scale=height/asset.height
-    const step=w.idle?t/7+hash(seed):(w.elapsed??t)*speed/(asset.stride*scale)+hash(seed+6)
+    const step=w.steps/(asset.stride*scale)+hash(seed+6)
     const coat=type===4||w.child&&hash(seed+14)<.3||!w.child&&hash(seed+14)<.45?0xffffff:top
-    if(cast.draw(w,number,clip,step,{scale,range,color:coat,sx,sz})){
+    if(cast.draw(w,number,clip,step,{scale,range,color:coat,sx,sz,other:rest,otherPhase:t/7+hash(seed),weight:1-pace})){
      const ratio=scale/size,h=asset.info.rest[5][1]*ratio,b=asset.info.rest[3][1]*ratio
      if(cold){
       const k=ratio*(w.child?1.2:1)
@@ -293,7 +295,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
       const [r,h,f]=jointAt(asset,clip,step,joint).map(v=>v*ratio),lift=max(0,f-.1)*.35,back=.42
       part(r+side*.02,(h+lift)/2,f+.09-back/2,.022,hypot(h-lift,back),.022,0x303b42,Math.atan2(back,h-lift))
      }
-     if(w.owner)leash(w,part,t,w.idle?.25:step*1.33/1.22,asset.hold.map(v=>v*ratio),dx,dz,size,sx,sz)
+     if(w.owner)leash(w,part,t,step*1.33/1.22,asset.hold.map(v=>v*ratio),dx,dz,size,sx,sz)
      return
     }
    }
@@ -471,9 +473,14 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    }
   }
   spacing.update(t,people,player,passable,vehicle)
+  gait.begin(t)
   const hit=collide(t,driver,people,cry,this.enabled)
   for(const w of people){
    if(!w.available)continue
+   if(!w.seated){
+    const g=gait.follow(w.motionId,w.x,w.z,w.yaw,w.idle?0:w.speed)
+    w.yaw=g.yaw;w.pace=g.pace;w.steps=g.steps
+   }
    p.set(w.x,w.y+(w.seated?.75:.86),w.z)
    w.range=p.distanceTo(eye)
    if(onScreen(w.range))visible.push(w)

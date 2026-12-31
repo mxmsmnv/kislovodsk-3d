@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {animate,jointCount} from './people-motion.js?v=1'
+import {animate,jointCount} from './people-motion.js?v=21321'
 
 // People from the VALID library (MIT), reduced by tools/bake-people.mjs.
 // Files 01-06 are women, 07-13 men.
@@ -60,7 +60,7 @@ export function loadPerson(number,pack=false){
  const key=number+(pack?'p':'')
  if(loaded.has(key))return loaded.get(key)
  if(typeof DecompressionStream==='undefined')return Promise.resolve(null)
- const url=e=>new URL('./people-assets/'+String(number).padStart(2,'0')+e+'?v=1',import.meta.url)
+ const url=e=>new URL('./people-assets/'+String(number).padStart(2,'0')+e+'?v=2',import.meta.url)
  const task=(async()=>{
   const response=await fetch(url('.bin.gz'))
   if(!response.ok)throw Error(response.status)

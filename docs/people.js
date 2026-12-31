@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {character} from './characters.js?v=21320'
-import {castSize,loadPerson,winter,women} from './people-models.js?v=1'
+import {character} from './characters.js?v=21321'
+import {castSize,loadPerson,winter,women} from './people-models.js?v=21321'
 
 // Everyone who walks, sits or swims on the map. Each person has a near and
 // a far mesh with shared vertices, and the graphics card moves the joints,
@@ -39,7 +39,7 @@ export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15
   return list[Math.floor(kind*list.length)]
  }
  // p: {x,y,z,yaw}. Returns the source figure, or null when there is no room.
- function draw(p,number,clip,phase,{scale=1,range=0,color=0xffffff,sx=0,sz=0}={}){
+ function draw(p,number,clip,phase,{scale=1,range=0,color=0xffffff,sx=0,sz=0,other,otherPhase,weight}={}){
   const person=models.get(number)
   if(!person)return null
   let model=person.levels[range<near?0:1]
@@ -50,7 +50,7 @@ export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15
   matrix.set(c,0,s,p.x,sx*c-sz*s,scale,sx*s+sz*c,p.y,-s,0,c,p.z,0,0,0,1)
   model.mesh.setMatrixAt(i,matrix)
   model.mesh.setColorAt(i,tint.setHex(color))
-  model.pose(i,clip,phase)
+  model.pose(i,clip,phase,other,otherPhase,weight)
   return person.asset
  }
  function finish(cold){

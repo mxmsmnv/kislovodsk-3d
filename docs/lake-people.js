@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {peopleCrowd} from './people.js?v=21320'
+import {peopleCrowd} from './people.js?v=21321'
 
 const {sin,cos,PI}=Math
 const palette=[0x457c95,0xc35c45,0xede4d0,0x629174,0xecba45,0x854b65]

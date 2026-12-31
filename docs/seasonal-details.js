@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
 import {kit,traveller} from './travellers.js?v=2129'
-import {character} from './characters.js?v=21320'
-import {loadPerson} from './people-models.js?v=1'
-import {jointAt} from './people.js?v=21320'
+import {character} from './characters.js?v=21321'
+import {loadPerson} from './people-models.js?v=21321'
+import {jointAt} from './people.js?v=21321'
 
 const {abs,cos,sin,hypot,PI,floor}=Math
 const random=n=>{const x=sin(n*12.9898+78.233)*43758.5453;return x-floor(x)}

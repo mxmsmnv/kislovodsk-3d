@@ -12,7 +12,7 @@ import {inflateSync,gzipSync} from 'node:zlib'
 const [,,input,work,output]=process.argv
 export const joints='Hips Spine Spine1 Spine2 Neck Head LeftShoulder LeftArm LeftForeArm LeftHand RightShoulder RightArm RightForeArm RightHand LeftUpLeg LeftLeg LeftFoot LeftToeBase RightUpLeg RightLeg RightFoot RightToeBase'.split(' ')
 // Files are numbered in this order. The first six are women.
-const order='White_F_1_Casual White_F_2_Casual MENA_F_2_Casual Asian_F_2_Casual White_F_3_Casual Hispanic_F_1_Casual White_M_1_Casual White_M_3_Casual Black_M_1_Casual White_M_3_Busi MENA_M_2_Casual White_M_2_Casual Asian_M_3_Casual'.split(' ')
+const order='White_F_1_Casual White_F_2_Casual MENA_F_2_Casual Asian_F_2_Casual White_F_3_Casual Hispanic_F_1_Casual White_M_1_Casual White_M_3_Casual MENA_M_1_Casual White_M_3_Busi MENA_M_2_Casual White_M_2_Casual Asian_M_3_Casual'.split(' ')
 const size=512,strip=64,near=4800,far=850
 
 // Binary FBX reader, limited to what these files contain.

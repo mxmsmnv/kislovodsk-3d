@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {slopeTrack,trailPlants} from './slope-detail.js?v=2129'
-import {slopeActor} from './slope-actors.js?v=21320'
-import {loadTourists} from './characters.js?v=21320'
+import {slopeActor} from './slope-actors.js?v=21321'
+import {loadTourists} from './characters.js?v=21321'
 
 const {hypot,atan2,sin,cos,PI,abs,min,max}=Math
 const {smoothstep,clamp}=T.MathUtils
