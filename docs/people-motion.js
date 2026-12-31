@@ -106,7 +106,9 @@ function footfall(rest,j,u,{stride,stance,front,strike,push,clear}){
 const frames={walk:24,idle:16,look:16,run:24,jump:1,sit:8,lead:24,leadIdle:8,kidWalk:24,kidIdle:8,play:16,swim:24,trek:24,photo:8,camera:8,hold:8,drink:8,toss:8}
 export const clipNames=Object.keys(frames)
 
-export function animate(points,woman=false){
+export function animate(points,woman=false,child=false){
+ // Adults can stand in for children with a larger head; a child needs none.
+ const kidHead=child?1:1.2
  const body=rig(points),{rest,length}=body
  const step=1.5*length,sway=woman?.022:.015,roll=woman?.07:.045,wide=woman?.11:.15
  const total=Object.values(frames).reduce((a,b)=>a+b),data=new Float32Array(total*jointCount*16),clips={}
@@ -121,7 +123,7 @@ export function animate(points,woman=false){
   return {
    hips:[sway*cos(a-.9),-.047*length/.815-.012*cos(2*a-.3),0],
    pelvis:euler(.02,.085*cos(a),-roll*.6*sin(a+.3)),spine:euler(.05,0,roll*.25*sin(a+.3)),
-   chest:euler(.045,-.1*cos(a),.012*sin(a)),head:euler(.01,-.02*cos(a),0),headScale:kid?1.2:1,arm,
+   chest:euler(.045,-.1*cos(a),.012*sin(a)),head:euler(.01,-.02*cos(a),0),headScale:kid?kidHead:1,arm,
    feet:legs.map((j,i)=>({...footfall(rest,j+2,(u+i*.5)%1,w),yaw:.09}))
   }
  }
@@ -136,7 +138,7 @@ export function animate(points,woman=false){
   const a=2*PI*u,b=sin(a),q=sin(2*a)
   const view=look?.62*sin(a):.1*b
   return {hips:[.02+.008*b,-.007,0],pelvis:euler(0,.03*b,-.03),spine:euler(.015,0,.02),chest:euler(.012+.008*q,(look?.16:.04)*sin(a),0),
-   head:euler(look?.04*q:.03,view,0),headScale:kid?1.2:1,
+   head:euler(look?.04*q:.03,view,0),headScale:kid?kidHead:1,
    arm:arms??(play?[[.35,.22,1.55,.75],[.28+.06*sin(4*a),.2,1.25+.12*sin(4*a),.8]]:[[.05+.012*q,wide-.02,.2,.15],[.02-.012*q,wide,look?.3:.16,.15]]),feet:still()}
  }
  function sit(u){

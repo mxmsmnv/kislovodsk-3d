@@ -1,6 +1,8 @@
 // Offline conversion of VALID avatars (MIT, © 2022 Tiffany Do, see NOTICE.md)
 // for the map. Usage, on macOS with cwebp installed:
 //   node tools/bake-people.mjs <folder with *.fbx> <work folder> docs/people-assets
+// Children come from Microsoft Rocketbox (MIT): put Female_Child_01.fbx next to
+// its colour textures renamed to Female_Child_01-body.tga and -head.tga.
 // Each avatar of about 50 000 triangles becomes one vertex buffer with a near
 // and a far index list, 22 joints and a single small texture. Animation is
 // not stored: people-motion.js builds it from the joint positions.
@@ -13,6 +15,7 @@ const [,,input,work,output]=process.argv
 export const joints='Hips Spine Spine1 Spine2 Neck Head LeftShoulder LeftArm LeftForeArm LeftHand RightShoulder RightArm RightForeArm RightHand LeftUpLeg LeftLeg LeftFoot LeftToeBase RightUpLeg RightLeg RightFoot RightToeBase'.split(' ')
 // Files are numbered in this order. The first six are women.
 const order='White_F_1_Casual White_F_2_Casual MENA_F_2_Casual Asian_F_2_Casual White_F_3_Casual Hispanic_F_1_Casual White_M_1_Casual White_M_3_Casual MENA_M_1_Casual White_M_3_Busi MENA_M_2_Casual White_M_2_Casual Asian_M_3_Casual'.split(' ')
+const children={Female_Child_01:14,Male_Child_01:15}
 const size=512,strip=64,near=4800,far=850
 
 // Binary FBX reader, limited to what these files contain.
@@ -147,7 +150,7 @@ function joint(name){
 export function bake(file){
  const name=path.basename(file,'.fbx'),root=parse(file),O=root.find(n=>n.name==='Objects').c
  const links=root.find(n=>n.name==='Connections').c.map(c=>[c.p[1],c.p[2]]),byId=new Map(O.map(o=>[o.p[0],o]))
- const children=id=>links.filter(l=>l[1]===id).map(l=>byId.get(l[0])).filter(Boolean)
+ const linked=id=>links.filter(l=>l[1]===id).map(l=>byId.get(l[0])).filter(Boolean)
  for(const v of O.filter(o=>o.name==='Video')){
   const q=get(v,'Content')?.p[0];if(!q?.length)continue
   const s=label(v),kind=/nm|normal/i.test(s)?'':/wig|hair/i.test(s)?'hair':'body'
@@ -160,8 +163,8 @@ export function bake(file){
   const lu=get(g,'LayerElementUV'),U=get(lu,'UV').p[0],UI=get(lu,'UVIndex')?.p[0]
   const ln=get(g,'LayerElementNormal'),N=get(ln,'Normals').p[0],NI=get(ln,'NormalsIndex')?.p[0],byPoint=/Vert/.test(get(ln,'MappingInformationType').p[0])&&!/Polygon/.test(get(ln,'MappingInformationType').p[0])
   const W=Array.from({length:P.length/3},()=>new Map())
-  for(const skin of children(g.p[0]).filter(o=>o.p[2]==='Skin'))for(const c of children(skin.p[0]).filter(o=>o.p[2]==='Cluster')){
-   const bone=children(c.p[0]).find(o=>o.name==='Model'),who=label(bone),k=joint(who),m=get(c,'TransformLink').p[0]
+  for(const skin of linked(g.p[0]).filter(o=>o.p[2]==='Skin'))for(const c of linked(skin.p[0]).filter(o=>o.p[2]==='Cluster')){
+   const bone=linked(c.p[0]).find(o=>o.name==='Model'),who=label(bone),k=joint(who),m=get(c,'TransformLink').p[0]
    rest[who]??=[m[12],m[13],m[14]]
    const ix=get(c,'Indexes')?.p[0]??[],w=get(c,'Weights')?.p[0]??[]
    for(let i=0;i<ix.length;i++){const a=W[ix[i]];a.set(k,(a.get(k)??0)+w[i]);const f=a.fingers??=[];if(/Hand(Thumb|Index|Middle|Ring|Pinky)[1-3]/.test(who))f.push([who,w[i]])}
@@ -237,25 +240,27 @@ export function bake(file){
  const pam=path.join(work,name+'.pam'),rgba=new Uint8Array(size*(size+strip)*4)
  for(let i=0;i<size*(size+strip);i++){rgba.set(picture.subarray(i*3,i*3+3),i*4);rgba[i*4+3]=mask[i]===2?128:255}
  fs.writeFileSync(pam,Buffer.concat([Buffer.from(`P7\nWIDTH ${size}\nHEIGHT ${size+strip}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`),rgba]))
+ const T=size/(size+strip),wrap=x=>x-Math.floor(x),unit=x=>Math.min(1,Math.max(0,x))
+ for(const v of verts)v.at=[unit(v.hair?wrap(v.uv[0]):v.uv[0]),v.hair?T+(1-T)*(.06+.88*(1-wrap(v.uv[1]*.999))):unit(1-v.uv[1])*T]
+ store(name,order.indexOf(name)+1,verts,tris,texel,H,joints.map(k=>{if(!rest[k])throw Error(name+' '+k);return fit(rest[k])}),pam,near)
+}
+function store(name,id,verts,tris,texel,H,rest,pam,near){
  const total=tris.length,[a,b]=simplify(verts,tris,[near,far])
  const seat=new Map(),use=i=>{if(!seat.has(i))seat.set(i,seat.size);return seat.get(i)}
  const farIndex=b.flat().map(use),nearIndex=a.flat().map(use),list=[...seat.keys()].map(i=>verts[i]),count=list.length
  const colour=k=>{const s=[0,0,0];let c=0;for(const v of list)if(v.dress===k){texel(v.uv).forEach((x,i)=>s[i]+=x);c++}return s.map(x=>Math.round(x/(c||1)))}
  const info={name,vertices:count,near:nearIndex.length,far:farIndex.length,height:+H.toFixed(3),top:colour(1),legs:colour(2),
-  rest:joints.map(k=>{if(!rest[k])throw Error(name+' '+k);return fit(rest[k]).map(x=>+x.toFixed(4))})}
+  rest:rest.map(p=>p.map(x=>+x.toFixed(4)))}
  const pos=new Int16Array(count*4),nor=new Int8Array(count*4),uv=new Uint16Array(count*2),jo=new Uint8Array(count*4),we=new Uint8Array(count*4)
- const T=size/(size+strip)
  for(const [i,v] of list.entries()){
   for(let c=0;c<3;c++)pos[i*4+c]=Math.round(v.p[c]*12000)
   const l=Math.hypot(...v.n)||1;for(let c=0;c<3;c++)nor[i*4+c]=Math.round(v.n[c]/l*127)
   nor[i*4+3]=v.dress
-  const wrap=x=>x-Math.floor(x)
-  uv[i*2]=Math.round(Math.min(1,Math.max(0,v.hair?wrap(v.uv[0]):v.uv[0]))*65535)
-  uv[i*2+1]=Math.round((v.hair?T+(1-T)*(.06+.88*(1-wrap(v.uv[1]*.999))):Math.min(1,Math.max(0,1-v.uv[1]))*T)*65535)
+  uv[i*2]=Math.round(v.at[0]*65535);uv[i*2+1]=Math.round(v.at[1]*65535)
   let left=255
   for(let c=v.w.length-1;c>=0;c--){jo[i*4+c]=v.w[c][0];we[i*4+c]=c?Math.round(v.w[c][1]*255):left;left-=we[i*4+c]}
  }
- const number=String(order.indexOf(name)+1).padStart(2,'0')
+ const number=String(id).padStart(2,'0')
  const head=Buffer.from(JSON.stringify(info)),prefix=Buffer.alloc(4);prefix.writeUInt32LE(head.length)
  const chunks=[pos,nor,uv,jo,we,new Uint16Array(nearIndex),new Uint16Array(farIndex)]
  const data=Buffer.concat([prefix,head,Buffer.alloc((4-head.length%4)%4),...chunks.flatMap(c=>[Buffer.from(c.buffer),Buffer.alloc((4-c.byteLength%4)%4)])])
@@ -263,7 +268,79 @@ export function bake(file){
  execFileSync('cwebp',['-quiet','-q','82','-m','6','-exact',pam,'-o',path.join(output,number+'.webp')])
  console.log(name,total,'→',nearIndex.length/3,farIndex.length/3,'вершин',count,'рост',info.height,'одежда',[0,1,2,3,5].map(k=>list.filter(v=>v.dress===k).length).join('/'))
 }
+// One skinned mesh with two materials, body and head, in centimetres. The
+// vertices have Z up, the bones already stand upright.
+const bones={Pelvis:'Hips',Spine:'Spine',Spine1:'Spine1',Spine2:'Spine2',Neck:'Neck',Clavicle:'Shoulder',UpperArm:'Arm',Forearm:'ForeArm',Hand:'Hand',Thigh:'UpLeg',Calf:'Leg',Foot:'Foot',Toe0:'ToeBase'}
+function childJoint(name){
+ const [,side,part]=name.match(/^Bip\d+ (?:([LR]) )?(\w+)$/)??[],way=side==='L'?'Left':side==='R'?'Right':''
+ if(!part)return 0
+ return joints.indexOf(/^Finger/.test(part)?way+'Hand':bones[part]?way+bones[part]:'Head')
+}
+export function bakeChild(file){
+ const name=path.basename(file,'.fbx'),root=parse(file),O=root.find(n=>n.name==='Objects').c
+ const links=root.find(n=>n.name==='Connections').c.map(c=>[c.p[1],c.p[2]]),byId=new Map(O.map(o=>[o.p[0],o]))
+ const g=O.find(o=>o.name==='Geometry'),P=get(g,'Vertices').p[0],I=get(g,'PolygonVertexIndex').p[0]
+ const lu=get(g,'LayerElementUV'),U=get(lu,'UV').p[0],UI=get(lu,'UVIndex').p[0],ln=get(g,'LayerElementNormal'),N=get(ln,'Normals').p[0],NI=get(ln,'NormalsIndex')?.p[0]
+ const M=get(get(g,'LayerElementMaterial'),'Materials').p[0],W=Array.from({length:P.length/3},()=>new Map()),rest=[]
+ for(const c of O.filter(o=>o.p[2]==='Cluster')){
+  const bone=links.filter(l=>l[1]===c.p[0]).map(l=>byId.get(l[0])).find(o=>o?.name==='Model'),who=label(bone),k=childJoint(who),m=get(c,'TransformLink').p[0]
+  const part=who.split(' ').at(-1)
+  if(bones[part]||part==='Head')rest[k]=[m[12]/100,m[13]/100,m[14]/100]
+  const ix=get(c,'Indexes')?.p[0]??[],w=get(c,'Weights')?.p[0]??[]
+  for(let i=0;i<ix.length;i++)W[ix[i]].set(k,(W[ix[i]].get(k)??0)+w[i])
+ }
+ for(const [k,j] of joints.entries())if(!rest[k])throw Error(name+' '+j)
+ const verts=[],tris=[],seen=new Map()
+ for(let s=0,k=0,face=0;k<I.length;k++)if(I[k]<0){
+  const head=M[face++]===1,c=[]
+  for(let j=s;j<=k;j++){
+   const vi=I[j]<0?~I[j]:I[j],uv=[U[UI[j]*2],U[UI[j]*2+1]],q=NI?NI[j]:j,id=vi+'|'+head+uv.map(x=>x.toFixed(5))
+   if(!seen.has(id)){
+    seen.set(id,verts.length)
+    const w=[...W[vi]].sort((a,b)=>b[1]-a[1]).slice(0,4),t=w.reduce((s,x)=>s+x[1],0),p=[P[vi*3]/100,P[vi*3+2]/100,-P[vi*3+1]/100]
+    verts.push({p,uv,head,key:p.map(x=>x.toFixed(5))+'',n:[0,0,0],w:w.map(([k,x])=>[k,x/t]),weight:1})
+   }
+   const v=verts[seen.get(id)];v.n[0]+=N[q*3];v.n[1]+=N[q*3+2];v.n[2]-=N[q*3+1]
+   c.push(seen.get(id))
+  }
+  for(let j=2;j<c.length;j++)if(new Set([c[0],c[j-1],c[j]].map(i=>verts[i].key)).size===3)tris.push([c[0],c[j-1],c[j]])
+  s=k+1
+ }
+ const low=Math.min(...verts.map(v=>v.p[1])),H=Math.max(...verts.map(v=>v.p[1]))-low
+ for(const p of rest)p[1]-=low
+ for(const v of verts){v.p[1]-=low;const k=v.w[0][0];v.weight=k===5?(v.p[2]>.04?10:3):k===9||k===13?1.6:1}
+ // The body above, the head at half height below.
+ const half=size/2,total=size+half,body=pixels(path.join(input,name+'-body.tga'),size,size,name),head=pixels(path.join(input,name+'-head.tga'),size,half,name)
+ const wrap=x=>x===1?1:x-Math.floor(x)
+ const texel=([u,v],top=true)=>{const h=top?size:half,x=Math.min(size-1,wrap(u)*size|0),y=Math.min(h-1,(1-wrap(v))*h|0),q=(y*size+x)*3;return [...(top?body:head).subarray(q,q+3)]}
+ for(const v of verts)v.at=[wrap(v.uv[0]),v.head?(size+(1-wrap(v.uv[1]))*half)/total:(1-wrap(v.uv[1]))*size/total]
+ const chest=[0,0,0];let n=0
+ for(const v of verts)if(!v.head&&[2,3].includes(v.w[0][0])&&v.p[2]<0){texel(v.uv).forEach((x,i)=>chest[i]+=x);n++}
+ const tone=c=>{const s=c[0]+c[1]+c[2]+1;return [c[0]/s,c[1]/s]},dye=tone(chest.map(x=>x/n))
+ const top=c=>{const t=tone(c);return Math.hypot(t[0]-dye[0],t[1]-dye[1])<.11}
+ for(const v of verts){
+  const k=v.w[0][0]
+  v.dress=v.head||k===9||k===13||[16,17,20,21].includes(k)&&v.p[1]<.08?0:top(texel(v.uv))?1:[7,8,11,12].includes(k)?3:[2,3,6,10].includes(k)?1:2
+ }
+ const mask=new Uint8Array(size*size)
+ for(const f of tris){
+  const t=f.map(i=>verts[i]);if(t[0].head||t.every(v=>v.dress!==1))continue
+  const [a,b,c]=t.map(v=>[wrap(v.uv[0])*size-.5,(1-wrap(v.uv[1]))*size-.5]),area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(!area)continue
+  for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))-1);y<=Math.min(size-1,Math.ceil(Math.max(a[1],b[1],c[1]))+1);y++)for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))-1);x<=Math.min(size-1,Math.ceil(Math.max(a[0],b[0],c[0]))+1);x++){
+   const u=((b[0]-x)*(c[1]-y)-(b[1]-y)*(c[0]-x))/area,v=((c[0]-x)*(a[1]-y)-(c[1]-y)*(a[0]-x))/area,o=y*size+x
+   if(Math.min(u,v,1-u-v)>-.15&&top(body.subarray(o*3,o*3+3)))mask[o]=1
+  }
+ }
+ const pam=path.join(work,name+'.pam'),rgba=new Uint8Array(size*total*4)
+ for(let i=0;i<size*total;i++){rgba.set(i<size*size?body.subarray(i*3,i*3+3):head.subarray((i-size*size)*3,(i-size*size)*3+3),i*4);rgba[i*4+3]=mask[i]?128:255}
+ fs.writeFileSync(pam,Buffer.concat([Buffer.from(`P7\nWIDTH ${size}\nHEIGHT ${total}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n`),rgba]))
+ store(name,children[name],verts,tris,uv=>texel(uv),H,rest,pam,4000)
+}
 if(input){
  fs.mkdirSync(work,{recursive:true});fs.mkdirSync(output,{recursive:true})
- for(const f of fs.readdirSync(input).filter(f=>order.includes(f.replace('.fbx',''))))bake(path.join(input,f))
+ for(const f of fs.readdirSync(input).filter(f=>f.endsWith('.fbx'))){
+  const name=f.replace('.fbx','')
+  if(order.includes(name))bake(path.join(input,f))
+  else if(children[name])bakeChild(path.join(input,f))
+ }
 }

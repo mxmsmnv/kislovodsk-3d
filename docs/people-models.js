@@ -1,9 +1,10 @@
 import * as T from './three.module.min.js'
-import {animate,jointCount} from './people-motion.js?v=21321'
+import {animate,jointCount} from './people-motion.js?v=21322'
 
 // People from the VALID library (MIT), reduced by tools/bake-people.mjs.
-// Files 01-06 are women, 07-13 men.
-export const women=6,castSize=13
+// Files 01-06 are women, 07-13 men. The girl and the boy, 14 and 15, come
+// from Microsoft Rocketbox (MIT).
+export const women=6,castSize=13,girl=14,boy=15
 // Shared by everyone, set once per frame with the season.
 export const winter={value:0}
 export function decodePerson(data){
@@ -45,10 +46,10 @@ function rucksack(person){
  return out
 }
 
-export function personAsset(person,woman,map){
+export function personAsset(person,woman,map,child=false){
  const {info}=person,attribute=(a,size,normalized=false)=>new T.BufferAttribute(a,size,normalized)
  const luminance=c=>{const k=new T.Color().setRGB(...c.map(x=>x/255),T.SRGBColorSpace);return Math.max(.012,.3*k.r+.59*k.g+.11*k.b)}
- return {...animate(info.rest,woman),info,woman,map,person:true,height:info.height,topLight:luminance(info.top),
+ return {...animate(info.rest,woman,child),info,woman,map,person:true,height:info.height,topLight:luminance(info.top),
   topColor:new T.Color().setRGB(...info.top.map(x=>x/255),T.SRGBColorSpace),winter,
   attributes:{position:attribute(person.position,3),normal:attribute(person.normal,3),uv:attribute(person.uv,2,true),
    joints:attribute(person.joints,4),weights:attribute(person.weights,4,true),dress:attribute(person.dress,1)},
@@ -70,7 +71,7 @@ export function loadPerson(number,pack=false){
   map.flipY=false
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
-  return personAsset(pack?rucksack(person):person,number<=women,map)
+  return personAsset(pack?rucksack(person):person,number<=women||number===girl,map,number>=girl)
  })().catch(error=>{
   loaded.delete(key)
   console.warn('Модель человека '+number,error)

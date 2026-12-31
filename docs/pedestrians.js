@@ -7,7 +7,7 @@ import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'
 import {walkingGait} from './people-gait.js?v=1'
-import {jointAt,peopleCrowd} from './people.js?v=21321'
+import {jointAt,peopleCrowd} from './people.js?v=21322'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -158,7 +158,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  const density=records?crowdDensity(records):()=>1
  // The map remains usable on slow connections or a failed model request:
  // simple figures stand in for anyone whose model is missing.
- const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice)
+ const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice,{children:true})
  const ready=cast?.ready??null
  const roads=control&&carriageway(map)
  const crossings=control?crosswalks(control,zebras,roads,obstacles):[]
@@ -188,7 +188,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(walk.park&&type===4)type=8
   if(w.mother||w.family===0)type=1
   if(w.family===2)type=7
-  if(w.child)return [1,7,8][seed%3]
+  if(w.child)return hash(seed+17)<.5?1:7
   return walk.terminal?w.type:type
  }
  function onScreen(range){return range>=.85&&range<=radius&&clip.intersectsSphere(sphere)}
@@ -269,25 +269,26 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   matrix.set(.32,0,0,x,.32*sx,1,.32*sz,y+.022,0,0,.32,z,0,0,0,1)
   shadows.setMatrixAt(shadows.count++,matrix)
   if(cast?.count){
-   const type=modelType(w),number=cast.pick(type<4,hash(seed+17),type===4)
+   const type=modelType(w),kid=w.child&&cast.kid(type<4)
+   const number=kid||cast.pick(type<4,hash(seed+17),type===4)
    const clip=w.owner?'lead':w.child?'kidWalk':trekking?'trek':'walk'
    const rest=w.owner?'leadIdle':w.child?'kidIdle':hash(seed+19)<.5?'look':'idle',pace=w.pace??1
    const asset=cast.models.get(number)?.asset
    if(asset){
-    const height=w.child?1.74*size/1.2:1.77*(.6+.42*size)*(type<4?.95:1),scale=height/asset.height
+    const height=w.child?1.74*size/(kid?1:1.2):1.77*(.6+.42*size)*(type<4?.95:1),scale=height/asset.height
     const step=w.steps/(asset.stride*scale)+hash(seed+6)
-    const coat=type===4||w.child&&hash(seed+14)<.3||!w.child&&hash(seed+14)<.45?0xffffff:top
+    const coat=type===4||w.child&&hash(seed+14)<.4||!w.child&&hash(seed+14)<.45?0xffffff:top
     if(cast.draw(w,number,clip,step,{scale,range,color:coat,sx,sz,other:rest,otherPhase:t/7+hash(seed),weight:1-pace})){
      const ratio=scale/size,h=asset.info.rest[5][1]*ratio,b=asset.info.rest[3][1]*ratio
      if(cold){
-      const k=ratio*(w.child?1.2:1)
+      const k=ratio*(w.child&&!kid?1.2:1)
       part(0,h+.122*k,-.004,.222*k,.17*k,.262*k,top);part(0,h+.205*k,-.02*k,.058*k,.058*k,.058*k,legs)
       part(0,h-.055*k,.0,.24*k,.1*k,.25*k,legs,-.1)
      }
      if(pack&&!w.owner&&(walk.park||w.child)){
       const fabric=pick([0x2d4d60,0x774636,0x455541,0x374153],13)
-      part(0,b+.03,-.2*ratio,.316,.43,.184,fabric,-.05)
-      part(0,b-.05,-.285*ratio,.254,.185,.076,0x26323b)
+      part(0,b+.03,-(kid?.16:.2)*ratio,.316,.43,.184,fabric,-.05)
+      part(0,b-.05,-(kid?.23:.285)*ratio,.254,.185,.076,0x26323b)
       for(const side of [-1,1])part(side*.114,b+.17,-.06,.051,.09,.24,fabric)
      }
      if(clip==='trek')for(const [side,joint] of [[1,9],[-1,13]]){

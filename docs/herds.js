@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {distantObjects} from './mountain-view.js?v=1'
 import {pastures} from './herd-sites.js?v=1'
-import {loadCharacter,character} from './characters.js?v=21321'
+import {loadCharacter,character} from './characters.js?v=21322'
 
 const {sin,cos,PI,hypot}=Math
 const kinds={

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {character} from './characters.js?v=21321'
-import {castSize,loadPerson,winter,women} from './people-models.js?v=21321'
+import {character} from './characters.js?v=21322'
+import {boy,castSize,girl,loadPerson,winter,women} from './people-models.js?v=21322'
 
 // Everyone who walks, sits or swims on the map. Each person has a near and
 // a far mesh with shared vertices, and the graphics card moves the joints,
@@ -13,8 +13,8 @@ export function jointAt(asset,clip,phase,joint,out=[]){
  for(let c=0;c<3;c++)out[c]=m[o+c]*x+m[o+4+c]*y+m[o+8+c]*z+m[o+12+c]
  return out
 }
-export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15,load=loadPerson,name='Пешеходы · VALID'}={}){
- const cast=[...female.slice(0,mobile?4:women),...male.slice(0,mobile?5:castSize-women)]
+export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15,load=loadPerson,children=false,name='Пешеходы · VALID'}={}){
+ const cast=[...female.slice(0,mobile?4:women),...male.slice(0,mobile?5:castSize-women),...children?[girl,boy]:[]]
  const models=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
  const ready=Promise.all(cast.map(async number=>{
   const asset=await load(number)
@@ -38,6 +38,7 @@ export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15
   const list=(woman?female:male).filter(n=>n!==10&&models.has(n))
   return list[Math.floor(kind*list.length)]
  }
+ const kid=isGirl=>[girl,boy].filter(n=>models.has(n))[isGirl?0:1]
  // p: {x,y,z,yaw}. Returns the source figure, or null when there is no room.
  function draw(p,number,clip,phase,{scale=1,range=0,color=0xffffff,sx=0,sz=0,other,otherPhase,weight}={}){
   const person=models.get(number)
@@ -67,5 +68,5 @@ export function peopleCrowd(scene,mobile,{capacity=mobile?26:44,near=mobile?8:15
   }
   return drawn>0
  }
- return {ready,draw,finish,pick,get count(){return models.size},models}
+ return {ready,draw,finish,pick,kid,get count(){return models.size},models}
 }

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {character,loadTourists} from './characters.js?v=21321'
+import {character,loadTourists} from './characters.js?v=21322'
 import {traveller} from './travellers.js?v=2129'
 import {path974153408} from './bermamyt-road.js?v=1'
 import {garageByKey} from './garage-cars.js?v=2129'

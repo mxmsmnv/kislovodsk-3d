@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {castSize,decodePerson,personAsset,women} from '../docs/people-models.js'
+import {boy,castSize,girl,decodePerson,personAsset,women} from '../docs/people-models.js'
 import {clipNames} from '../docs/people-motion.js'
 
 const file=(i,e)=>new URL('../docs/people-assets/'+String(i).padStart(2,'0')+e,import.meta.url)
-const cast=Array.from({length:castSize},(_,i)=>{
- const b=gunzipSync(readFileSync(file(i+1,'.bin.gz')))
+const read=i=>{
+ const b=gunzipSync(readFileSync(file(i,'.bin.gz')))
  return decodePerson(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))
-})
+}
+const cast=Array.from({length:castSize},(_,i)=>read(i+1))
 // Applies one stored pose to the mesh, the way the shader does.
 function skin(asset,clip,frame){
  const {position,joints,weights}=asset.attributes,m=asset.poses.image.data,row=(asset.clips[clip].start+frame)*22*16,out=[]
@@ -49,5 +50,21 @@ test('feet meet the ground, planted feet do not slide and loops close',()=>{
   // Mid-stance: the ankle moves back by exactly the distance walked.
   for(let f=3;f<8;f++)assert.ok(Math.abs(ankle(f)[2]-ankle(f+1)[2]-asset.stride/count)<.012,p.info.name+' '+f)
   for(let f=0;f<count;f++)assert.ok(Math.hypot(...ankle(f).map((x,c)=>x-ankle(f+1)[c]))<.22)
+ }
+})
+test('children are children: light, with their own proportions and a steady walk',()=>{
+ for(const [number,name] of [[girl,'Female_Child_01'],[boy,'Male_Child_01']]){
+  const p=read(number),asset=personAsset(p,number===girl,null,true)
+  assert.equal(p.info.name,name)
+  assert.ok(readFileSync(file(number,'.webp')).length+readFileSync(file(number,'.bin.gz')).length<150e3)
+  assert.ok(p.info.height>1.3&&p.info.height<1.5&&p.near.length<=4000*3&&p.far.length<=900*3)
+  // The head is a larger share of the body than an adult's.
+  const share=q=>(q.info.height-q.info.rest[5][1])/q.info.height
+  assert.ok(share(p)>share(cast[6])*1.1,share(p)+' '+share(cast[6]))
+  for(const clip of ['kidWalk','kidIdle','play'])for(let f=0;f<asset.clips[clip].count;f+=2){
+   const points=skin(asset,clip,f),low=Math.min(...points.map(q=>q[1])),high=Math.max(...points.map(q=>q[1]))
+   assert.ok(low>-.045&&low<.035,name+' '+clip+f+' '+low.toFixed(3))
+   assert.ok(high>p.info.height-.09&&high<p.info.height+.03,name+' '+clip+f+' '+high.toFixed(3))
+  }
  }
 })

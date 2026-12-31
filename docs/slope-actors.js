@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {kit,traveller} from './travellers.js?v=2129'
-import {character,hikerModel} from './characters.js?v=21321'
-import {jointAt} from './people.js?v=21321'
+import {character,hikerModel} from './characters.js?v=21322'
+import {jointAt} from './people.js?v=21322'
 
 const jackets=[0xed582f,0x238ac6,0xf5bd27,0x18a188,0x8245ac]
 const dark=0x172331,light=0xf6f5eb,metal=0x899da8

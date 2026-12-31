@@ -544,4 +544,6 @@
 
 Пешеходы, туристы, зрители и купальщики (`people-assets/`, `people-models.js`) сделаны из 13 аватаров библиотеки [VALID](https://github.com/xrtlab/Validated-Avatar-Library-for-Inclusion-and-Diversity---VALID), лицензия MIT, © 2022 Tiffany Do. Текст лицензии: [docs/LICENSE-VALID.txt](docs/LICENSE-VALID.txt). Описание: Do, Zelenty, Gonzalez-Franco, McMahan, [VALID: a perceptually validated Virtual Avatar Library for Inclusion and Diversity](https://www.frontiersin.org/articles/10.3389/frvir.2023.1248915), 2023. Имена исходных файлов сохранены в самих моделях.
 
-Сетки и текстуры уменьшены программой `tools/bake-people.mjs`. Рюкзак, зимняя одежда, перекраска верха и детские пропорции добавлены в этом проекте. Движения (`people-motion.js`) рассчитаны программно. Прежние модели `walk.bin` и `characters/hiker` на карте больше не показываются.
+Дети (`people-assets/14` и `15`) сделаны из моделей Female_Child_01 и Male_Child_01 библиотеки [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), лицензия MIT, © 2020 Microsoft. Текст лицензии: [docs/LICENSE-Rocketbox.txt](docs/LICENSE-Rocketbox.txt).
+
+Сетки и текстуры уменьшены программой `tools/bake-people.mjs`. Рюкзак, зимняя одежда, перекраска верха добавлены в этом проекте. Движения (`people-motion.js`) рассчитаны программно. Прежние модели `walk.bin` и `characters/hiker` на карте больше не показываются.
