@@ -1233,7 +1233,7 @@ function surbVardan(studio,height){
 }
 
 import {narzan,smallCascade,cranes} from './heritage.js?v=7'
-import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=21310'
+import {flowerCalendar,lermontovGrotto,lermontovEagle} from './lower-park-landmarks.js?v=21323'
 import {middlePark} from './middle-park.js?v=21310'
 import {boulevard} from './boulevard.js?v=21320'
 import {postOffice} from './post-office.js?v=1'

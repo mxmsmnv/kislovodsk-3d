@@ -144,7 +144,7 @@ import {paintStationDrive,addStationPaving,paintStationPaving} from './stationDr
 import {paintMarks} from './marksWalk.js?v=351'
 import {paintRebrova} from './rebrova.js?v=350'
 import {paintKurortBeds} from './kurortBeds.js?v=21310'
-import {paintLowerWalk} from './lowerWalk.js?v=8'
+import {paintLowerWalk} from './lowerWalk.js?v=21323'
 import {paintExit} from './northExit.js?v=1'
 import {paintFuel1b} from './fuel1b.js?v=1'
 import {paintMemorial} from './medicMemorial.js?v=21310'
