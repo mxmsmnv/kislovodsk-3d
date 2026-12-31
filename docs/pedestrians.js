@@ -184,6 +184,10 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice,{children:true,staff:true})
  const spas=(records??[]).filter(p=>p.k==='spa')
  const ready=cast?.ready??null
+ // Stages, stalls and their audience are closed to passers-by on festive days.
+ const city=obstacles
+ let closed=null
+ obstacles={__proto__:city,ground:(x,z)=>city.ground(x,z),blocked:(x,z,...rest)=>closed?.(x,z)||city.blocked(x,z,...rest)}
  const roads=control&&carriageway(map)
  const crossings=control?crosswalks(control,zebras,roads,obstacles):[]
  const benchDensity=benches.map(({x,z})=>density(x,z))
@@ -229,6 +233,23 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  function personFor(w,type){
   const number=staff(w)
   return number&&cast.models.has(number)?number:cast.pick(type<4,hash(w.seed+17),type===4)
+ }
+ // Musicians, sellers and listeners stand at places of their own.
+ function host(guests,t,eye){
+  for(const g of guests){
+   p.set(g.x,g.y+.9,g.z)
+   const range=p.distanceTo(eye)
+   if(range>radius||!clip.intersectsSphere(sphere))continue
+   const size=sizeFor(g.index*7.3+5,g.child),kid=g.child&&cast.kid(g.woman),number=kid||cast.pick(!!g.woman,g.kind)
+   const asset=cast.models.get(number)?.asset
+   if(!asset)continue
+   const scale=(g.child?1.74*size/(kid?1:1.2):1.77*(.6+.42*size)*(g.woman?.95:1))/asset.height
+   const lift=g.clip==='sit'?.49-.47*scale:0
+   if(cast.draw({x:g.x,y:g.y+lift,z:g.z,yaw:g.yaw},number,g.clip,t/g.pace+hash(g.index),{scale,range,color:g.color})&&shadows.count<limit*2){
+    matrix.set(.32,0,0,g.x,0,1,0,g.y+.022,0,0,.32,g.z,0,0,0,1)
+    shadows.setMatrixAt(shadows.count++,matrix)
+   }
+  }
  }
  function onScreen(range){return range>=.85&&range<=radius&&clip.intersectsSphere(sphere)}
  function candidate(key,motionId,strict=false){
@@ -539,6 +560,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(cast||visible.length>limit)visible.sort((a,b)=>a.range-b.range)
   bodies.count=shadows.count=umbrellas.count=0
   for(let i=0;i<min(limit,visible.length);i++)draw(visible[i],t,cold)
+  if(cast?.count&&this.guests.length)host(this.guests,t,eye)
   for(const mesh of [bodies,shadows,umbrellas]){
    mesh.visible=mesh.count>0
    if(!mesh.visible)continue
@@ -548,7 +570,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   }
   this.active=cast?.finish(cold)||bodies.visible||!!hit
  }
- return {update,ready,roads,rain:0,gale:0,enabled:true,active:false,
+ return {update,ready,roads,guests:[],close(area){closed=area;cache.clear()},rain:0,gale:0,enabled:true,active:false,
   blocked(x,z,feet,from){return this.enabled&&contacts.blocked(x,z,feet,from)},
   speaker:contacts.speak}
 }

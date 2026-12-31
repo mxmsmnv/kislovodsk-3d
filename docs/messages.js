@@ -156,6 +156,26 @@ export const messages=new Map([
   "Winter",
   "冬季",
   "Kış"]],
+ ["События в городе",[
+  "City events",
+  "城市活动",
+  "Şehir etkinlikleri"]],
+ ["Новый год",[
+  "New Year",
+  "新年",
+  "Yeni Yıl"]],
+ ["День города",[
+  "City Day",
+  "城市日",
+  "Şehir Günü"]],
+ ["Концерт",[
+  "Concert",
+  "音乐会",
+  "Konser"]],
+ ["Салют",[
+  "Fireworks",
+  "烟花",
+  "Havai fişek"]],
  ["Погода",[
   "Weather",
   "天气",

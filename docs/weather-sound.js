@@ -34,3 +34,17 @@ export function thunderBuffer(ctx,seconds=6.5){
  }
  return buffer
 }
+// A single firework: the thump of the burst and a short crackle after it.
+export function burstBuffer(ctx,seconds=1.9){
+ const rate=ctx.sampleRate,n=ceil(rate*seconds),next=noise(4231)
+ const buffer=ctx.createBuffer(1,n,rate),out=buffer.getChannelData(0)
+ let low=0,spark=0
+ for(let i=0;i<n;i++){
+  const t=i/rate,v=next()
+  low+=(v-low)*.03
+  if(t>.25&&next()>.9988)spark=.5+.5*next()
+  spark*=.985
+  out[i]=tanh(low*7*min(1,t*300)*exp(-t*5.5)+v*.22*exp(-t*26)+v*spark*.16*exp(-t*1.6))*min(1,(seconds-t)*3)
+ }
+ return buffer
+}

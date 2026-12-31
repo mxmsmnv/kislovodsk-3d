@@ -1,5 +1,5 @@
 import {impactCry} from './impact.js?v=21323'
-import {rainBuffer,thunderBuffer} from './weather-sound.js?v=1'
+import {burstBuffer,rainBuffer,thunderBuffer} from './weather-sound.js?v=21323'
 import {breathBuffer} from './dragon-voice.js?v=2100'
 import {customRoad} from './special-rides.js?v=21130'
 import {airRadio} from './air-radio.js?v=21323'
@@ -7,7 +7,7 @@ import {t} from './language.js?v=21323'
 const {min,max,hypot,sin,cos}=Math
 const unit=v=>max(0,min(1,v))
 const channels=[
- ['master','Звук',45],['radio','Радио',35],['dispatch','Переговоры',60],['cars','Машины',55],['horn','Клаксон',65],['bell','Велосипедный звонок',60],['wind','Ветер',42],['rain','Дождь и гроза',50],
+ ['master','Звук',45],['radio','Радио',35],['dispatch','Переговоры',60],['cars','Машины',55],['horn','Клаксон',65],['bell','Велосипедный звонок',60],['wind','Ветер',42],['rain','Дождь и гроза',50],['salute','Салют',45],
  ['eagle','Крик орла',45],['dragons','Драконы',56],['rotor','Винты вертолёта',48],['jet','Двигатель самолёта',45],
  ['moto','Мотоцикл',48],['bike','Велосипед',50],['steps','Шаги',60],['hooves','Стук копыт',65],['whinny','Ржание коня',65],['birds','Птицы в парке',24]
 ]
@@ -245,6 +245,19 @@ export function citySound($){
    // Distance takes the crack away first and leaves the low roll.
    filter.type='lowpass';filter.frequency.value=max(170,2600*Math.exp(-distance/900))
    gain.gain.value=level('rain')*min(1.6,1900/max(700,distance))
+   src.connect(filter).connect(gain).connect(output)
+   src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()}
+   src.start()
+  },
+  // A firework far away: a soft thump, never louder than the city around it.
+  burst(distance){
+   if(ctx?.state!=='running'||!shown||document.hidden||!level('master')||!level('salute'))return
+   if(!buffers.has('burst'))buffers.set('burst',burstBuffer(ctx))
+   const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+   src.buffer=buffers.get('burst')
+   src.playbackRate.value=.85+Math.random()*.35
+   filter.type='lowpass';filter.frequency.value=max(260,3800*Math.exp(-distance/1100))
+   gain.gain.value=level('salute')*min(1,650/max(400,distance))
    src.connect(filter).connect(gain).connect(output)
    src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()}
    src.start()

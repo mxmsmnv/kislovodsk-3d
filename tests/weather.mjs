@@ -95,5 +95,7 @@ test('The menu, the link and the translations agree',()=>{
  // Links made before the weather existed hold a season from 0 to 3.
  const code=readFileSync(new URL('../docs/scene.js',import.meta.url),'utf8')
  assert.ok(code.includes('seasons.indexOf(season)+4*skies.indexOf(skyKind)'))
- assert.ok(code.includes('seasons[climate%4]')&&code.includes('skies[Math.floor(climate/4)]'))
+ assert.ok(code.includes('seasons[climate%4]')&&code.includes('skies[Math.floor(climate/4)%4]'))
+ // City events take the next steps, of sixteen, so older links stay valid.
+ assert.ok(code.includes('+16*cityEvents.indexOf(events.kind)')&&code.includes('cityEvents[Math.floor(climate/16)]'))
 })

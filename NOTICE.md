@@ -330,7 +330,7 @@
 
 ## Курортный бульвар и ГАЗ-24
 
-Модель памятника святителю Николаю Чудотворцу выполнена по [фотографиям открытия](https://sdelanounas.ru/blogs/80761/). Для зимнего оформления Цветомузыкального фонтана использован [снимок ёлки 2025 года](https://pobeda26.ru/news/obshhestvo/2025-11-26/novogodnyaya-yolka-ukrasila-glavnyy-tsvetomuzykalnyy-fontan-kislovodska-344570). Чёрная ГАЗ-24 создана по [описанию первой серии](https://gaz24volga.narod.ru/otlich.htm). Геометрия автомобиля создаётся скриптом `tools/build-russian-sedans.py`.
+Модель памятника святителю Николаю Чудотворцу выполнена по [фотографиям открытия](https://sdelanounas.ru/blogs/80761/). Городская ёлка на Пятачке построена процедурно по [снимку АТВмедиа от 19.12.2026](https://atvmedia.ru/news/social/82394) и [сообщению МК о зажжении огней](https://kavkaz.mk.ru/culture/2026/12/27/v-kislovodske-zazhgli-glavnuyu-novogodnyuyu-yolku.html). Снимки использованы для сверки и в проект не входят. Прежнее место ёлки, Цветомузыкальный фонтан, показано на [снимке 2025 года](https://pobeda26.ru/news/obshhestvo/2025-11-26/novogodnyaya-yolka-ukrasila-glavnyy-tsvetomuzykalnyy-fontan-kislovodska-344570). Сцена, ярмарка, гирлянды и место запуска салюта условные, программа праздников не воспроизводится. Чёрная ГАЗ-24 создана по [описанию первой серии](https://gaz24volga.narod.ru/otlich.htm). Геометрия автомобиля создаётся скриптом `tools/build-russian-sedans.py`.
 
 ## Справочник и джип-туры
 

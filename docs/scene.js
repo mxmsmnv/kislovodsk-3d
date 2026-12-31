@@ -497,7 +497,7 @@ import {parkRoutes} from './terrenkur.js?v=21323'
 import {minutkaApproach} from './minutka.js?v=1'
 import {railElevation,platformGround,isStationQuery} from './rail-corridor.js?v=4'
 import {railwayScenery,railwayTraffic,terminusPlatformOffset,stationPlatformWalks,platformFloor} from './railway.js?v=21130'
-import {updateBoulevard,boulevardClear} from './boulevard.js?v=21320'
+import {updateBoulevard,boulevardClear} from './boulevard.js?v=21323'
 import {garage,cars,preview} from './garage.js?v=21323'
 import {mapSession} from './map-session.js?v=21200'
 import {farLands,startPoints,farView} from './far-lands.js?v=1'
@@ -723,12 +723,14 @@ import {busTerminal,busTerminalAlias,drawTerminal,prepareTerminal,terminalBays,t
 import {isZmkBuilding,zmk} from './zmk.js?v=2'
 import {airTour,eagleTour,groundTour} from './tour.js?v=131'
 import {orbitPath} from './orbit.js?v=12'
+import {atTree} from './winter-boulevard.js?v=21323'
+import {cityEvents,eventViews,festivities} from './city-events.js?v=21323'
 import {forecast,hazeFog,overcast,skies,weatherScene} from './weather.js?v=1'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=21323'
 import {horizon} from './horizon.js?v=21300'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
-let sky,weather,pins,season='summer',winter=false,skyKind='clear',precipitation
+let sky,weather,pins,season='summer',winter=false,skyKind='clear',precipitation,events,beforeEvent
 import {register} from './catalog.js?v=21323'
 import {miraBuildings,miraQuarter,paintMiraQuarter} from './mira-quarter.js?v=3'
 import {krepostMuseum,museumGatePassage} from './krepost-museum.js?v=2'
@@ -2583,11 +2585,42 @@ function stepClock(hours){
  hint.hidden=false
  timeHintTimer=setTimeout(()=>{hint.hidden=true},2100)
 }
+function holdEvent(kind){
+ events?.set(kind)
+ keepClear()
+}
+// The tree stands all winter, a stage and stalls only during their event.
+let closedFor='none'
+function keepClear(){
+ const key=(winter?'tree ':'')+events?.kind
+ if(!events||!walkers||key===closedFor)return
+ closedFor=key
+ walkers.close(!winter&&events.kind==='none'?null:(x,z)=>winter&&atTree(x,z,.5)||events.solid(x,z)||events.crowded(x,z))
+}
+// An event brings its own hour and season. A second press gives back the
+// previous ones, unless they were changed in the meantime.
+function celebrate(kind){
+ const off=kind===events.kind,plan=eventViews[kind],now=()=>[season,time,skyKind].join()
+ if(off){
+  if(beforeEvent?.during===now())[season,time,skyKind]=beforeEvent.state
+  beforeEvent=null
+ }else{
+  const state=beforeEvent?.during===now()?beforeEvent.state:[season,time,skyKind]
+  season=plan.season??season;time=plan.time;skyKind=plan.sky??skyKind
+  beforeEvent={state,during:now()}
+ }
+ winter=season==='winter'
+ holdEvent(off?'none':kind)
+ lightPresets()
+ changeLighting()
+ if(!off&&!carTrip&&!rider&&!flying&&!modes?.ground&&!tours?.active)fly(...plan.view)
+}
 function changeLighting(animate=true,scrubbing=false){
  clearTimeout(timeHintTimer)
  $('#timeHint').hidden=true
  beam(searchLight.visible)
  finishLayerTransition()
+ keepClear()
  const to=lightingTarget()
  document.body.classList.toggle('night',to.day<.5)
  document.body.classList.toggle('tagGlow',to.day<.5||to.dusk>.5&&!to.morning)
@@ -2598,6 +2631,7 @@ function changeLighting(animate=true,scrubbing=false){
   if(b.dataset.cold)b.hidden=(b.dataset.cold==='1')!==winter
  })
  document.querySelectorAll('[data-hour]').forEach(b=>b.setAttribute('aria-pressed',round(+b.dataset.hour*60)===to.minute))
+ document.querySelectorAll('[data-event]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.event===events?.kind))
  if(animate&&exposure){
   // Interruptions start at the last displayed frame, never at the previous target.
   lightingChange={from:exposure,to,start:performance.now(),scrubbing}
@@ -3373,6 +3407,9 @@ async function setup(){
  }
  pineWalks(obstacles)
  const promenade=centreWalks(d)
+ events=festivities(scene,touchDevice,{ground:(x,z)=>obstacles.ground(x,z),boom:distance=>sound?.burst(distance)})
+ const everyday=obstacles.blocked
+ obstacles.blocked=(x,z,...rest)=>winter&&atTree(x,z)||events.solid(x,z)||everyday(x,z,...rest)
  walkers=pedestrians(scene,upperKutWalks(terminalWalks(engelsWalks(climbWalks(valleyWalks(sanTrailWalks(sanWalks(perWalks(zhWalks(lunaWalks(aviationWalks(riseWalks(fitnessWalks(recreationalWalks(kirovPaths(volPaths(cascadePaths(hillPaths(walkingMap(lerWalks(marketWalks(oktWalks(kurgWalks(katWalks(ermWalks(zetWalks(velWalks(mosWalks(shirWalks(kubWalks(rubWalks(krupWalks(telWalks(kutWalks(ozWalks(kuiWalks(gubWalks(linWalks(lakeWalks(ostWalks(kirWalks(zanWalks(medWalks(octWalks(erWalks(lomWalks(podWalks(voyWalks(pruWalks(olWalks(pikWalks(profWalks(zhukWalks(dobWalks(dekWalks(promenade))))))))))))))))))))))))))))))))))))))))))))))))))))),obstacles.ground)),obstacles,touchDevice,complex.entrance,trafficControl,zebraSites,art.seats,
   (x,z,y,radius)=>on.cars&&parking.topAt(x,z,y,obstacles,overBridge,nearCars.parkedFootprint,radius)!=null,atlas.records)
  const seasonalRoads=[...promenade.r.filter(([w,,path])=>w>=3.3&&!streetsByPath.get(path.join())?.walk),honeyRoad]
@@ -3609,7 +3646,7 @@ function frame(t){
   sound.update(t,groundMode||(eagleActive&&birdKey==='woodpecker'?birdKey:flying?airMode:null),measuredKph,pos,yaw,pos.y-height(pos.x,pos.z),night,on.cars?fleet:null,eagleActive&&eagle.diving,tripView.inCabin,approach)
  }
  const localAthletes=walkers.enabled&&(circleRunners.nearby(cam.position)||lakeZip.nearby(cam.position))
- if(!changing&&!dirty&&!tripView.animating&&!precipitation.active&&!elbrusScene?.userData.active&&(!resortActive&&!localAthletes&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
+ if(!changing&&!dirty&&!tripView.animating&&!precipitation.active&&!events.active&&!elbrusScene?.userData.active&&(!resortActive&&!localAthletes&&!walkers.active&&cam.position.y<10120&&!on.cars&&X> -8000&&abs(X)>dist*2+1600&&hypot(X+2184,Z+1482)>1000||t-last<(touchDevice?40:overviewCache?.active?16:21)))return
  updateClocks()
  if(on.cars){
   // A truck can come down on a car after releasing the accelerator.
@@ -3655,6 +3692,8 @@ function frame(t){
  }
  shadeRoad(driver,rider?.lift??0,sun)
  shadeBreath(flying&&airMode==='ember'?getRide(airMode)?.fire:null)
+ events.update(t*.001,cam,exposure.night,cv.height)
+ walkers.guests=events.guests
  walkers.rain=exposure.rain;walkers.gale=max(exposure.storm,exposure.gust*.6)
  // Passers-by make way for the guide as they do for a walking visitor.
  walkers.update(t*.001,cam,time,winter,player??tours?.guide,player??{x:X,z:Z},driver,sound.impact)
@@ -4267,6 +4306,7 @@ function menu(){
   if(b.dataset.weather===skyKind)return
   skyKind=b.dataset.weather;changeLighting()
  })
+ document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>celebrate(b.dataset.event))
  clock.oninput=()=>{time=+clock.value/60;changeLighting(true,true)}
  document.querySelectorAll('[data-hour]').forEach(el=>el.onclick=()=>{if(time!==+el.dataset.hour){time=+el.dataset.hour;changeLighting()}})
  $('#mode').onclick=()=>{
@@ -4321,7 +4361,7 @@ function menu(){
 function mapHash(x,z,r,a,p){
  const flags=Object.keys(on).map(key=>(key==='tagsight'?'1':'')+Number(on[key])).join('')
  const coord=n=>r<42?Number(n.toFixed(2)):round(n)
- const view=['v3',coord(x),coord(z),coord(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,flags,round(flow*100),seasons.indexOf(season)+4*skies.indexOf(skyKind)]
+ const view=['v3',coord(x),coord(z),coord(r),a.toFixed(3),p.toFixed(4),round(time*60),chosen,flags,round(flow*100),seasons.indexOf(season)+4*skies.indexOf(skyKind)+16*cityEvents.indexOf(events.kind)]
  if(routes.selection())view.push(routes.selection())
  return view.join(',')
 }
@@ -4478,10 +4518,11 @@ function restore(initial=false,saved){
  const link=new URLSearchParams(hash)
  let a=hash.split(',')
  routes.restore(a[0]==='v3'?a[11]:'')
- // One field holds the season and, in steps of four, the weather.
+ // One field holds the season, in steps of four the weather, in steps of sixteen the event.
  const climate=a[0]==='v3'?Number(a[10]):0
  season=seasons[climate%4]??'summer'
- skyKind=skies[Math.floor(climate/4)]??'clear'
+ skyKind=skies[Math.floor(climate/4)%4]??'clear'
+ beforeEvent=null;holdEvent(cityEvents[Math.floor(climate/16)])
  winter=season==='winter'
  lightPresets()
  if(!hash){

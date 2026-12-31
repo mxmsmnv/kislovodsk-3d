@@ -6,7 +6,7 @@ import {peaks} from './kmv.js?v=5'
 import {mountainRoutes} from './jily.js?v=37'
 import {copyView} from './share.js?v=21323'
 import {placeFacts} from './place-facts.js?v=1'
-import {contactBlock,statusLine} from './place-card.js?v=1'
+import {contactBlock,statusLine} from './place-card.js?v=21323'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 export const local=(...labels)=>labels[column]
