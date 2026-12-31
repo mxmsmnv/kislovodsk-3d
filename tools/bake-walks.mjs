@@ -4,6 +4,7 @@
 // and docs/day-routes.js.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {register} from '../docs/catalog.js'
+import {footLinks as links,footShut as shut} from '../docs/foot-paths.js'
 import {lakeGardenWalks,oldLakeRun} from '../docs/old-lake-plan.js'
 import {upperApproach} from '../docs/old-lake-east.js'
 
@@ -42,14 +43,6 @@ const days={
 const far={
  lake:[['s114'],['baba'],['lakeCafe'],['s132'],['lakeRopes'],['lakeWorkout'],['lakeScience']]
 }
-// Solzhenitsyn Street meets Shalyapin Street by a footway missing in the data.
-// The upper gate of the Old Lake is joined to the lane with the aeroplane.
-const links=[[347,-93,374,-48],[-2029,-1428,-1961,-1431]]
-
-// The underpass by the station and the arch over a pavement have no floor on
-// the map, and a wall stands across the way up to the Kirov monument.
-const closed=[[20,-150,60,-135],[-10,-252,12,-230],[-64,-113,-57,-100]]
-const shut=(x,z)=>closed.some(([l,t,r,b])=>x>=l&&x<=r&&z>=t&&z<=b)
 const nodes=new Map()
 function node(x,z){
  const key=x+','+z

@@ -4,7 +4,7 @@ import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,
 import {dragonPilot} from './dragon-flight.js?v=21130'
 import {dragonSites} from './dragon-sites.js?v=21130'
 let dragon,perches
-import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21324'
+import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21326'
 import {frameBounds} from './tour-ui.js?v=21324'
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2113'
 import {carCluster} from './car-cluster.js?v=21323'
@@ -45,11 +45,12 @@ import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheel
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=21323'
-import {guideLayer} from './guide-layer.js?v=21324'
+import {guideLayer} from './guide-layer.js?v=21326'
 import {glass} from './glass.js?v=21324'
-import {jeepTours} from './jeep-tours.js?v=21324'
-import {dayGuide} from './day-plans.js?v=21325'
-import {guidedWalks,journeys} from './guided-walks.js?v=21324'
+import {jeepTours} from './jeep-tours.js?v=21326'
+import {footNetwork} from './foot-paths.js?v=21326'
+import {dayGuide} from './day-plans.js?v=21326'
+import {guidedWalks,journeys} from './guided-walks.js?v=21326'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
 import {pyatRoad} from './pyatRoad.js?v=2'
@@ -4096,7 +4097,8 @@ function menu(){
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
- reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded,rooms:embedded?null:{has:hasRoom,label:enterLabel,enter:enterRoom}})
+ reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded,rooms:embedded?null:{has:hasRoom,label:enterLabel,enter:enterRoom},
+  day:embedded?null:{can:code=>!!plans?.mine.can(code),has:code=>plans.mine.has(code),toggle:code=>plans.mine.toggle(code)}})
  closeCityPanels=()=>{closePanels();reference.dismiss()}
  if(!embedded)checkDoors=roomDoors(enterRoom)
  const journey={fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first){
@@ -4125,7 +4127,7 @@ function menu(){
    return {yaw,pitch,dist}
   }})
  tours=journeys(drives,strolls)
- if(!embedded)plans=dayGuide({...journey,yieldTo:()=>tours.reset(),ride:link=>tours.openLink(link),visit(code){reference.details(code);choose(atlas.keys.get(code).i)}})
+ if(!embedded)plans=dayGuide({...journey,yieldTo:()=>tours.reset(),ride:link=>tours.openLink(link),network:()=>footNetwork(d.p,d.r),visit(code){reference.details(code);choose(atlas.keys.get(code).i)}})
  // Either journey ends when the menu of the other opens.
  $('#toursButton').addEventListener('click',strolls.reset)
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}

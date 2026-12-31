@@ -1952,3 +1952,23 @@ body:has(#dayMenu:not([hidden])) #dayBar{display:none!important}
 #dayMenu .guideActions .dayRide{flex:1 1 100%}
 #dayMenu .dayCare{padding:9px 12px;border-radius:9px;background:#e8b64b2e;font-size:14px;line-height:1.42}
 #dayMenu .daySun{font-weight:700}
+#dayMenu .dayOwn{border:2px solid var(--gold);margin-bottom:4px}
+#dayMenu .dayChips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#dayMenu .dayChips[hidden]{display:none}
+#dayMenu .dayChips button{min-height:38px;padding:7px 11px;border-radius:19px;font-size:14px}
+#dayMenu .dayChips button[aria-pressed=true]{background:#153533;color:#fff}
+#dayMenu .dayPicks{display:grid;gap:6px}
+#dayMenu .dayPicks button{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;width:100%;min-height:46px;padding:8px 12px;text-align:left}
+#dayMenu .dayPicks i{width:22px;height:22px;border:2px solid currentColor;border-radius:6px;box-sizing:border-box;font:700 15px/18px system-ui;text-align:center;opacity:.55}
+#dayMenu .dayPicks [aria-pressed=true] i{opacity:1;background:#153533;border-color:#153533;color:#fff}
+#dayMenu .dayPicks small{color:inherit;opacity:.8}
+#dayMenu .dayReady{position:sticky;bottom:0;width:100%;min-height:48px;margin-top:12px;background:var(--gold);color:#2b2013;font-weight:700;box-shadow:0 2px 12px #0004}
+#dayMenu .dayReady:disabled{opacity:1;background:var(--paper);color:var(--ink)}
+#dayMenu .dayEdit{display:grid;grid-template-columns:42px 1fr 42px 42px;gap:6px;align-items:center;margin:4px 0 0 56px}
+#dayMenu .dayEdit button{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0;font-size:19px;font-weight:600}
+#dayMenu .dayEdit svg{position:static;flex:none;width:15px;height:15px;margin:0}
+#dayMenu .dayEdit output{text-align:center;font-size:14px;font-weight:700}
+#dayMenu .dayFirst{flex:1 1 100%;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:0;border:0;background:none;color:inherit;font-weight:600}
+#dayMenu .dayFirst span{color:var(--ink);opacity:1}
+#dayMenu .dayFirst select{margin:0;min-width:0}
+#placeGuide .toDay{flex:1 1 100%}

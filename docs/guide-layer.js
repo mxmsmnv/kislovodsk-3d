@@ -18,7 +18,7 @@ const key='kislovodsk.guide'
 const byText=(a,b)=>a.localeCompare(b,language)
 const match=text=>text.toLowerCase().replaceAll('ё','е')
 
-export function guideLayer({fit,atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet=false,rooms}){
+export function guideLayer({fit,atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet=false,rooms,day}){
  const button=document.querySelector('#guideButton')
  const panel=document.querySelector('#placeGuide')
  const [header,body]=panel.children
@@ -142,10 +142,23 @@ export function guideLayer({fit,atlas,places,displayName,height,choose,focus,ref
    inside.className='enterRoom'
    body.insertBefore(inside,details)
   }
-  actions.append(icon(action(local('К месту','Go there','前往','Konuma git'),()=>choose(r.i)),'pin',undefined,true),...(r.code?[save]:[]),icon(share,'copy'))
+  actions.append(icon(action(local('К месту','Go there','前往','Konuma git'),()=>choose(r.i)),'pin',undefined,true),...(r.code?[save]:[]),icon(share,'copy'),...(day?.can(r.code)?[dayButton(r.code)]:[]))
   body.append(actions,action(local('Все места','All places','全部地点','Tüm yerler'),list))
   body.scrollTop=0
   if(go)choose(r.i)
+ }
+ // Puts the place into the visitor's own day.
+ function dayButton(code){
+  const b=action('',()=>{
+   if(day.toggle(code)===false)b.textContent=local('В дне уже 12 мест','The day already has 12 places','行程已有 12 个地点','Günde zaten 12 yer var')
+   else sync()
+  })
+  function sync(){
+   const on=day.has(code)
+   b.setAttribute('aria-pressed',String(on))
+   icon(b,'day',on?local('В моём дне','In my day','已在行程中','Günümde'):local('В мой день','Add to my day','加入我的行程','Günüme ekle'),true)
+  }
+  b.className='toDay';sync();return b
  }
  function list(){
   current=null

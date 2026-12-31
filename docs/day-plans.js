@@ -1,10 +1,11 @@
 import * as T from './three.module.min.js'
 import {icon} from './tour-ui.js?v=21324'
 import {copyView} from './share.js?v=21323'
-import {local} from './guide-layer.js?v=21324'
+import {local} from './guide-layer.js?v=21326'
 import {position} from './jeep-routes.js?v=1'
 import {dayRoutes} from './day-routes.js?v=21325'
 import {dayDrives} from './day-drives.js?v=1'
+import {ownLimit,usualStay,leg,bestOrder,ownLink,readOwn,storedDay,storeDay,placePicker} from './own-day.js?v=21326'
 import {placeFacts} from './place-facts.js?v=1'
 import {parseHours,openState,isHoliday,moscowClock,clockText} from './opening-hours.js?v=1'
 import {language,t} from './language.js?v=21323'
@@ -146,15 +147,15 @@ export function walkMinutes(route,from,to,height){
  return max(1,ceil((to-from)/67+climb/10))
 }
 // {at,leave,walk,metres} for every stop, minutes from midnight.
-export function timetable(id,start,height){
- const route=dayRoute(id)
+export const timetable=(id,start,height)=>schedule(dayRoute(id),dayPlans[id].stops.map(s=>s[0]),start,height)
+export function schedule(route,stays,start,height){
  let clock=start
  return route.stops.map((stop,i)=>{
   const from=i?route.stops[i-1].distance:0,metres=stop.metres??stop.distance-from
   const walk=stop.minutes??(i?walkMinutes(route,from,stop.distance,height):0)
-  const at=clock+walk,leave=at+dayPlans[id].stops[i][0]
+  const at=clock+walk,leave=at+stays[i]
   clock=leave
-  return {code:stop.code,at,leave,walk,metres}
+  return {code:stop.code,at,leave,walk,metres,ride:stop.ride}
  })
 }
 export const shiftDay=(clock,n)=>{
@@ -196,7 +197,7 @@ export function readDay(value){
  return {id,start:start?max(earliest(id),min(1200,Number(start))):null}
 }
 
-export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,visit,ride,yieldTo}){
+export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,visit,ride,yieldTo,network}){
  const column=['ru','en','zh','tr'].indexOf(language)
  const button=document.querySelector('#daysButton'),panel=document.querySelector('#dayMenu'),bar=document.querySelector('#dayBar')
  const [header,body]=panel.children,[title,close]=header.children
@@ -210,6 +211,72 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
  }
  const ids=dayIds.filter(id=>dayRoute(id)?.stops.every(s=>atlas.keys.has(s.code)))
  let plan=null,start=0,moved=false,offset=0,trace=null
+ // The visitor's own day and a day somebody sent by a link.
+ const mine=storedDay(),days={my:mine,shared:null}
+ let foot=null,ways=new Map(),built=null,found=null,picking=false,ownStart=600
+ const isOwn=id=>id==='my'||id==='shared'
+ const inTown=r=>r?.code&&r.code!=='ikarus'&&Math.abs(r.x)<3600&&Math.abs(r.z)<3300
+ const walkable=()=>atlas.records.filter(r=>inTown(r)&&!atlas.hidden.has(r.i))
+ // A few places are out of the search as duplicates but keep their code.
+ const place=code=>{const r=atlas.keys.get(code);return inTown(r)?r:null}
+ mine.items=mine.items.filter(([code])=>place(code))
+ function doors(code){
+  if(!ways.has(code)){foot??=network();const r=place(code);ways.set(code,r&&foot.near(r.x,r.z))}
+  return ways.get(code)
+ }
+ // The own day in the same shape as the ready ones: {route,stops}.
+ function ownPlan(id){
+  const {items,first}=days[id],day=today(),key=JSON.stringify([id,items,first,start,day])
+  if(built?.key===key)return built
+  const at=items.map(([code])=>doors(code)),rise=(a,b)=>max(0,height(b.x,b.z)-height(a.x,a.z))
+  const stays=items.map(i=>i[1]),known=items.map(([code])=>facts(code)),seen=new Map()
+  const codes=items.map(i=>i[0]).join()
+  if(found?.codes!==codes)found={codes,lines:at.map(a=>foot.routes(a,at))}
+  const {lines}=found,legs=lines.map((row,i)=>row.map((way,j)=>leg(way.length,rise(at[i],at[j]))))
+  const order=bestOrder(legs,stays,start,(i,from,to)=>{
+   const k=i+'.'+from
+   if(!seen.has(k)){const v=stays[i]?visitState(known[i],day,from,to):null;seen.set(k,v?.state==='closed'?150:v?.state==='short'?45:0)}
+   return seen.get(k)
+  },items.findIndex(i=>i[0]===first))
+  const points=[],stops=[]
+  for(const [n,i] of order.entries()){
+   const way=n?lines[order[n-1]][i]:null
+   points.push(...(way?.points.slice(1)??[[at[i].x,at[i].z]]))
+   const r=place(items[i][0])
+   stops.push({code:items[i][0],index:points.length-1,x:r.x,z:r.z})
+  }
+  const lengths=[0]
+  for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]))
+  const route={id,points,lengths,length:lengths.at(-1),stops}
+  for(const [i,s] of stops.entries()){
+   s.distance=lengths[s.index]
+   if(!i)continue
+   const metres=s.distance-stops[i-1].distance
+   s.minutes=metres?walkMinutes(route,stops[i-1].distance,s.distance,height):0
+   const far=leg(metres,max(0,(s.minutes-metres/67)*10))
+   if(far.ride){s.minutes=far.minutes;s.ride=true}
+  }
+  return built={key,route,stops:order.map(i=>[items[i][1]]),
+   title:id==='my'?['Мой день','My day','我的一天','Benim günüm']:['День по ссылке','A shared day','分享的行程','Paylaşılan gün'],
+   about:id==='my'?['Порядок подобран так, чтобы меньше ходить и попасть в часы работы.','The order keeps the walking short and fits the opening hours.','顺序兼顾少走路与开放时间。','Sıra, az yürümek ve çalışma saatlerine uymak için seçildi.']
+    :['Этот день составил другой гость карты.','Another visitor of the map made this day.','此行程由另一位访客制定。','Bu günü haritanın başka bir ziyaretçisi hazırladı.']}
+ }
+ const view=id=>isOwn(id)?ownPlan(id):dayPlans[id],routeOf=id=>isOwn(id)?ownPlan(id).route:dayRoute(id)
+ const tableOf=(id,from)=>isOwn(id)?schedule(routeOf(id),view(id).stops.map(s=>s[0]),from):timetable(id,from,height)
+ const from0=id=>isOwn(id)?360:earliest(id)
+ // The route on the map is of the day as it was, take it away when it changes.
+ function keep(){storeDay(mine);if(trace?.id==='my')clear()}
+ const has=code=>mine.items.some(i=>i[0]===code)
+ function toggle(code){
+  if(has(code)){
+   mine.items=mine.items.filter(i=>i[0]!==code)
+   if(mine.first===code)mine.first=null
+  }else{
+   if(mine.items.length>=ownLimit||!doors(code))return false
+   mine.items.push([code,usualStay(code,place(code).k)])
+  }
+  keep();return true
+ }
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
  const control=(label,fn)=>{const b=el('button','',label);b.type='button';b.onclick=fn;return b}
  title.textContent=heading
@@ -217,22 +284,41 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
  button.hidden=!ids.length
  close.setAttribute('aria-label',t('Закрыть'))
 
+ const places=n=>n+' '+local(n%10===1&&n!==11?'место':n>1&&n<5?'места':'мест',n===1?'place':'places','个地点','yer')
+ const picker=placePicker({records:walkable,known:code=>!!place(code),name,has,toggle,length,control,el,icon,
+  done:()=>choose('my',ownStart),summary:()=>mine.items.length?local('Показать план','Show the plan','查看行程','Planı göster')+' · '+places(mine.items.length):''})
+ function pick(){
+  plan='my';picking=true
+  title.textContent=local('Что посмотреть','What to see','想看什么','Neler görülsün')
+  const back=control('',()=>{mine.items.length?choose('my',ownStart):list();focus()});icon(back,'back',mine.items.length?local('Мой день','My day','我的一天','Benim günüm'):local('Все подборки','All plans','全部行程','Tüm planlar'),true);back.className='dayBack'
+  body.replaceChildren(back);picker(body);body.scrollTop=0
+ }
+ // Take the places of this day into the own one.
+ function adopt(){
+  if(!mine.items.length)mine.first=days[plan]?.first??null
+  for(const [i,s] of routeOf(plan).stops.entries())if(!has(s.code)&&mine.items.length<ownLimit&&doors(s.code))mine.items.push([s.code,view(plan).stops[i][0]])
+  keep();choose('my',ownStart)
+ }
  function list(){
-  plan=null
+  plan=null;picking=false
   title.textContent=heading
   const cards=drive=>ids.filter(id=>!!dayPlans[id].drive===drive).map(id=>{
    const table=timetable(id,dayPlans[id].start,height),route=dayRoute(id),count=route.stops.length-(drive?1:0)
    const total=table.at(-1).leave-dayPlans[id].start+(drive?route.back[1]:0),far=drive?route.stops.reduce((n,s)=>n+s.metres,route.back[0]):route.length
    const card=control('',()=>choose(id));card.className='walkCard'
    card.append(el('strong','',dayPlans[id].title[column]),el('span','',dayPlans[id].about[column]),
-    el('small','','≈ '+length((total>300?15:5)*round(total/(total>300?15:5)))+' · '+metres(far)+' · '+count+' '+local(count>4?'мест':'места','places','个地点','yer')))
+    el('small','','≈ '+length((total>300?15:5)*round(total/(total>300?15:5)))+' · '+metres(far)+' · '+places(count)))
    return card
   })
-  body.replaceChildren(el('h2','',local('Пешком','On foot','步行','Yürüyerek')),...cards(false),el('h2','',local('На машине','By car','驾车','Arabayla')),...cards(true))
+  const own=control('',()=>mine.items.length?choose('my',ownStart):pick());own.className='walkCard dayOwn'
+  const count=mine.items.length
+  own.append(el('strong','',local('Мой день','My day','我的一天','Benim günüm')),el('span','',local('Отметьте, что хочется увидеть. Карта сама составит порядок, время и маршрут.','Tick what you would like to see. The map works out the order, the times and the route.','勾选想看的地方，地图会安排顺序、时间和路线。','Görmek istediklerinizi işaretleyin. Harita sırayı, saatleri ve yolu düzenler.')),
+   el('small','',count?places(count):local('Собрать свой день','Make your own day','制定行程','Kendi gününüzü kurun')))
+  body.replaceChildren(own,el('h2','',local('Пешком','On foot','步行','Yürüyerek')),...cards(false),el('h2','',local('На машине','By car','驾车','Arabayla')),...cards(true))
   body.scrollTop=0
  }
  const today=()=>shiftDay(moscowClock(),offset)
- function choose(id,from=null){plan=id;moved=from!==null;start=from??usualStart(id,today());draw();body.scrollTop=0}
+ function choose(id,from=null){plan=id;picking=false;moved=from!==null;start=from??usualStart(id,today());draw();body.scrollTop=0}
  const dayLabel=n=>{
   if(n<2)return n?local('Завтра','Tomorrow','明天','Yarın'):local('Сегодня','Today','今天','Bugün')
   const d=shiftDay(moscowClock(),n)
@@ -249,30 +335,30 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   return line
  }
  function draw(){
-  const {title:names,about,stops,drive,sun,note,jeep}=dayPlans[plan],day=today(),shown=trace?.id===plan,route=dayRoute(plan),table=timetable(plan,start,height)
+  const {title:names,about,stops,drive,sun,note,jeep}=view(plan),day=today(),shown=trace?.id===plan,route=routeOf(plan),table=tableOf(plan,start),editable=plan==='my'
   title.textContent=names[column]
   const back=control('',()=>{list();focus()});icon(back,'back',local('Все подборки','All plans','全部行程','Tüm planlar'),true);back.className='dayBack'
   const when=el('div','dayWhen'),days=el('select'),earlier=control('−',()=>shift(-30)),clock=el('output','',clockText(start)),later=control('+',()=>shift(30))
   days.setAttribute('aria-label',local('День','Day','日期','Gün'))
   for(let i=0;i<7;i++){const o=el('option','',dayLabel(i));o.value=i;days.append(o)}
   days.value=offset
-  days.onchange=()=>{offset=Number(days.value);if(!moved)start=usualStart(plan,today());draw();body.querySelector('select').focus()}
+  days.onchange=()=>{offset=Number(days.value);if(!moved&&!isOwn(plan))start=usualStart(plan,today());draw();body.querySelector('select').focus()}
   earlier.setAttribute('aria-label',local('Начать раньше','Start earlier','提前出发','Daha erken başla'))
   later.setAttribute('aria-label',local('Начать позже','Start later','推迟出发','Daha geç başla'))
-  earlier.disabled=start<=earliest(plan);later.disabled=start>=1200
+  earlier.disabled=start<=from0(plan);later.disabled=start>=1200
   when.append(days,earlier,clock,later)
   const rows=el('ol','dayStops')
   for(const [i,row] of table.entries()){
-   if(i)rows.append(el('li','dayWalk',(drive?local('На машине ','Drive ','驾车 ','Araçla '):local('Пешком ','Walk ','步行 ','Yürüyüş '))+metres(row.metres)+' · '+length(row.walk)))
+   if(i)rows.append(el('li','dayWalk',(row.ride?local('На такси ','By taxi ','乘出租车 ','Taksiyle '):drive?local('На машине ','Drive ','驾车 ','Araçla '):local('Пешком ','Walk ','步行 ','Yürüyüş '))+metres(row.metres)+' · '+length(row.walk)))
    const item=el('li'),b=control('',()=>visit(row.code)),head=el('strong','',i+1+'. '+name(row.code))
-   b.append(el('time','',clockText(row.at)),head,el('span','',stops[i][1+column]),...(stops[i][0]?[el('small','',length(stops[i][0]))]:[]))
+   b.append(el('time','',clockText(row.at)),head,...(stops[i][1]?[el('span','',stops[i][1+column])]:[]),...(stops[i][0]&&!editable?[el('small','',length(stops[i][0]))]:[]))
    if(sun&&i===1)b.append(el('span','daySun',local('Рассвет около ','Sunrise about ','日出约 ','Gün doğumu yaklaşık ')+clockText(sunrise(day))))
    const line=status(visitState(facts(row.code),day,row.at,row.leave));if(line)b.append(line)
-   item.append(b);rows.append(item)
+   item.append(b);if(editable)item.append(edit(row.code,stops[i][0]));rows.append(item)
   }
   if(drive)rows.append(el('li','dayWalk',local('Обратно к вокзалу ','Back to the station ','返回火车站 ','Gara dönüş ')+metres(route.back[0])+' · '+length(route.back[1])))
   const show=control('',()=>{if(shown){clear();draw();focus()}else onMap()}),share=control('',()=>{
-   const url=new URL(location.href);url.searchParams.delete('embed');url.hash='tour=day.'+plan+'.'+start;copyView(share,url)
+   const url=new URL(location.href);url.searchParams.delete('embed');url.hash='tour='+(isOwn(plan)?ownLink(days[plan],start):'day.'+plan+'.'+start);copyView(share,url)
   })
   icon(show,shown?'close':'map',shown?local('Убрать с карты','Remove from the map','从地图移除','Haritadan kaldır'):local('Показать на карте','Show on the map','在地图上显示','Haritada göster'),true);show.className='dayShow'
   icon(share,'copy',local('Скопировать ссылку','Copy link','复制链接','Bağlantıyı kopyala'))
@@ -281,12 +367,33 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
    const go=control('',()=>{clear();dismiss();ride(jeep)})
    icon(go,'car',local('Проехать на джипе','Drive it by jeep','乘吉普车游览','Ciple gez'),true);go.className='dayRide';actions.append(go)
   }
+  if(!editable&&!drive){
+   const take=control('',adopt);icon(take,'walk',mine.items.length?local('Добавить в мой день','Add to my day','加入我的行程','Günüme ekle'):local('Изменить под себя','Make it your own','按自己需要修改','Kendinize göre değiştirin'),true);take.className='dayRide';actions.append(take)
+  }
+  if(editable){
+   const more=control('',()=>pick());icon(more,'pin',local('Добавить или убрать места','Add or remove places','增减地点','Yer ekle veya çıkar'),true);more.className='dayRide';actions.append(more)
+   const line=el('label','dayFirst'),begin=el('select')
+   for(const [value,text] of [['',local('Откуда удобнее','Wherever is best','自动选择','En uygun yerden')],...mine.items.map(([code])=>[code,name(code)])]){const o=el('option','',text);o.value=value;begin.append(o)}
+   begin.value=mine.first??'';begin.onchange=()=>{mine.first=begin.value||null;keep();draw();body.querySelector('.dayFirst select').focus()}
+   line.append(el('span','',local('Начать','Start','起点','Başlangıç')),begin);actions.append(line)
+  }
   body.replaceChildren(back,el('p','',about[column]),...(note?[el('p','dayNote dayCare',note[column])]:[]),when,...(isHoliday(day)?[el('p','dayNote',local('Праздничный день: часы работы могут отличаться.','Public holiday: opening hours may differ.','节假日：开放时间可能有变。','Resmî tatil: çalışma saatleri değişebilir.'))]:[]),
    actions,rows,el('p','dayNote',local('Конец около ','Ends about ','约结束于 ','Yaklaşık bitiş ')+clockText(table.at(-1).leave+(drive?route.back[1]:0))+local('. Время пути примерное.','. Travel times are approximate.','。路程时间为估算。','. Yol süreleri yaklaşıktır.')))
  }
+ // Minutes at the place, and a cross to leave it out.
+ function edit(code,stay){
+  const at=body.scrollTop,line=el('div','dayEdit'),item=mine.items.find(i=>i[0]===code)
+  const set=n=>{item[1]=max(0,min(240,stay+n));keep();draw();body.scrollTop=at}
+  const less=control('−',()=>set(stay>60?-30:-10)),more=control('+',()=>set(stay>=60?30:10)),off=control('',()=>{toggle(code);if(mine.items.length)draw();else pick();body.scrollTop=at})
+  less.disabled=!stay;more.disabled=stay>=240
+  less.setAttribute('aria-label',local('Меньше времени','Less time','减少时间','Daha az süre')+': '+name(code));more.setAttribute('aria-label',local('Больше времени','More time','增加时间','Daha çok süre')+': '+name(code))
+  icon(off,'close',local('Убрать','Remove','移除','Çıkar')+': '+name(code))
+  line.append(less,el('output','',stay?length(stay):'0 '+local('мин','min','分钟','dk')),more,off)
+  return line
+ }
  function shift(n){
   const at=body.scrollTop
-  start=max(earliest(plan),min(1200,start+n));moved=true;draw();body.scrollTop=at
+  start=max(from0(plan),min(1200,start+n));moved=true;if(plan==='my')ownStart=start;draw();body.scrollTop=at
   body.querySelector(n<0?'.dayWhen button':'.dayWhen button:last-child').focus()
  }
 
@@ -294,14 +401,14 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
  function onMap(){
   yieldTo()
   clear()
-  const route=dayRoute(plan),layer=el('div');layer.id='dayTrace'
+  const route=routeOf(plan),layer=el('div');layer.id='dayTrace'
   layer.innerHTML='<svg><polyline/><polyline/></svg>'
   const pins=route.stops.map((s,i)=>{const b=el('b','',i+1);b.title=name(s.code);layer.append(b);return b})
   document.body.append(layer)
   trace={id:plan,start,route,layer,pins,key:'',samples:route.points.filter((p,i)=>i%ceil(route.points.length/500)===0||i===route.points.length-1)}
-  bar.replaceChildren(el('strong','',dayPlans[plan].title[column]))
+  bar.replaceChildren(el('strong','',view(plan).title[column]))
   const back=control(local('Список','List','列表','Liste'),()=>{
-   plan=trace.id;start=trace.start
+   plan=trace.id;start=trace.start;picking=false
    panel.hidden=false;button.setAttribute('aria-expanded','true');draw()
   }),off=control('',()=>{clear();focus()})
   icon(off,'close',local('Убрать с карты','Remove from the map','从地图移除','Haritadan kaldır'))
@@ -312,7 +419,7 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   if(!panel.hidden)draw()
   // A link opens the list before the menu unfolds and moves it aside.
   const side=panel.hidden?0:min(innerWidth*.7,max(panel.getBoundingClientRect().right,panel.offsetWidth+288))
-  fit(route.points,bar.offsetHeight+30,dayPlans[plan].drive?undefined:120,side)
+  fit(route.points,bar.offsetHeight+30,view(plan).drive?undefined:120,side)
   refresh();focus()
  }
  function clear(){trace?.layer.remove();trace=null;bar.hidden=true}
@@ -344,7 +451,22 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
  button.onclick=()=>panel.hidden?open():dismiss()
  close.onclick=dismiss
  return {draw:drawTrace,clear,dismiss,
+  // The button on the card of a place.
+  mine:{can:code=>!!place(code),has,toggle(code){
+   const done=toggle(code)
+   if(done&&!panel.hidden){if(picking)pick();else if(plan==='my')mine.items.length?draw():pick();else if(!plan)list()}
+   return done
+  }},
   openLink(value){
+   const own=readOwn(value)
+   if(own){
+    own.items=own.items.filter(([code])=>place(code)&&doors(code))
+    if(!own.items.length)return false
+    const same=JSON.stringify([own.items,own.first])===JSON.stringify([mine.items,mine.first])
+    if(!same)days.shared=own
+    choose(same?'my':'shared',own.start);panel.hidden=false;button.setAttribute('aria-expanded','true');onMap()
+    return true
+   }
    const found=readDay(value)
    if(!found||!ids.includes(found.id))return false
    choose(found.id,found.start);panel.hidden=false;button.setAttribute('aria-expanded','true')
