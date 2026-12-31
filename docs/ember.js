@@ -569,7 +569,7 @@ function breath(head){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function ember(detailed=false){
- density=detailed?3.45:1
+ density=typeof detailed==='number'?detailed:detailed?3.45:1
  const body=group(null,'Ember')
  let seed=29841
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

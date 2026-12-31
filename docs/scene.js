@@ -1,6 +1,6 @@
 import {t,language,distance} from './language.js?v=21323'
 import {seasonalSky,hourKey,shiftMinute,clockText} from './sky-time.js?v=21300'
-import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,releaseOthers} from './special-rides.js?v=21130'
+import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,releaseOthers} from './special-rides.js?v=21328'
 import {dragonPilot} from './dragon-flight.js?v=21130'
 import {dragonSites} from './dragon-sites.js?v=21130'
 let dragon,perches
@@ -506,7 +506,7 @@ import {mapSession} from './map-session.js?v=21200'
 import {farLands,startPoints,farView} from './far-lands.js?v=1'
 import {driverLights} from './driver-lights.js?v=21323'
 let roadLights
-import {excursion} from './excursion.js?v=21323'
+import {excursion} from './excursion.js?v=21328'
 import {pawGround} from './paw-ground.js?v=521'
 import {animals} from './wildlife.js?v=2112'
 import {traveller} from './travellers.js?v=2129'
@@ -584,7 +584,7 @@ function bridgeGround(x,z){
  return bed
 }
 function overBridge(x,z){return !!riverDecks?.at(x,z,2)}
-import {landscape} from './landscape.js?v=21323'
+import {landscape} from './landscape.js?v=21328'
 import {pedestrians} from './pedestrians.js?v=21323'
 import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBusDistrict} from './bus-yard.js?v=21310'
 import {boulevardPair} from './boulevardPair.js?v=6'
@@ -730,7 +730,7 @@ import {atTree} from './winter-boulevard.js?v=21323'
 import {cityEvents,eventViews,festivities} from './city-events.js?v=21323'
 import {forecast,hazeFog,overcast,skies,weatherScene} from './weather.js?v=1'
 import {atmosphere,seasonMaterials,lightPins} from './atmosphere.js?v=21323'
-import {horizon} from './horizon.js?v=21300'
+import {horizon} from './horizon.js?v=21328'
 let updateEarth
 const seasons=['summer','winter','spring','fall']
 let sky,weather,pins,season='summer',winter=false,skyKind='clear',precipitation,events,beforeEvent
@@ -829,7 +829,7 @@ import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,ho
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=21323'
 let honeyData,westHeight,westernGround,honeyDetailGround,honeyWaters,northGround
 import {loadModels} from './model-library.js?v=21130'
-import {citySound} from './sound.js?v=21323'
+import {citySound} from './sound.js?v=21328'
 import {carRadio} from './car-radio.js?v=21323'
 import {driveNavigator} from './drive-navigator.js?v=21323'
 import {miniMap} from './minimap.js?v=21323'
@@ -5487,7 +5487,7 @@ async function travel(id,landing,resume=false){
  const plazaFlight=id==='deloreanPlaza'
  if(plazaFlight)id='delorean'
  if(isSpecial(id)){
-  try{await loadSpecial(id)}
+  try{await loadSpecial(id,touchDevice)}
   catch(e){console.error(e);if(request===tripRequest)alert(t('Загрузить ещё раз'));return}
   if(request!==tripRequest)return
  }
@@ -7046,9 +7046,19 @@ async function start(){
  }).observe(host)
  launch()
 }
-start().catch(e=>{
+start().catch(async e=>{
  journal.note('Ошибка запуска: '+e.message+' · '+String(e.stack).split('\n').slice(0,4).map(line=>line.trim().replace(/https?:\S*\//g,'')).join(' < '))
  startup.finish()
+ // A page kept from before an update may lack a panel the new code expects.
+ // Fetch it again, once, instead of showing an error.
+ try{
+  const key='kislovodsk.refetched'
+  if(!embedded&&e instanceof TypeError&&Date.now()-(sessionStorage.getItem(key)??0)>600000){
+   sessionStorage.setItem(key,Date.now())
+   const response=await fetch(location.pathname,{cache:'reload'})
+   if(response.ok){journal.note('Страница загружена заново');location.reload();return}
+  }
+ }catch{}
  loader.classList.remove('complete')
  status.hidden=false
  status.textContent=t('Ошибка 3D.')+' '+e.message+' '

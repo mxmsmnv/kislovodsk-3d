@@ -21,3 +21,19 @@ test('Offline warmup releases uncached terrain responses and still caches eligib
  assert.deepEqual(released,terrain)
  assert.deepEqual(stored,[scope,scope+'ride.webp'])
 })
+
+test('A visit revalidates the page, so it is never older than its modules',async()=>{
+ const handlers={},asked=[]
+ const scope='https://example.org/map/'
+ const self={registration:{scope},addEventListener:(name,fn)=>{handlers[name]=fn}}
+ const fetch=async(req,init)=>{asked.push([req.url??req,init?.cache]);return new Response('ok')}
+ runInNewContext(readFileSync(new URL('../docs/map-cache.js',import.meta.url),'utf8'),{
+  self,URL,fetch,caches:{open:async()=>({match:async()=>null,put:async()=>{}})}
+ })
+ for(const [url,mode] of [[scope,'navigate'],[scope+'city.json','cors']]){
+  let answer
+  handlers.fetch({request:{url,mode,method:'GET',cache:'default',headers:new Headers()},respondWith:p=>{answer=p},waitUntil(){}})
+  await answer
+ }
+ assert.deepEqual(asked,[[scope,'no-cache'],[scope+'city.json',undefined]])
+})

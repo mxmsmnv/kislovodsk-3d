@@ -134,7 +134,7 @@ function wheels(parent,mat,metal){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function taxi406(detailed=false){
- density=detailed?3.34:1
+ density=typeof detailed==='number'?detailed:detailed?3.34:1
  const body=new T.Group(),car=group(body,'Marseille 406',0,0,.04457)
  const finish=(roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({
   vertexColors:true,side:T.DoubleSide,roughness,metalness,...extra})

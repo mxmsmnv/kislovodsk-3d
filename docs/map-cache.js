@@ -34,7 +34,9 @@ self.addEventListener('fetch',event=>{
    if(cached)return cached
   }
   try{
-   const result=await fetch(req)
+   // After an update the page must not be older than the modules it asks for.
+   const result=await(req.mode==='navigate'&&req.cache==='default'?
+    fetch(req.url,{cache:'no-cache',credentials:'same-origin',redirect:'manual'}):fetch(req))
    if(cache&&storable(result)){
     writing=cache.put(req,result.clone()).catch(()=>{})
    }

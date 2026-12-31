@@ -503,7 +503,7 @@ function rider(parent,mat){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function fell(detailed=false){
- density=detailed?3.2:1
+ density=typeof detailed==='number'?detailed:detailed?3.2:1
  const body=group(null,'Fell'),beast=group(body,'Beast')
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.66,side:T.DoubleSide})
  const spine=waves(trunk(beast,mat)),head=skull(beast,mat),flap=wings(beast)

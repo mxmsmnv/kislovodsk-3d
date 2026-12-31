@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {dropCanvas} from './memory-diet.js?v=2125'
 
 // NASA Earth Observatory, Blue Marble shaded relief and bathymetry, GIBS EPSG:4326.
 // Ray coordinates are east, up, south. Work in Earth radii to avoid far-plane clipping.
@@ -25,7 +26,16 @@ export function horizon(scene,camera,refresh,imagery,defer=false){
   if(requested)return
   requested=true
   for(const key of ['world','caucasus']){
-  const tx=loader.load(key+'.jpg',()=>{ready++;refresh()})
+  const tx=loader.load(key+'.jpg',()=>{
+   // Half the size is enough for a phone and takes a quarter of the memory.
+   if(defer&&key==='world'){
+    const canvas=document.createElement('canvas')
+    canvas.width=2048;canvas.height=1024
+    const ctx=canvas.getContext('2d')
+    if(ctx){ctx.drawImage(tx.image,0,0,2048,1024);tx.image=canvas;dropCanvas(tx)}
+   }
+   ready++;refresh()
+  })
   tx.colorSpace=T.SRGBColorSpace
   if(key==='world')tx.wrapS=T.RepeatWrapping
    uniforms[key]={value:tx}

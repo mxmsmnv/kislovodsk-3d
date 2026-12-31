@@ -203,7 +203,7 @@ function runningGear(b,m,axles){
 function paint(kind,flip=false){
  if(typeof document==='undefined')return null
  const canvas=document.createElement('canvas')
- const scale=density>1&&kind==='side'?2:1
+ const scale=density>2&&kind==='side'?2:1
  canvas.width=2048*scale;canvas.height=768*scale
  const c=canvas.getContext('2d')
  if(!c)return null
@@ -636,7 +636,7 @@ function suspensionRig(body,mount,alloy,axles){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function monster(detailed=false){
- density=detailed?3.8:1
+ density=typeof detailed==='number'?detailed:detailed?3.8:1
  const body=new T.Group(),eye=[0,2.933,-.071]
  body.name='monster'
  const finish=(roughness,metalness)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness})

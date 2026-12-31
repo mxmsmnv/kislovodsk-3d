@@ -451,7 +451,7 @@ function rider(frame,bars,mat){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function vespa(detailed=false){
- density=detailed?3.35:1
+ density=typeof detailed==='number'?detailed:detailed?3.35:1
  const body=new T.Group(),frame=group(body,'lean',0,0,-.01431)
  const material=(metalness,roughness,emissive=0)=>new T.MeshStandardMaterial({vertexColors:true,metalness,roughness,emissive})
  const mat={

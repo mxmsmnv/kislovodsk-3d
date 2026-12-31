@@ -547,7 +547,7 @@ function driver(body,wheel,matte){
 let density=1
 const cuts=n=>Math.ceil(n*density)
 export function razor(detailed=false){
- density=detailed?3.6:1
+ density=typeof detailed==='number'?detailed:detailed?3.6:1
  const root=new T.Group()
  root.name='Razor'
  // Balance splitter and exhaust overhang around the local origin.

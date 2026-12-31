@@ -11,12 +11,12 @@ export const customRoad={
 export const isDragon=id=>id==='ember'||id==='fell'
 export const isSpecial=id=>isDragon(id)||Object.hasOwn(customRoad,id)
 const loaders={
- taxi406:()=>import('./taxi406.js?v=21130'),
- monster:()=>import('./monster.js?v=21130'),
- razor:()=>import('./razor.js?v=21130'),
- vespa:()=>import('./vespa.js?v=21130'),
- fell:()=>import('./fell.js?v=21130'),
- ember:()=>import('./ember.js?v=21130')
+ taxi406:()=>import('./taxi406.js?v=21328'),
+ monster:()=>import('./monster.js?v=21328'),
+ razor:()=>import('./razor.js?v=21328'),
+ vespa:()=>import('./vespa.js?v=21328'),
+ fell:()=>import('./fell.js?v=21328'),
+ ember:()=>import('./ember.js?v=21328')
 }
 const pending=new Map(),ready=new Map()
 export function getRide(id){return ready.get(id)}
@@ -41,9 +41,12 @@ export function releaseOthers(active){
   pending.delete(id);ready.delete(id)
  }
 }
-export function loadSpecial(id){
+// A phone shows the ride a few centimetres wide. The full model takes three
+// million triangles, more than the whole district around it.
+export const phoneDetail=1.4
+export function loadSpecial(id,phone=false){
  if(!pending.has(id))pending.set(id,loaders[id]().then(module=>{
-  const model=finishRide(module[id](true),isDragon(id))
+  const model=finishRide(module[id](phone?phoneDetail:true),isDragon(id))
   model.update({time:0,dt:0,speed:0,steer:0,first:false,night:0,air:isDragon(id)?1:0,action:0,bank:0})
   ready.set(id,model)
   return model
