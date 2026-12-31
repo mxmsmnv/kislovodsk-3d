@@ -1,4 +1,4 @@
-import {sofiaPoint} from './sofia.js?v=1'
+import {sofiaPoint} from './sofia.js?v=21320'
 import {arkhyzStops} from './arkhyz-lifts.js?v=1'
 import {resortWater,resortLifts} from './resort-data.js?v=4'
 import {lifts} from './elbrus-sites.js?v=2'

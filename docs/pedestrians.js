@@ -1,14 +1,12 @@
 import {impacts} from './impact.js?v=21310'
 import {pedestrianSpacing} from './pedestrianSpacing.js?v=356'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
-import {crossingLights} from './walk-signals.js?v=2'
+import {crossingLights} from './walk-signals.js?v=21320'
 import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=2125'
 import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'
-import {crowd,decodeWalks} from './walkers.js?v=3'
-import {loadCharacter,character} from './characters.js?v=2'
-import {readAsset} from './asset-store.js?v=2129'
+import {jointAt,peopleCrowd} from './people.js?v=21320'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -157,21 +155,10 @@ export function crowdDensity(records=[]){
 }
 export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,control,zebras=[],benches=[],vehicle,records){
  const density=records?crowdDensity(records):()=>1
- let closePeople,hikers,hikerCount=0
- const hikerLimit=touchDevice?5:12
- const hikerPose=new T.Object3D()
- if(typeof Image!=='undefined'&&typeof DecompressionStream!=='undefined'){
-  loadCharacter('hiker').then(asset=>{
-   if(!asset)return
-   hikers=character(asset,hikerLimit)
-   hikers.mesh.name='Пешеходы · туристы'
-   scene.add(hikers.mesh)
-  })
- }
- // The map remains usable on slow connections or a failed model request.
- const ready=typeof window==='undefined'?null:readAsset(new URL('./walk.bin?v=1',import.meta.url))
-  .then(bytes=>{closePeople=crowd(scene,touchDevice,decodeWalks(bytes))})
-  .catch(error=>console.warn('Упрощённые модели пешеходов',error))
+ // The map remains usable on slow connections or a failed model request:
+ // simple figures stand in for anyone whose model is missing.
+ const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice)
+ const ready=cast?.ready??null
  const roads=control&&carriageway(map)
  const crossings=control?crosswalks(control,zebras,roads,obstacles):[]
  const benchDensity=benches.map(({x,z})=>density(x,z))
@@ -216,6 +203,14 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(walk.deck==null&&(obstacles.blocked(x,z)||!w.strict&&roads?.(x,z)))return NaN
   return deckLevel(walk.deck,x,z)??obstacles.ground(x,z)
  }
+ function leash(w,part,t,phase,hand,dx,dz,size,sx,sz){
+  const {x,y,z,seed,walk}=w
+  const ground=(r,f)=>walk.deck!=null?0:(obstacles.ground(x+size*(dz*r+dx*f),z+size*(-dx*r+dz*f))-y)/size
+  const safe=(r,f)=>Number.isFinite(passable(w,x+size*(dz*r+dx*f),z+size*(-dx*r+dz*f)))
+  const {r,f}=companion(part,t,phase,seed,hand,ground,walk.width,safe)
+  matrix.set(.23,0,0,x+size*(dz*r+dx*f),.23*sx,1,.23*sz,y+size*ground(r,f)+.022,0,0,.23,z+size*(-dx*r+dz*f),0,0,0,1)
+  shadows.setMatrixAt(shadows.count++,matrix)
+ }
  function draw(w,t,cold){
   const {x,y,z,yaw,speed,seed,range,walk}=w
   const dx=sin(yaw),dz=cos(yaw),size=sizeFor(seed,w.child)
@@ -237,6 +232,14 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    const i=bodies.count++
    bodies.setMatrixAt(i,matrix);bodies.setColorAt(i,color.setHex(col))
   }
+  if(w.seated&&cast?.count){
+   const type=modelType(w),number=cast.pick(type<4,hash(seed+17),type===4),asset=cast.models.get(number)?.asset
+   const scale=asset?1.77*(.6+.42*size)*(type<4?.95:1)/asset.height:1
+   if(asset&&cast.draw({x,y:y+.49-.085*size-.47*scale,z,yaw},number,'sit',t/6+hash(seed),{scale,range,color:hash(seed+14)<.45?0xffffff:top})){
+    if(cold)part(0,.49/size+(asset.info.rest[5][1]-.36)*scale/size+.02,0,.225,.18,.26,top)
+    return
+   }
+  }
   if(w.seated){
    const sway=sin(t*.69+seed)*.014
    part(0,.49/size,0,.34,.17,.29,legs)
@@ -254,7 +257,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    }
    return
   }
-  if(range>135){
+  if(range>(touchDevice?95:150)){
    part(0,1.2,0,.48,.69,.31,top)
    part(0,1.64,.04,.25,.31,.24,cap?top:head)
    for(const side of [-1,1])part(side*.106,.47,0,.17,.94,.18,legs,side*.33*sin(2*PI*phase))
@@ -264,30 +267,35 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   const sz=walk.deck!=null?0:(obstacles.ground(x,z+.32)-obstacles.ground(x,z-.32))/.64
   matrix.set(.32,0,0,x,.32*sx,1,.32*sz,y+.022,0,0,.32,z,0,0,0,1)
   shadows.setMatrixAt(shadows.count++,matrix)
-  if(hikers&&hikerCount<hikerLimit&&range<(touchDevice?19:28)&&!w.owner&&!trekking&&!w.child&&
-   (walk.park||hash(seed+17)<.54)){
-   hikerPose.position.set(x,y,z)
-   hikerPose.rotation.y=yaw
-   hikerPose.scale.setScalar(size)
-   hikerPose.updateMatrix()
-   hikers.mesh.setMatrixAt(hikerCount,hikerPose.matrix)
-   hikers.mesh.setColorAt(hikerCount,color.setHex(pick([0xffffff,0xd9c5ee,0xf1dcb4,0xb9cece],12)))
-   hikers.pose(hikerCount,w.idle?'idle':'walk',w.idle?t/5+hash(seed):phase)
-   hikerCount++
-   return
-  }
-  if(closePeople&&!cold&&!w.owner&&!trekking&&range<(touchDevice?54:83)){
-   const type=modelType(w)
-   if(closePeople.draw(w,type,top,legs,face,head,shoe,size,phase,sx,sz)){
-    if(pack&&(walk.park||w.child)&&type!==3){
-     const level=w.child?1.24+bob:(type<4?1.19:1.28)/size**.6+bob
-     const fabric=pick([0x2d4d60,0x774636,0x455541,0x374153],13)
-     part(0,level,-.174,.316,.43,.184,fabric,-.074)
-     part(0,level-.073,-.253,.254,.185,.076,0x26323b)
-     part(0,level+.109,-.25,.252,.032,.03,0xd1aa78)
-     for(const side of [-1,1])part(side*.114,level+.17,-.075,.051,.065,.19,fabric)
+  if(cast?.count){
+   const type=modelType(w),number=cast.pick(type<4,hash(seed+17),type===4)
+   const clip=w.owner?'lead':w.child?w.idle?'kidIdle':'kidWalk':w.idle?hash(seed+19)<.5?'look':'idle':trekking?'trek':'walk'
+   const asset=cast.models.get(number)?.asset
+   if(asset){
+    const height=w.child?1.74*size/1.2:1.77*(.6+.42*size)*(type<4?.95:1),scale=height/asset.height
+    const step=w.idle?t/7+hash(seed):(w.elapsed??t)*speed/(asset.stride*scale)+hash(seed+6)
+    const coat=type===4||w.child&&hash(seed+14)<.3||!w.child&&hash(seed+14)<.45?0xffffff:top
+    if(cast.draw(w,number,clip,step,{scale,range,color:coat,sx,sz})){
+     const ratio=scale/size,h=asset.info.rest[5][1]*ratio,b=asset.info.rest[3][1]*ratio
+     if(cold){
+      const k=ratio*(w.child?1.2:1)
+      part(0,h+.122*k,-.004,.222*k,.17*k,.262*k,top);part(0,h+.205*k,-.02*k,.058*k,.058*k,.058*k,legs)
+      part(0,h-.055*k,.0,.24*k,.1*k,.25*k,legs,-.1)
+     }
+     if(pack&&!w.owner&&(walk.park||w.child)){
+      const fabric=pick([0x2d4d60,0x774636,0x455541,0x374153],13)
+      part(0,b+.03,-.2*ratio,.316,.43,.184,fabric,-.05)
+      part(0,b-.05,-.285*ratio,.254,.185,.076,0x26323b)
+      for(const side of [-1,1])part(side*.114,b+.17,-.06,.051,.09,.24,fabric)
+     }
+     if(clip==='trek')for(const [side,joint] of [[1,9],[-1,13]]){
+      // The pole leans back from the hand and touches the path behind.
+      const [r,h,f]=jointAt(asset,clip,step,joint).map(v=>v*ratio),lift=max(0,f-.1)*.35,back=.42
+      part(r+side*.02,(h+lift)/2,f+.09-back/2,.022,hypot(h-lift,back),.022,0x303b42,Math.atan2(back,h-lift))
+     }
+     if(w.owner)leash(w,part,t,w.idle?.25:step*1.33/1.22,asset.hold.map(v=>v*ratio),dx,dz,size,sx,sz)
+     return
     }
-    return
    }
   }
   const close=range<53
@@ -335,11 +343,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    part(arm,(handH+elbowH)/2,(handF+elbowF)/2,.115,.334,.128,top,low)
    part(arm,handH-.036,handF,.09,.13,.103,cold?legs:face,low)
    if(holding){
-    const ground=(r,f)=>walk.deck!=null?0:(obstacles.ground(x+size*(dz*r+dx*f),z+size*(-dx*r+dz*f))-y)/size
-    const safe=(r,f)=>Number.isFinite(passable(w,x+size*(dz*r+dx*f),z+size*(-dx*r+dz*f)))
-    const {r,f}=companion(part,t,phase,seed,[arm,handH-.036,handF],ground,walk.width,safe)
-    matrix.set(.23,0,0,x+size*(dz*r+dx*f),.23*sx,1,.23*sz,y+size*ground(r,f)+.022,0,0,.23,z+size*(-dx*r+dz*f),0,0,0,1)
-    shadows.setMatrixAt(shadows.count++,matrix)
+    leash(w,part,t,phase,[arm,handH-.036,handF],dx,dz,size,sx,sz)
    }
    if(trekking){
     // The pole is planted during the rearward arm stroke. Let its tip
@@ -475,8 +479,8 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    if(onScreen(w.range))visible.push(w)
    contacts.observe(w,w.key,modelType(w)<4)
   }
-  if(closePeople||visible.length>limit)visible.sort((a,b)=>a.range-b.range)
-  bodies.count=shadows.count=hikerCount=0
+  if(cast||visible.length>limit)visible.sort((a,b)=>a.range-b.range)
+  bodies.count=shadows.count=0
   for(let i=0;i<min(limit,visible.length);i++)draw(visible[i],t,cold)
   for(const mesh of [bodies,shadows]){
    mesh.visible=mesh.count>0
@@ -485,8 +489,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
     a.clearUpdateRanges();a.addUpdateRange(0,mesh.count*a.itemSize);a.needsUpdate=true
    }
   }
-  hikers?.finish(hikerCount)
-  this.active=closePeople?.finish()||bodies.visible||hikerCount>0||!!hit
+  this.active=cast?.finish(cold)||bodies.visible||!!hit
  }
  return {update,ready,roads,enabled:true,active:false,
   blocked(x,z,feet,from){return this.enabled&&contacts.blocked(x,z,feet,from)},

@@ -526,3 +526,22 @@
 Нива, ВАЗ-2101, УАЗ-452, ГАЗель NEXT, ГАЗ-66 и Икарус-280 для поездок построены программно по заводским размерам. Для пропорций и деталей просмотрены фотографии на Wikimedia Commons: [Нива](https://commons.wikimedia.org/wiki/File:2023_Lada_Niva_Urban_green_front.jpg), [Нива сзади](https://commons.wikimedia.org/wiki/File:2025_Lada_Niva_Legend_khaki_rear.jpg), [ВАЗ-2101](https://commons.wikimedia.org/wiki/File:VAZ_2101._Chilonzor-5,_Tashkent,_Uzbekistan_01.jpg), [УАЗ-452](https://commons.wikimedia.org/wiki/File:UAZ_452_front_q.jpg), [УАЗ-452 сзади](https://commons.wikimedia.org/wiki/File:UAZ_452_rear_q.jpg), [ГАЗель NEXT](https://commons.wikimedia.org/wiki/File:GAZ_GAZelle_Next_minibus.jpg), [ГАЗ-66](https://commons.wikimedia.org/wiki/File:GAZ_66.jpg), [Икарус-280](https://commons.wikimedia.org/wiki/File:Ikarus-280Yaroslavl.JPG) и [его правый борт](https://commons.wikimedia.org/wiki/File:Ikarus_280.33C.JPG). Сами снимки в проект не входят.
 
 Белка, кошка, собака, всадник, велосипедист, пешеход, пилоты, квадрокоптер, Ка-62 и Су-27 построены программно. Для пропорций и окраски просмотрены фотографии на Wikimedia Commons: [белка обыкновенная](https://commons.wikimedia.org/wiki/Category:Sciurus_vulgaris_in_Russia), [эстонская гончая](https://commons.wikimedia.org/wiki/Category:Estonian_Hound), [Ка-62](https://commons.wikimedia.org/wiki/Category:Kamov_Ka-62), [Су-27](https://commons.wikimedia.org/wiki/Category:Sukhoi_Su-27). Мелкие детали и надписи условны. Фотографии в состав карты не входят.
+
+## Растительность, дороги, вода и дома
+
+Приёмы отрисовки травы и листвы (`leaf-mips.js`, `city-grass.js`) взяты по мотивам [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), лицензия MIT, © 2026 SamG-Coder and contributors. Текст лицензии: [docs/LICENSE-ProcThreeTree.txt](docs/LICENSE-ProcThreeTree.txt). Текстуры и модели этого проекта в состав карты не входят.
+
+Дорожные знаки (`road-signs.js`) нарисованы программно по типам ГОСТ Р 52290. Знаки «Пешеходный переход» у зебр без собственных знаков расставлены по правилу, а не по съёмке. Отбойники (`guardrail.js`), фонари и светофоры (`street-lamps.js`) условны. Повороты сглажены внутри проезжей части.
+
+Рисунок волн, рек и водопадов (`water-surface.js`) создаётся в браузере.
+
+Облик домов уточнён по панорамам Яндекс Карт 2020–2025 годов: Курортный бульвар, 1 и 2А (на новых картах 2К), улица Горького, 11 (`boulevard-houses.js`) и 26 (`address-buildings.js`). Закрытые от съёмки стороны продолжены в том же ритме.
+
+«Тарелка» в Домбае (`dombay-saucer.js`) построена по фотографиям посетителей и [описанию домов Futuro](https://en.wikipedia.org/wiki/Futuro). Терраса, хижина, тропы и ратрак расположены приблизительно.
+Фотографии и панорамы в состав карты не входят.
+
+## Люди
+
+Пешеходы, туристы, зрители и купальщики (`people-assets/`, `people-models.js`) сделаны из 13 аватаров библиотеки [VALID](https://github.com/xrtlab/Validated-Avatar-Library-for-Inclusion-and-Diversity---VALID), лицензия MIT, © 2022 Tiffany Do. Текст лицензии: [docs/LICENSE-VALID.txt](docs/LICENSE-VALID.txt). Описание: Do, Zelenty, Gonzalez-Franco, McMahan, [VALID: a perceptually validated Virtual Avatar Library for Inclusion and Diversity](https://www.frontiersin.org/articles/10.3389/frvir.2023.1248915), 2023. Имена исходных файлов сохранены в самих моделях.
+
+Сетки и текстуры уменьшены программой `tools/bake-people.mjs`. Рюкзак, зимняя одежда, перекраска верха и детские пропорции добавлены в этом проекте. Движения (`people-motion.js`) рассчитаны программно. Прежние модели `walk.bin` и `characters/hiker` на карте больше не показываются.
