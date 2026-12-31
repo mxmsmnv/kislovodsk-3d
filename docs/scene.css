@@ -1979,8 +1979,10 @@ body:has(#dayMenu:not([hidden])) #dayBar{display:none!important}
  body,body *,body *::before,body *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#airRadio,#carRadio,aside){--tint:#f6f8f6f2}
  body.night :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#airRadio,#carRadio,aside){--tint:#1b2c36f2}
- body :is(#full,#fps,#card,#tip,nav #cameraPad.guided>#airspeed,nav #cameraPad.guided>#altitude){background:#f6f8f6e6}
- body.night :is(#full,#fps,#card,#tip,nav #cameraPad.guided>#airspeed,nav #cameraPad.guided>#altitude){background:#1b2c36e6}
+ body :is(#full,#fps,#card,#tip,#jetLever:not([hidden]),nav #cameraPad.guided>#airspeed,nav #cameraPad.guided>#altitude){background:#f6f8f6e6}
+ body.night :is(#full,#fps,#card,#tip,#jetLever:not([hidden]),nav #cameraPad.guided>#airspeed,nav #cameraPad.guided>#altitude){background:#1b2c36e6}
+ /* Keyboard hints are of no use here and used to cover the speed. */
+ #jetLever .pitchGuide{display:none}
  /* A held finger steers. It must not select the labels. */
  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  :is(input,textarea,[contenteditable],#placeGuide p,#journalText){-webkit-user-select:text;user-select:text}

@@ -1,9 +1,9 @@
 import {waterCode,waterUniforms} from './water-surface.js?v=21323'
 import {elbrusBounds} from './elbrus-places.js?v=4'
-import {cliffProjection} from './crags.js?v=16'
+import {cliffProjection} from './crags.js?v=21329'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
-import {dropCanvas} from './memory-diet.js?v=2125'
+import {dropCanvas} from './memory-diet.js?v=21329'
 
 // Estimate local concavity and sky exposure from the actual survey edges.
 // A planar slope has zero curvature even if its elevation changes rapidly.

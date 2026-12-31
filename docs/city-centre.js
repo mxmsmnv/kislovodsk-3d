@@ -1,6 +1,6 @@
 // Local axes follow Pobedy from its southern driveway. The river passes
 // beneath the paved forecourt between the two access roads.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const angle=Math.atan2(-63,27),c=Math.cos(angle),s=Math.sin(angle)
 function world(u,w){return [-240+c*u-s*w,-1027+s*u+c*w]}
 export function mallGrade(x,z,y){

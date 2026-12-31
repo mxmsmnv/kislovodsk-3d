@@ -1,3 +1,4 @@
+import {roadCells} from './road-cells.js?v=1'
 import {kmvNetwork} from './kmv-network.js?v=1'
 import {stationRoads,railRoadFixes} from './rail-data.js?v=5'
 import {airportLine,airportCity,airportBranches} from './airport-data.js?v=1'
@@ -105,20 +106,12 @@ export const airportStops=[
 ]
 
 // Separate carriageways, including the ramps. Keep elevations distinct at bridges.
-const cells=new Map()
-const key=(x,z)=>Math.floor(x/100)*1024+Math.floor(z/100)
+const cells=roadCells(1024)
 function index(axis,width,name){
- for(let i=1;i<axis.length;i++){
-  const [x,z,h]=axis[i-1],[u,v,y]=axis[i],dx=u-x,dz=v-z,len2=dx*dx+dz*dz
-  if(!len2)continue
-  const segment={x,z,h,dx,dz,dy:y-h,len2,width,name,through:axis===airportLine}
-  for(let a=Math.floor((Math.min(x,u)-10)/100);a<=Math.floor((Math.max(x,u)+10)/100);a++)
-   for(let b=Math.floor((Math.min(z,v)-10)/100);b<=Math.floor((Math.max(z,v)+10)/100);b++){
-    const k=a*1024+b
-    if(!cells.has(k))cells.set(k,[])
-    cells.get(k).push(segment)
-   }
- }
+ cells.add(axis,10,([x,z,h],[u,v,y])=>{
+  const dx=u-x,dz=v-z,len2=dx*dx+dz*dz
+  return len2?{x,z,h,dx,dz,dy:y-h,len2,width,name,through:axis===airportLine}:null
+ })
 }
 index(airportLine,7.6,airportRoad)
 for(const [n,w,p] of stationRoads)index(p,w,n)
@@ -159,7 +152,7 @@ export function connectCityRoads(roads,terrain){
 }
 export function airportAt(x,z,extra=0,throughOnly=false,deck){
  let hit,best=Infinity
- for(const s of cells.get(key(x,z))||[]){
+ for(const s of cells.at(x,z)||[]){
   if(throughOnly&&!s.through)continue
   const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.len2))
   const d=hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)

@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {dropCanvas,onPhone} from './memory-diet.js?v=21329'
 import {interiors,paintCabin,paintHub,paintInstruments} from './cabin-art.js?v=374'
 
 // A dedicated near pass keeps the steering column, glass and controls independent
@@ -51,7 +52,8 @@ function assembly(spec){
   c.translate(-x,-y)
   return {c,map,m}
  }
- const art=layer(-650,-400,2900,1600,835)
+ const art=layer(-650,-400,2900,1600,835,onPhone()?.5:1)
+ dropCanvas(art.map)
  paintCabin(art.c,spec)
  // Fine grain and reflected skylight soften the moulded dashboard surfaces.
  const texture=art.c

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {outcrop} from './crags.js?v=16'
-import {roadAt} from './jily.js?v=37'
+import {outcrop} from './crags.js?v=21329'
+import {roadAt} from './jily.js?v=21329'
 
 // The southwest escarpment of Bermamyt, about two kilometres long.
 // s runs southeast along the plateau, v across it towards the valley.

@@ -1,5 +1,5 @@
 // Distances on Zhukovskogo are eastings. Positive offsets face south.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {sin,cos,atan2,PI}=Math
 function at(r,x,d){
  const a=r[x<958?57:1784][2]

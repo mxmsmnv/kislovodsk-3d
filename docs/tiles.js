@@ -101,9 +101,33 @@ export function terrainTiles(scene,lands,near,roads){
  }
 }
 
+// A detail throws a visible shadow only when its two larger sides cover the
+// shadow map. The middle side of the box decides: a long thin rail does not.
+function partSizes(mesh){
+ const g=mesh.geometry,a=mesh.instanceMatrix.array
+ if(!g.boundingBox)g.computeBoundingBox()
+ const side=g.boundingBox.getSize(new T.Vector3()).toArray()
+ return Float32Array.from({length:mesh.count},(_,i)=>{
+  const s=side.map((w,k)=>w*Math.hypot(a[16*i+4*k],a[16*i+4*k+1],a[16*i+4*k+2])).sort((p,q)=>p-q)
+  return s[1]
+ })
+}
+// The instances go from large to small, so a shorter count leaves out the rest.
+export function shadowLimit(mesh,sizes){
+ let whole=mesh.count
+ mesh.onBeforeShadow=(renderer,object,camera,shadow)=>{
+  whole=mesh.count
+  const limit=(shadow.right-shadow.left)/2048
+  let lo=0,hi=Math.min(whole,sizes.length)
+  while(lo<hi){const mid=(lo+hi)>>1;if(sizes[mid]>=limit)lo=mid+1;else hi=mid}
+  mesh.count=lo
+ }
+ mesh.onAfterShadow=()=>{mesh.count=whole}
+}
+
 // Subdivide dense static batches without changing their distance thresholds.
 // Each piece keeps its own sphere for the camera and the shadow frustum.
-export function cityParts(mesh){
+export function cityParts(mesh,phone=false){
  const g=mesh.geometry
  if((g.index?.count??g.attributes.position.count)*mesh.count<42000)return [mesh]
  const a=mesh.instanceMatrix.array,color=mesh.instanceColor
@@ -115,8 +139,11 @@ export function cityParts(mesh){
  }
  if(bins.size===1)return [mesh]
  const parts=[]
+ const sizes=phone&&mesh.castShadow?partSizes(mesh):null
  for(const ids of bins.values()){
+  if(sizes)ids.sort((i,j)=>sizes[j]-sizes[i])
   const m=new T.InstancedMesh(g,mesh.material,ids.length)
+  if(sizes)shadowLimit(m,Float32Array.from(ids,i=>sizes[i]))
   m.castShadow=mesh.castShadow;m.receiveShadow=mesh.receiveShadow
   m.userData={...mesh.userData}
   if(mesh.userData.labels)m.userData.labels=ids.map(i=>mesh.userData.labels[i])

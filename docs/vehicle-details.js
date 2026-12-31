@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {dropCanvas,onPhone} from './memory-diet.js?v=21329'
 import {plateGlyphs} from './plate-glyphs.js?v=1'
 
 const {abs,atan2,cos,max,min,sin,PI}=Math
@@ -50,7 +51,8 @@ let atlas
 function plateAtlas(){
  if(atlas)return atlas
  const canvas=document.createElement('canvas')
- canvas.width=columns*260;canvas.height=rows*56
+ const scale=onPhone()?.5:1
+ canvas.width=columns*260*scale;canvas.height=rows*56*scale
  const ctx=canvas.getContext('2d')
  const glyph=plateGlyphsFor(ctx)
  for(let i=0;i<=nivaTile;i++){
@@ -60,6 +62,7 @@ function plateAtlas(){
   const code=three?[403,441,479]:[428,472]
   const divider=three?372:392
   ctx.save()
+  ctx.scale(scale,scale)
   ctx.translate(i%columns*260,Math.floor(i/columns)*56)
   ctx.scale(.5,.5)
   ctx.fillStyle='#e8e8e3'
@@ -82,6 +85,7 @@ function plateAtlas(){
  tex.colorSpace=T.SRGBColorSpace
  tex.anisotropy=8
  atlas=tex
+ dropCanvas(tex)
  return tex
 }
 

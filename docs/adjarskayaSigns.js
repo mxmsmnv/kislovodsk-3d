@@ -1,5 +1,5 @@
 // Locations are fitted to the Аджарская street centerlines using 2025 panoramas.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function adjarskayaSigns(art,height){
  const white='#f9f5e8',blue='#20579a',dark='#2c3033'
  function post(x,z,angle){

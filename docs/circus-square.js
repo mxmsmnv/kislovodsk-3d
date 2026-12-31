@@ -1,5 +1,5 @@
 // Local axes along Pobedy towards the north and across it towards the circus.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const angle=Math.atan2(-64,17),c=Math.cos(angle),s=Math.sin(angle)
 export function circusPaving(x,z){
  const u=c*(x+84)+s*(z+1505),w=c*(z+1505)-s*(x+84)

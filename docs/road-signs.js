@@ -3,7 +3,7 @@
 // neighbourhood share a single draw call, and the cell number travels in the
 // instance colour, so no extra attribute or material is needed.
 import * as T from './three.module.min.js'
-import {dropCanvas} from './memory-diet.js?v=2125'
+import {dropCanvas} from './memory-diet.js?v=21329'
 
 const {PI,sqrt,cos,sin}=Math
 export const signKinds=['crossing','crossingBright','hump','humpBright','humpInfo','children','childrenBright','yield',
@@ -145,7 +145,7 @@ export function signPlate(){
 export function signMaterial(compact=false){
  const map=new T.CanvasTexture(signAtlas())
  map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=compact?4:8
- if(!compact)dropCanvas(map)
+ dropCanvas(map)
  const material=new T.MeshLambertMaterial({map,alphaTest:.45})
  material.onBeforeCompile=shader=>{
   shader.vertexShader='varying float signFront;\n'+shader.vertexShader

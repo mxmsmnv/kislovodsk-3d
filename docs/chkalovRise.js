@@ -1,6 +1,6 @@
 // Northbound on Chkalova, southbound on Kuibysheva. Keep traffic splines
 // and the crossing at the school fixed when widening the shoulders.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {PI,hypot,atan2}=Math
 function point(r,id,n,d=0){
  const a=r[id][2],s=id===2275?1:-1

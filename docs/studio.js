@@ -2,14 +2,14 @@ import * as T from './three.module.min.js'
 import {bladeGeometry,bladeMaterial} from './grass-blades.js?v=21320'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {applyBark} from './bark.js?v=1'
-import {rockMaterial} from './crags.js?v=16'
+import {rockMaterial} from './crags.js?v=21329'
 import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=21320'
 import {gardenCrown,gardenMaterial,parkShrub} from './garden-crowns.js?v=8'
-import {signPlate,signMaterial} from './road-signs.js?v=1'
+import {signPlate,signMaterial} from './road-signs.js?v=21329'
 import {architectureMaterial} from './architecture-material.js?v=5'
-import {cityParts} from './tiles.js?v=521'
+import {cityParts} from './tiles.js?v=21329'
 import {PackedValues} from './packed-values.js?v=2120'
-import {dropCanvas} from './memory-diet.js?v=2125'
+import {dropCanvas} from './memory-diet.js?v=21329'
 const {cos,sin,PI,floor,hypot,max,min}=Math
 // Keep both ends on the original attachment points. The lower rings form
 // buttress roots, while the middle rings bend around the axis of the tree.
@@ -242,7 +242,7 @@ export function studio(scene,record,compact=false){
    if(key==='walls')m.userData.roofParts=true
    if(labels)m.userData.labels=labels
    m.castShadow=geo!=='roadSign'&&geo!=='parkGrass'&&geo!=='shrubFlower'&&geo!=='parkShrub'&&(far>900||layer==='trees')&&layer!=='water'&&!lit;m.receiveShadow=true;m.computeBoundingSphere()
-   const parts=cityParts(m)
+   const parts=cityParts(m,compact)
    for(const part of parts){part.userData.staticCity=true;part.matrixAutoUpdate=false;scene.add(part)}
    groups.push({parts,layer,far,bounds:m.boundingSphere,shrub:geo==='parkShrub'})
   }

@@ -187,9 +187,24 @@ export function gpuParking(renderer,root){
  return {collect,send,finish}
 }
 
+// Phones and tablets: a small screen and a tight limit on memory.
+export const onPhone=()=>typeof matchMedia==='function'&&matchMedia('(hover:none) and (pointer:coarse)').matches
+
 // A painted canvas is needed only until its texture reaches the GPU.
 export function dropCanvas(texture){
  texture.onUpdate=()=>{texture.image.width=texture.image.height=0}
+}
+
+// A large picture at half the size takes a quarter of the memory. Call this
+// from the loader, before the first upload.
+export function shrinkPicture(texture,scale=.5){
+ const {image}=texture,canvas=document.createElement('canvas')
+ canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale)
+ const c=canvas.getContext('2d')
+ if(!c)return
+ c.drawImage(image,0,0,canvas.width,canvas.height)
+ texture.image=canvas
+ dropCanvas(texture)
 }
 
 // WebGL reads a zero length as "up to the end of the array", so an empty

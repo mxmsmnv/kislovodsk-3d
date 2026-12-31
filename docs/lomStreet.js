@@ -1,6 +1,6 @@
 // Lomonosova, estimated from street views. The centreline runs from
 // Krylova towards Katykhina. On the middle stretch use z as the station.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {atan2,sin,cos,PI,hypot}=Math
 function at(r,n,d=0){
  const a=r[362][2]

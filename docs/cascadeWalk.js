@@ -1,5 +1,5 @@
 // Measured relative to the local road axes; offsets and bay counts are estimates.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 function edge(a,i,d){
  const dx=a[i+2]-a[i],dz=a[i+3]-a[i+1],k=d/Math.hypot(dx,dz)
  return [a[i]-dz*k,a[i+1]+dx*k,Math.atan2(dz,dx)]

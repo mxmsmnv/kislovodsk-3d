@@ -1,10 +1,11 @@
+import {roadCells} from './road-cells.js?v=1'
 import {elbrusAir,inElbrus} from './elbrus-places.js?v=4'
 import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
 import {resortStreets} from './resort-data.js?v=4'
 import {maraLine,maraStreets} from './mara-data.js?v=3'
 import {maraWest,maraNorth,maraSouth,inMara,maraStops,maraGuide} from './mara.js?v=7'
 import {railPoints,railRouteStops} from './rail-corridor.js?v=4'
-import {inAirport,airportWest,airportEast,airportNorth,airportStops,landing} from './airport.js?v=7'
+import {inAirport,airportWest,airportEast,airportNorth,airportStops,landing} from './airport.js?v=21329'
 import {fallStops} from './karakaya.js?v=1'
 import {fallPath} from './karakaya-data.js?v=1'
 import {labLine} from './labyrinth-data.js?v=1'
@@ -187,22 +188,12 @@ export function registerBermamytView(places,atlas){
  }
 }
 
-const cell=(x,z)=>Math.floor(x/100)*2048+Math.floor(z/100)
-const segments=new Map()
+const segments=roadCells(2048)
 const approach=[]
 const driveTracks=[]
 export function indexRoad(points,foot=false,access=false){
  if(!foot)driveTracks.push(points)
- for(let i=1;i<points.length;i++){
-  const [x,z]=points[i-1],[u,v]=points[i]
-  const margin=access?66:8
-  for(let a=Math.floor((Math.min(x,u)-margin)/100);a<=Math.floor((Math.max(x,u)+margin)/100);a++)
-   for(let b=Math.floor((Math.min(z,v)-margin)/100);b<=Math.floor((Math.max(z,v)+margin)/100);b++){
-    const key=a*2048+b
-    if(!segments.has(key))segments.set(key,[])
-    segments.get(key).push([points[i-1],points[i],foot,access])
-   }
- }
+ segments.add(points,access?66:8,(from,to)=>[from,to,foot,access])
 }
 indexRoad(line)
 indexRoad(labLine)
@@ -247,7 +238,7 @@ export function connectApproach(path,height){
 }
 // Vehicle and pedestrian heights use the same graded centre line as the asphalt.
 export function roadAt(x,z,limit=4.1,walking=false){
- const candidates=segments.get(cell(x,z))
+ const candidates=segments.at(x,z)
  if(!candidates)return
  let best=limit*limit,hit,share=0
  // Called for every terrain vertex. Avoid temporary objects in the loop.
@@ -272,7 +263,7 @@ export function roadAt(x,z,limit=4.1,walking=false){
 // centrelines. Interpolate the nearby road profiles and blend the shoulder
 // into the terrain. Keep roadAt's nearest-segment result for steering.
 export function roadGrade(x,z,ground){
- const candidates=segments.get(cell(x,z))
+ const candidates=segments.at(x,z)
  if(!candidates)return ground
  let weight=0,level=0,nearest=Infinity
  for(let i=0;i<candidates.length;i++){

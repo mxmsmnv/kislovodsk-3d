@@ -1,4 +1,4 @@
-import {local} from './guide-layer.js?v=21326'
+import {local} from './guide-layer.js?v=21329'
 
 // Buildings the visitor can enter: guide code, place on the map and how
 // close the viewpoint has to be before the button appears.

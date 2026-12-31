@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {readAsset} from './asset-store.js?v=2129'
-import {tintGlazing} from './vehicle-details.js?v=2129'
+import {tintGlazing} from './vehicle-details.js?v=21329'
 import {lensFor} from './vehicle-optics.js?v=2113'
 const {max}=Math
 

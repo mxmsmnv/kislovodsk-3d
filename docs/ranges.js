@@ -1,4 +1,4 @@
-import {kmvBounds} from './kmv.js?v=4'
+import {kmvBounds} from './kmv.js?v=21329'
 import {elbrusBounds} from './elbrus-places.js?v=4'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'

@@ -1,4 +1,4 @@
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {PI,sin,cos,hypot,atan2}=Math
 // Chainage follows the eastbound centreline, positive offset to the south.
 function site(r,n,d){

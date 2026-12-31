@@ -1,5 +1,5 @@
 // Roadside details visible on the 2025 panoramas of Shkolnaya.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function schoolSigns(art,height){
  const red='#bb3730',white='#f4f0e6',ink='#242627',steel='#737776'
  art.level('land',340)

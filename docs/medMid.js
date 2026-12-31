@@ -1,6 +1,6 @@
 // Героев Медиков, от дома 11 до Ленинградской. Малые формы
 // привязаны к краям фасадов и переходам, размеры приблизительные.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function medMid(art,height,r,p,b){
  const {atan2,sin,cos,PI}=Math
  const pale='#e9e6d9',glass='#526676',iron='#353b3d',metal='#888780'

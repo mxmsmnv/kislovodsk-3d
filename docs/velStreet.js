@@ -1,4 +1,4 @@
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {PI,sin,cos,hypot,atan2}=Math
 function site(r,id,n,d){
  const a=r[id][2],j=id===54?1:0

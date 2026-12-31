@@ -1,5 +1,5 @@
 // Западная часть Островского. Размеры школьной ограды, построек и площадок приблизительные.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function ostWest(art,height,r,p,b){
  const {PI,atan2,sin,cos,hypot,ceil}=Math
  const cream='#ede5d1',iron='#363b3c',tin='#757874',yellow='#e2aa36'

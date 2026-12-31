@@ -1,4 +1,4 @@
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 // Mira, from the Colonnade to Parkovy. Approximate kerbs traced against
 // the existing road axes. Shoulders do not widen the traffic lanes.
 const {PI,cos,sin}=Math

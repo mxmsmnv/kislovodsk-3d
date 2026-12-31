@@ -1,4 +1,4 @@
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {PI,sin,cos,hypot,atan2}=Math
 // Use z up to the bend and x on the eastbound arm. Positive offset is on the right.
 function site(r,n,d){

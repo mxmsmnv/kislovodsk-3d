@@ -1,5 +1,5 @@
 // Подъём от Прудной к «Пикету». Знаки и границы мощения привязаны к оси дороги.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {atan2,cos,sin,PI}=Math
 function edge(a,i,d){
  const angle=j=>atan2(a[j+3]-a[j+1],a[j+2]-a[j])

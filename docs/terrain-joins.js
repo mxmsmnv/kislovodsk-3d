@@ -1,5 +1,5 @@
 import {MathUtils,BufferGeometry,Float32BufferAttribute,Mesh} from './three.module.min.js'
-import {kmvBounds} from './kmv.js?v=4'
+import {kmvBounds} from './kmv.js?v=21329'
 import {elbrusBounds} from './elbrus-places.js?v=4'
 
 // Adjacent elevation surveys can differ by hundreds of metres. Taper the

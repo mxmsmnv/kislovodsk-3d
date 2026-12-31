@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {kit,traveller} from './travellers.js?v=2129'
+import {kit,traveller} from './travellers.js?v=21329'
 import {character,hikerModel} from './characters.js?v=21323'
 import {jointAt} from './people.js?v=21323'
 

@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {onPhone,shrinkPicture} from './memory-diet.js?v=21329'
 import {peakRadius} from './peak-orbit.js?v=1'
 
 // Regional relief is aligned with the outer DEM grid. Keep the original
@@ -44,7 +45,7 @@ export function regionalCover(land,refresh){
   uv[i*2+1]=1-(position.getZ(i)-z0)/(bottom-z0)
  }
  land.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
- const texture=new T.TextureLoader().load(new URL('./kmv-cover.png?v=2',import.meta.url).href,refresh)
+ const texture=new T.TextureLoader().load(new URL('./kmv-cover.png?v=2',import.meta.url).href,tx=>{if(onPhone())shrinkPicture(tx);refresh()})
  texture.colorSpace=T.SRGBColorSpace
  texture.anisotropy=4
  land.material.map=texture

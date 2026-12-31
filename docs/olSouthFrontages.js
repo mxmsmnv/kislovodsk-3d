@@ -1,5 +1,5 @@
 // Short frontages in the 2025 panoramas of the bend near Olkhovskaya 80A.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function olSouthFrontages(art,height,roads){
  const [,,axis]=roads[1397]
  function verge(x,offset){

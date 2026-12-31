@@ -1,6 +1,6 @@
 // Terrain-following plazas and local animation for the lower park.
 import * as T from './three.module.min.js'
-import {studio} from './studio.js?v=21320'
+import {studio} from './studio.js?v=21329'
 import {treePlace,winterBoulevard} from './winter-boulevard.js?v=21323'
 const {PI,sin,cos,hypot,abs,max,min,floor}=Math
 const tau=2*PI,iron='#343c40',ivory='#fff3dc'

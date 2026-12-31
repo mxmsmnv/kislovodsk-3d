@@ -1,5 +1,5 @@
 // 40 Let Oktyabrya. Use z for the long section and x on the southern bend.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const {atan2,cos,sin,PI}=Math
 function at(r,id,n,d){
  const k=id===31&&n>-1140?0:1,a=r[id][2]

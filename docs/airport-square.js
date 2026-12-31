@@ -1,4 +1,4 @@
-import {airportBase,airportPoint} from './airport.js?v=7'
+import {airportBase,airportPoint} from './airport.js?v=21329'
 
 // Public paths along the new terminal and the old arrivals hall.
 const paths=[

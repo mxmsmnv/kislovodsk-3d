@@ -1,13 +1,13 @@
 import * as T from './three.module.min.js'
 import {loadTourists,hikerModel} from './characters.js?v=21323'
-import {traveller} from './travellers.js?v=2129'
-import {gathering} from './seasonal-details.js?v=21323'
+import {traveller} from './travellers.js?v=21329'
+import {gathering} from './seasonal-details.js?v=21329'
 import {offset} from './dombay-lifts.js?v=21200'
-import {roadAt} from './jily.js?v=37'
+import {roadAt} from './jily.js?v=21329'
 import {resortLakes,resortHouses,resortTrees} from './resort-data.js?v=4'
 import {resortRivers,resortOutline} from './resort-roads.js?v=5'
 import {carriageway} from './crosswalks.js?v=2125'
-import {groundWalls} from './ground-walls.js?v=216'
+import {groundWalls} from './ground-walls.js?v=21329'
 
 const timber='#71452d',metal='#363d46',warm='#fff4c5'
 const {hypot,cos,sin,PI}=Math

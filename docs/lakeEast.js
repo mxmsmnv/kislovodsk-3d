@@ -1,5 +1,5 @@
 // Озёрная. Пропорции мансард и ритм лоджий приближённые.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function lakeEast(art,height,r,p,b){
  const {atan2,hypot,PI}=Math
  const brick='#ac513f',sand='#ecd3ad',black='#24282c',glass='#4c626c',white='#f5efe2'

@@ -1,11 +1,11 @@
 import {icon,views} from './tour-ui.js?v=21324'
-import {cars,loadVehicle} from './garage.js?v=21323'
-import {roadPose,tourCamera} from './tour-camera.js?v=2761'
+import {cars,loadVehicle} from './garage.js?v=21329'
+import {roadPose,tourCamera} from './tour-camera.js?v=21329'
 import * as T from './three.module.min.js'
 import {copyView} from './share.js?v=21323'
-import {local} from './guide-layer.js?v=21326'
-import {itinerary,presets,selection,tourLink,readTour} from './jeep-routes.js?v=1'
-import {parseTrack} from './tour-track.js?v=1'
+import {local} from './guide-layer.js?v=21329'
+import {itinerary,presets,selection,tourLink,readTour} from './jeep-routes.js?v=21329'
+import {parseTrack} from './tour-track.js?v=21329'
 import {language,t} from './language.js?v=21323'
 
 const heading=local('Джип-туры','Jeep tours','越野路线','Jip turları')

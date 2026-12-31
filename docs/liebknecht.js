@@ -1,6 +1,6 @@
 // The origin is the junction of Karla Libknekhta and Pobedy. Local u heads
 // north along the avenue, w crosses the Berezovaya towards house 8.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const angle=Math.atan2(-10,4),c=Math.cos(angle),s=Math.sin(angle)
 const floor=-78.25,stone='#c7937c',tile='#d9be98',rail='#c2c6c6',metal='#636564'
 const rise=.16,steps=6,top=rise*steps

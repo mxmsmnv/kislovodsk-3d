@@ -1,5 +1,5 @@
 // Engels Street from Oktyabrskaya to Kalinina, surveyed in the 2025 panoramas.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 const axis=[1021,-2374,1099,-2507,1125,-2545,1157,-2592,1227,-2694,1317,-2818,1321,-2824]
 const sidewalkRuns=[
  [1027,1050,-5.4],[1064,1093,-5.6],[1106,1120,-5.6],[1133,1150,-5.8],

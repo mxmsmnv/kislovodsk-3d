@@ -1,4 +1,4 @@
-import {local} from './guide-layer.js?v=21326'
+import {local} from './guide-layer.js?v=21329'
 
 // The visitor's own day: places to choose from, the order of the visit and the
 // link. The drawer itself is in day-plans.js.

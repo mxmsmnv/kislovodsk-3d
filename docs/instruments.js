@@ -1,4 +1,4 @@
-import {scenic} from './gorge-flight.js?v=2113'
+import {scenic} from './gorge-flight.js?v=21329'
 import {altitude,datum} from './flight-control.js?v=2113'
 import {distance,speedLimit,t} from './language.js?v=21323'
 

@@ -1,6 +1,6 @@
 // Katykhina between the Chernyshevskogo junction and the southern bend.
 // Finishes and setback dimensions estimated from the street views.
-import {roadSign} from './road-signs.js?v=1'
+import {roadSign} from './road-signs.js?v=21329'
 export function katMid(art,height,r,p,b){
  const {atan2,hypot,ceil,round}=Math
  const trim='#efe7d7',dark='#463735',grey='#908c85',sand='#b99973',glass='#53626a'
