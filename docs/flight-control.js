@@ -2,7 +2,7 @@
 // the map camera can still be zoomed out to the globe.
 export const datum=880, ceiling=8000
 export const top=ceiling-datum
-const {min,max,abs,hypot,sin,cos,atan2}=Math
+const {min,max,abs,hypot,sin,cos,atan2,PI}=Math
 const clamp=(v,a,b)=>max(a,min(b,v))
 
 export function altitude(position,ground){
@@ -24,6 +24,22 @@ export function enterFlight(cruise,floor,plane){
  cruise.y=clamp(cruise.y,base,top)
  cruise.vertical=0
  cruise.avoid=0
+}
+
+// A flight often begins on a street, between houses taller than the camera.
+// Start above everything nearby. The plane also needs a clear way ahead.
+export function takeOff(cruise,floor,plane,yaw=0){
+ enterFlight(cruise,floor,plane)
+ const {x,z}=cruise
+ let peak=-Infinity
+ for(let r=8;r<=56;r+=8)for(let i=0;i<16;i++){
+  const a=i*PI/8
+  peak=max(peak,floor(x+r*sin(a),z+r*cos(a)))
+ }
+ if(plane)for(let d=60;d<=420;d+=8)for(let side=-24;side<=24;side+=8)
+  peak=max(peak,floor(x-d*sin(yaw)+side*cos(yaw),z-d*cos(yaw)-side*sin(yaw)))
+ // Higher than the margin that makes the autopilot turn away from a roof.
+ cruise.y=clamp(cruise.y,peak+(plane?45:12),top)
 }
 
 // Test the path in the direction of travel, including sideways and reverse
@@ -85,9 +101,9 @@ export function controlFlight(c,dx,dz,yaw,dt,climb,plane,surface,floor,steering=
   const x=c.x+u*distance/steps,z=c.z+v*distance/steps
   const need=support(floor,x,z,plane)
   if(need>c.y){
-   // A helicopter held against a roof or a tree climbs over it. Without this
+   // An aircraft held against a wall or a tree climbs over it. Without this
    // it hangs still at rooftop height until the pilot finds the climb key.
-   if(!plane&&climb>=0)c.y=min(top,need,c.y+14*dt)
+   if(plane||climb>=0)c.y=min(top,need,c.y+(plane?90:14)*dt)
    if(need>c.y)break
   }
   c.x=x;c.z=z

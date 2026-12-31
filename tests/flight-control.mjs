@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {drone} from '../docs/drone.js'
 import {keyboardNavigation} from '../docs/movement.js'
-import {altitude,ceiling,datum,enterFlight} from '../docs/flight-control.js'
+import {altitude,ceiling,datum,enterFlight,takeOff} from '../docs/flight-control.js'
 import {elbrusTerrain} from '../docs/elbrus.js'
 import {summit} from '../docs/elbrus-places.js'
 
@@ -148,3 +148,35 @@ test('Aircraft arrows, panel and Q/E turn the same way, including a short tap',t
  assert.equal(press('ArrowLeft'),0)
  assert.ok(state.cruise.x< -30)
 })
+
+test('A flight begun on a street starts above the houses and keeps moving',()=>{
+ // A street 24 m wide between long blocks 40 m tall, closed at its end.
+ const city=(x,z)=>Math.abs(x)>12&&Math.abs(x)<60||z< -70&&z> -110?40:8
+ for(const plane of [true,false])for(const yaw of [0,1.57,3.1]){
+  const cruise={x:0,z:0,y:15,lens:1}
+  takeOff(cruise,city,plane,yaw)
+  assert.ok(cruise.y>=52&&cruise.y<100)
+  const state={cruise,yaw,pitch:.3,dist:100}
+  const flight=drone({camera:{read:()=>state,write:v=>Object.assign(state,v)},pilot:{lean:1,kph:100},attitude:{nose:0,bank:0},surface:()=>0,floor:city})
+  for(let i=0;i<60;i++)flight.move({dt:.05,forward:.05,turn:0,right:0,lift:0,velocity:[0,1],target:[0,1],cruising:plane})
+  assert.ok(Math.hypot(cruise.x,cruise.z)>70)
+ }
+ const high={x:0,z:0,y:900}
+ takeOff(high,city,true,0)
+ assert.equal(high.y,900)
+})
+test('An aircraft restored in front of a wall climbs over it',()=>{
+ const wall=(x,z)=>z< -20&&z> -60||Math.abs(x)>14?45:8
+ for(const plane of [true,false]){
+  const {cruise,step}=craftOver(plane,wall)
+  for(let i=0;i<160;i++)step()
+  assert.ok(Math.hypot(cruise.x,cruise.z)>90)
+ }
+})
+function craftOver(plane,floor){
+ const cruise={x:0,z:0,y:20,lens:1}
+ const state={cruise,yaw:0,pitch:.3,dist:100}
+ const flight=drone({camera:{read:()=>state,write:v=>Object.assign(state,v)},pilot:{lean:1,kph:100},attitude:{nose:0,bank:0},surface:()=>0,floor})
+ enterFlight(cruise,floor,plane)
+ return {cruise,step:()=>flight.move({dt:.05,forward:.05,turn:0,right:0,lift:0,velocity:[0,1],target:[0,1],cruising:plane})}
+}

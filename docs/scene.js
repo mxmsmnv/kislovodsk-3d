@@ -1,15 +1,15 @@
 import {t,language,distance} from './language.js?v=21323'
 import {seasonalSky,hourKey,shiftMinute,clockText} from './sky-time.js?v=21300'
 import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,releaseOthers} from './special-rides.js?v=21328'
-import {dragonPilot} from './dragon-flight.js?v=21329'
-import {dragonSites} from './dragon-sites.js?v=21329'
+import {dragonPilot} from './dragon-flight.js?v=21330'
+import {dragonSites} from './dragon-sites.js?v=21330'
 let dragon,perches
 import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21329'
 import {frameBounds} from './tour-ui.js?v=21324'
-import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=21329'
-import {carCluster} from './car-cluster.js?v=21323'
-import {instruments} from './instruments.js?v=21329'
-import {diagnostic} from './diagnostic.js?v=21324'
+import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=21330'
+import {carCluster} from './car-cluster.js?v=21330'
+import {instruments} from './instruments.js?v=21330'
+import {diagnostic} from './diagnostic.js?v=21330'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=21323'
@@ -506,12 +506,12 @@ import {mapSession} from './map-session.js?v=21200'
 import {farLands,startPoints,farView} from './far-lands.js?v=1'
 import {driverLights} from './driver-lights.js?v=21329'
 let roadLights
-import {excursion} from './excursion.js?v=21329'
+import {excursion} from './excursion.js?v=21330'
 import {pawGround} from './paw-ground.js?v=521'
 import {animals} from './wildlife.js?v=2112'
 import {traveller} from './travellers.js?v=21329'
-import {garageId,garageFront,timeCar} from './dmc-flight.js?v=21329'
-import {timeDrive,roadLimit,airLimit,contact as carContact} from './dmc-motion.js?v=21329'
+import {garageId,garageFront,timeCar} from './dmc-flight.js?v=21330'
+import {timeDrive,roadLimit,airLimit,contact as carContact} from './dmc-motion.js?v=21330'
 let dmc,tripView,carPicker
 import {goldenEagle} from './eagle.js?v=21329'
 import {walk,roadStart} from './walk.js?v=21329'
@@ -519,8 +519,8 @@ import {groundWalls,buildingParts} from './ground-walls.js?v=21329'
 import {handlebars} from './handlebars.js?v=202'
 import {touchDrive} from './touch-drive.js?v=21323'
 import {movement,keyboardNavigation} from './movement.js?v=21130'
-import {enterFlight,top} from './flight-control.js?v=2113'
-import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=21329'
+import {enterFlight,takeOff,top} from './flight-control.js?v=21330'
+import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=21330'
 import {gateStart,gateRoad} from './gate-road.js?v=21310'
 let gateLane,stationDeck
 import {panels,sightList} from './panels.js?v=21324'
@@ -788,8 +788,8 @@ import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
 import {regionalTerrain,registerPeaks,regionalObjects,regionalTraffic} from './kmv.js?v=21329'
 import {regionalRoads} from './kmv-roads.js?v=2'
-import {beginApproach,canLand,depart,stepApproach,snapshotApproach,resumeApproach} from './approach.js?v=21329'
-import {airNavigation} from './air-nav.js?v=21329'
+import {beginApproach,canLand,depart,stepApproach,snapshotApproach,resumeApproach} from './approach.js?v=21330'
+import {airNavigation} from './air-nav.js?v=21330'
 import {airportFlights} from './kmv-flights.js?v=21323'
 import {airportAt,inAirport,airportLot,airportGround,roadLabels,terminalSquare,expoLot} from './airport.js?v=21329'
 import {registerResortFeatures} from './resort-features.js?v=21323'
@@ -2728,7 +2728,8 @@ function holdAltitude(){
  if(!cruise){
   const [x,z]=flightStart(cam.position.x,cam.position.z)
   cruise={turnFov:cam.fov,x,z,y:cam.position.y,lens:Math.tan(PI/8)/Math.tan(cam.fov*PI/360)}
-  if(airMode!=='eagle')enterFlight(cruise,flightFloor,airMode==='plane')
+  if(['plane','drone','quad'].includes(airMode))takeOff(cruise,flightFloor,airMode==='plane',yaw)
+  else if(airMode!=='eagle')enterFlight(cruise,flightFloor,false)
  }
  settling=null
 }
