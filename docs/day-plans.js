@@ -5,7 +5,7 @@ import {local} from './guide-layer.js?v=21326'
 import {position} from './jeep-routes.js?v=1'
 import {dayRoutes} from './day-routes.js?v=21325'
 import {dayDrives} from './day-drives.js?v=1'
-import {ownLimit,usualStay,leg,bestOrder,ownLink,readOwn,storedDay,storeDay,placePicker} from './own-day.js?v=21326'
+import {ownLimit,usualStay,leg,longWalk,onFoot,bestOrder,ownLink,readOwn,storedDay,storeDay,placePicker} from './own-day.js?v=21327'
 import {placeFacts} from './place-facts.js?v=1'
 import {parseHours,openState,isHoliday,moscowClock,clockText} from './opening-hours.js?v=1'
 import {language,t} from './language.js?v=21323'
@@ -231,8 +231,18 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   const at=items.map(([code])=>doors(code)),rise=(a,b)=>max(0,height(b.x,b.z)-height(a.x,a.z))
   const stays=items.map(i=>i[1]),known=items.map(([code])=>facts(code)),seen=new Map()
   const codes=items.map(i=>i[0]).join()
-  if(found?.codes!==codes)found={codes,lines:at.map(a=>foot.routes(a,at))}
-  const {lines}=found,legs=lines.map((row,i)=>row.map((way,j)=>leg(way.length,rise(at[i],at[j]))))
+  if(found?.codes!==codes){
+   const lines=at.map(a=>foot.routes(a,at)),walks=lines.map((row,i)=>row.map((way,j)=>onFoot(way.length,rise(at[i],at[j]))))
+   // Streets are searched only when some of the walks are long.
+   const far=walks.some(row=>row.some(n=>n>longWalk)),stands=far?at.map(a=>foot.stand(a)):[]
+   const drives=far?stands.map(s=>s&&foot.routes(s.to,stands.map(q=>q?.to??s.to),true)):[]
+   const legs=walks.map((row,i)=>row.map((walk,j)=>{
+    const a=stands[i],b=stands[j],drive=a&&b?drives[i][j]:null
+    return leg(walk,a?onFoot(a.length,rise(at[i],a.to)):0,drive?.length,b?onFoot(b.length,rise(b.to,at[j])):0)
+   }))
+   found={codes,lines,legs,stands,drives}
+  }
+  const {lines,legs,stands,drives}=found
   const order=bestOrder(legs,stays,start,(i,from,to)=>{
    const k=i+'.'+from
    if(!seen.has(k)){const v=stays[i]?visitState(known[i],day,from,to):null;seen.set(k,v?.state==='closed'?150:v?.state==='short'?45:0)}
@@ -240,10 +250,10 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   },items.findIndex(i=>i[0]===first))
   const points=[],stops=[]
   for(const [n,i] of order.entries()){
-   const way=n?lines[order[n-1]][i]:null
+   const last=order[n-1],taxi=n&&legs[last][i].ride,way=!n?null:taxi?{points:[...stands[last].points,...drives[last][i].points.slice(1),...stands[i].points.slice(0,-1).reverse()]}:lines[last][i]
    points.push(...(way?.points.slice(1)??[[at[i].x,at[i].z]]))
    const r=place(items[i][0])
-   stops.push({code:items[i][0],index:points.length-1,x:r.x,z:r.z})
+   stops.push({code:items[i][0],index:points.length-1,x:r.x,z:r.z,ride:taxi?{minutes:legs[last][i].minutes,out:stands[last].length,drive:drives[last][i].length,home:stands[i].length}:null})
   }
   const lengths=[0]
   for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]))
@@ -252,9 +262,7 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
    s.distance=lengths[s.index]
    if(!i)continue
    const metres=s.distance-stops[i-1].distance
-   s.minutes=metres?walkMinutes(route,stops[i-1].distance,s.distance,height):0
-   const far=leg(metres,max(0,(s.minutes-metres/67)*10))
-   if(far.ride){s.minutes=far.minutes;s.ride=true}
+   s.minutes=s.ride?s.ride.minutes:metres?walkMinutes(route,stops[i-1].distance,s.distance,height):0
   }
   return built={key,route,stops:order.map(i=>[items[i][1]]),
    title:id==='my'?['Мой день','My day','我的一天','Benim günüm']:['День по ссылке','A shared day','分享的行程','Paylaşılan gün'],
@@ -349,7 +357,7 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   when.append(days,earlier,clock,later)
   const rows=el('ol','dayStops')
   for(const [i,row] of table.entries()){
-   if(i)rows.append(el('li','dayWalk',(row.ride?local('На такси ','By taxi ','乘出租车 ','Taksiyle '):drive?local('На машине ','Drive ','驾车 ','Araçla '):local('Пешком ','Walk ','步行 ','Yürüyüş '))+metres(row.metres)+' · '+length(row.walk)))
+   if(i)rows.append(el('li','dayWalk',row.ride?taxi(row.ride)+' · '+length(row.walk):(drive?local('На машине ','Drive ','驾车 ','Araçla '):local('Пешком ','Walk ','步行 ','Yürüyüş '))+metres(row.metres)+' · '+length(row.walk)))
    const item=el('li'),b=control('',()=>visit(row.code)),head=el('strong','',i+1+'. '+name(row.code))
    b.append(el('time','',clockText(row.at)),head,...(stops[i][1]?[el('span','',stops[i][1+column])]:[]),...(stops[i][0]&&!editable?[el('small','',length(stops[i][0]))]:[]))
    if(sun&&i===1)b.append(el('span','daySun',local('Рассвет около ','Sunrise about ','日出约 ','Gün doğumu yaklaşık ')+clockText(sunrise(day))))
@@ -379,6 +387,12 @@ export function dayGuide({atlas,displayName,height,fit,focus,refresh,closeMenus,
   }
   body.replaceChildren(back,el('p','',about[column]),...(note?[el('p','dayNote dayCare',note[column])]:[]),when,...(isHoliday(day)?[el('p','dayNote',local('Праздничный день: часы работы могут отличаться.','Public holiday: opening hours may differ.','节假日：开放时间可能有变。','Resmî tatil: çalışma saatleri değişebilir.'))]:[]),
    actions,rows,el('p','dayNote',local('Конец около ','Ends about ','约结束于 ','Yaklaşık bitiş ')+clockText(table.at(-1).leave+(drive?route.back[1]:0))+local('. Время пути примерное.','. Travel times are approximate.','。路程时间为估算。','. Yol süreleri yaklaşıktır.')))
+ }
+ // Short steps to the kerb are left out.
+ function taxi({out,drive,home}){
+  const walk=n=>n>=150?[local('пешком ','walk ','步行 ','yürüyüş ')+metres(n)]:[]
+  const text=[...walk(out),local('такси ','taxi ','出租车 ','taksi ')+metres(drive),...walk(home)].join(' + ')
+  return text[0].toLocaleUpperCase(language)+text.slice(1)
  }
  // Minutes at the place, and a cross to leave it out.
  function edit(code,stay){

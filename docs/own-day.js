@@ -17,10 +17,16 @@ const usual=new Map(themes.flatMap(t=>t.places))
 // A hotel is where the day starts, no time is spent there.
 export const usualStay=(code,kind)=>usual.get(code)??(kind==='hotel'||kind==='spa'?0:20)
 
-// The park is for walking. More than fifty minutes on foot is a ride: the way out to the car and slow streets.
-export function leg(metres,climb=0){
- const walk=metres?Math.max(1,Math.ceil(metres/67+climb/10)):0
- return walk>50?{minutes:Math.round(metres/420)+6,ride:true}:{minutes:walk,ride:false}
+export const onFoot=(metres,climb=0)=>metres?Math.max(1,Math.ceil(metres/67+Math.max(0,climb)/10)):0
+// The park is for walking. A taxi is worth it after fifty minutes on foot and
+// only when it saves a quarter of an hour, the walks to and from it included.
+// walk: minutes on foot all the way, out and home: minutes to the street and
+// from it, drive: metres by car. lost: what a ride weighs beside its minutes.
+export const longWalk=50
+export function leg(walk,out,drive,home){
+ if(walk<=longWalk||drive==null)return {minutes:walk,ride:false,lost:0}
+ const minutes=out+Math.round(drive/420)+6+home
+ return minutes+15>walk?{minutes:walk,ride:false,lost:0}:{minutes,ride:true,lost:25}
 }
 // The order that takes the least time and finds the places open.
 // ways[i][j] is a leg, stays[i] minutes, penalty(i,at,leave) minutes lost.
@@ -38,7 +44,7 @@ export function bestOrder(ways,stays,start,penalty,first=-1){
   for(let j=0;j<n;j++){
    if(mask&1<<j)continue
    const at=clock[k]+ways[i][j].minutes,leave=at+stays[j],next=(mask|1<<j)*n+j
-   const total=cost[k]+ways[i][j].minutes+stays[j]+penalty(j,at,leave)
+   const total=cost[k]+ways[i][j].minutes+(ways[i][j].lost??0)+stays[j]+penalty(j,at,leave)
    if(total<cost[next]){cost[next]=total;clock[next]=leave;from[next]=i}
   }
  }
