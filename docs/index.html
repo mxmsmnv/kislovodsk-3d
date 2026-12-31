@@ -238,6 +238,11 @@
     <circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/>
    </svg>
   </button>
+  <button id="walksButton" aria-label="Прогулки с проводником" aria-controls="walkMenu" aria-expanded="false">
+   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="10" cy="4" r="2"/><path d="m10 8-1 6 3 3 1 5M9 14l-2 4-3 4M10 8l-4 2-1 4M10 8l3 4 3 1M18 11v11"/>
+   </svg>
+  </button>
   </div>
   <button id="mode" aria-label="2D"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5 15 12 12 19 9 12Z"/><path fill="currentColor" d="M12 5 15 12H9Z"/></svg><span aria-hidden="true">2D</span></button>
   <button id="placesMenu" class="menuToggle" data-icon="mapFold" aria-expanded="false" aria-controls="placeTools" aria-label="Места"><i aria-hidden="true"></i></button>
@@ -456,6 +461,12 @@
 </section>
 <section id="tourPlayer" hidden>
  <output></output><input type="range" step="any"><div></div>
+</section>
+<section id="walkMenu" class="mapDrawer" hidden>
+ <header><strong></strong><button type="button">×</button></header><div></div>
+</section>
+<section id="walkPlayer" hidden>
+ <output><strong></strong><p></p></output><input type="range" step="any"><div></div>
 </section>
 <div id="mountainStops" role="group" aria-label="Горная дорога" hidden>
  <div id="gorgeLaunch" hidden>

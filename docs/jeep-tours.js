@@ -1,4 +1,4 @@
-import {icon,views} from './tour-ui.js?v=2732'
+import {icon,views} from './tour-ui.js?v=21323'
 import {cars,loadVehicle} from './garage.js?v=21323'
 import {roadPose,tourCamera} from './tour-camera.js?v=2761'
 import * as T from './three.module.min.js'
@@ -23,7 +23,7 @@ function action(label,fn){
  return el
 }
 // Draw in screen space so the complete track stays legible at regional scales.
-function routeLine(tour,height,name){
+export function routeLine(tour,height,name){
  const {route,stops}=tour,first=stops[0],last=stops.at(-1)
  const points=route.points.slice(first.index,last.index+1)
  const layer=document.createElement('div')

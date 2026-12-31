@@ -4,7 +4,7 @@ import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,
 import {dragonPilot} from './dragon-flight.js?v=21130'
 import {dragonSites} from './dragon-sites.js?v=21130'
 let dragon,perches
-import {frameBounds} from './tour-ui.js?v=2732'
+import {frameBounds} from './tour-ui.js?v=21323'
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2113'
 import {carCluster} from './car-cluster.js?v=21323'
 import {instruments} from './instruments.js?v=21323'
@@ -47,6 +47,7 @@ import {copyView} from './share.js?v=21323'
 import {guideLayer} from './guide-layer.js?v=21323'
 import {glass} from './glass.js?v=280'
 import {jeepTours} from './jeep-tours.js?v=21323'
+import {guidedWalks,journeys} from './guided-walks.js?v=21323'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
 import {pyatRoad} from './pyatRoad.js?v=2'
@@ -3655,7 +3656,8 @@ function frame(t){
  shadeRoad(driver,rider?.lift??0,sun)
  shadeBreath(flying&&airMode==='ember'?getRide(airMode)?.fire:null)
  walkers.rain=exposure.rain;walkers.gale=max(exposure.storm,exposure.gust*.6)
- walkers.update(t*.001,cam,time,winter,player,player??{x:X,z:Z},driver,sound.impact)
+ // Passers-by make way for the guide as they do for a walking visitor.
+ walkers.update(t*.001,cam,time,winter,player??tours?.guide,player??{x:X,z:Z},driver,sound.impact)
  passerbySpeech?.update(t*.001,sound.audible&&!rider?player:null,walkers.speaker(t*.001))
  fountainAmbience?.update(cam.position,yaw,winter)
  updateBoulevardPair(t*.001,cam,walkers.enabled,sound.audible)
@@ -4019,15 +4021,15 @@ function menu(){
   if(innerWidth<760)closePanels()
   if(mobile.matches&&$('#tools').classList.contains('wide'))$('#wide').click()
  }
- const fit=(points,bottom=0)=>{
-  const [x,z,r]=frameBounds(points,innerWidth,innerHeight,bottom)
+ const fit=(points,bottom=0,relief)=>{
+  const [x,z,r]=frameBounds(points,innerWidth,innerHeight,bottom,relief)
   chosen=-1
   fly(x,z,r,0,1.5707)
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
  reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded})
- tours=jeepTours({fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first,dt){
+ const journey={fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first){
   if(first){
    closePanels()
    reference.dismiss()
@@ -4044,7 +4046,17 @@ function menu(){
   // Follow the position only. The viewer controls the bearing on switchbacks.
   X=x;Z=z
   refresh()
- }})
+ }}
+ const drives=jeepTours(journey)
+ const strolls=guidedWalks({...journey,ground:obstacles.ground,yieldTo:()=>drives.reset(),
+  blocked:(x,z)=>on.houses&&!!streetWalls?.(x,z),
+  view(next){
+   if(next)({yaw=yaw,pitch=pitch,dist=dist}=next)
+   return {yaw,pitch,dist}
+  }})
+ tours=journeys(drives,strolls)
+ // Either journey ends when the menu of the other opens.
+ $('#toursButton').addEventListener('click',strolls.reset)
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}
 
  const input=$('input[type=search]'),results=$('#results')

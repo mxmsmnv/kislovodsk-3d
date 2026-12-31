@@ -1,4 +1,4 @@
-import {icon} from './tour-ui.js?v=2732'
+import {icon} from './tour-ui.js?v=21323'
 import * as T from './three.module.min.js'
 import {language,t} from './language.js?v=21323'
 import {guideData} from './guide-data.js?v=4'
