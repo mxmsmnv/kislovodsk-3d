@@ -1,4 +1,4 @@
-import {inHoneyDetail,honeyDetailStep} from './honeyTerrain.js?v=1'
+import {inHoneyDetail,honeyDetailStep} from './honeyTerrain.js?v=21200'
 import * as T from './three.module.min.js'
 import {sparseGrid} from './sparse-grid.js?v=2125'
 

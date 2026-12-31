@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {seatedDriver} from './driver.js?v=2100'
+import {seatedDriver} from './driver.js?v=21200'
 import {cabinGlass,surface} from './vehicle-gloss.js?v=1'
 
 // The bodies mark their panes. Draw those with real glass, so the driver and

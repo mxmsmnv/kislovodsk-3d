@@ -3,7 +3,7 @@
 // План территории — https://www.krugozor.su/3d_plan.html
 // Клумбы, козырьки и входные площадки — https://www.krugozor.su/gallery.html
 // Павильон — https://www.krugozor.su/byvet.html
-import {terrainSurface} from './clearance.js?v=2125'
+import {terrainSurface} from './clearance.js?v=21310'
 const {PI,sin,cos}=Math
 const cream='#f6dfb2',frame='#fffaeb',red='#b4644e',roof='#545a5f',pane='#385364',iron='#434045',gold='#dcb264'
 // Террасы между корпусами, без переноса отметок на улицу Клары Цеткин.

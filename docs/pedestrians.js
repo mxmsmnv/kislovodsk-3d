@@ -1,4 +1,4 @@
-import {impacts} from './impact.js?v=21130'
+import {impacts} from './impact.js?v=21310'
 import {pedestrianSpacing} from './pedestrianSpacing.js?v=356'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
 import {crossingLights} from './walk-signals.js?v=2'

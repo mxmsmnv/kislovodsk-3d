@@ -1,8 +1,8 @@
-import {impactCry} from './impact.js?v=21130'
+import {impactCry} from './impact.js?v=21310'
 import {breathBuffer} from './dragon-voice.js?v=2100'
 import {customRoad} from './special-rides.js?v=21130'
-import {airRadio} from './air-radio.js?v=2'
-import {t} from './language.js?v=3'
+import {airRadio} from './air-radio.js?v=21310'
+import {t} from './language.js?v=21310'
 const {min,max,hypot,sin,cos}=Math
 const unit=v=>max(0,min(1,v))
 const channels=[

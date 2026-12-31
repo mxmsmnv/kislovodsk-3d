@@ -4,7 +4,7 @@
 // https://sanatorium-moskva-kislovodsk.ru/photo
 // https://www.djinal.ru/about/gallery/11/
 // https://kislovodsk-dzhinal.ru/foto
-import {terrainSurface} from './clearance.js?v=2125'
+import {terrainSurface} from './clearance.js?v=21310'
 
 const {PI,cos,sin,atan2,hypot,abs,min,max,round}=Math
 const cream='#f0dac1',ivory='#f6f0dd',stone='#c4b597',brick='#bd6043'

@@ -1,4 +1,4 @@
-import {terrainSurface} from './clearance.js?v=2125'
+import {terrainSurface} from './clearance.js?v=21310'
 
 const half=Math.PI/2, ivory='#f4efe1', glass='#394752', iron='#485055', gold='#cb9e5d'
 function window(p,x){

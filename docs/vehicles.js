@@ -1,3 +1,4 @@
+import {crumpleShader} from './vehicle-impact.js?v=21310'
 import {readAsset} from './asset-store.js?v=2129'
 import {paintIkarus,articulateIkarus,bindIkarusWheels} from './ikarus.js?v=2129'
 import * as T from './three.module.min.js'
@@ -5,11 +6,11 @@ import {farFleet} from './vehicle-far.js?v=2129'
 import {serviceBody,services,sedan} from './serviceVehicles.js?v=2129'
 import {detailKamazCab} from './kamaz-cab.js?v=1'
 import {chineseCars,exoticFamily,isChineseCar,yardAssets,yardModels} from './yard-assets.js?v=3'
-import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=2125'
+import {showcaseNearby,showcaseRadius} from './bus-yard.js?v=21310'
 import {installOptics,lensFor} from './vehicle-optics.js?v=2113'
 import {cars,garageByKey} from './garage-cars.js?v=2129'
 import {markGlazing,tintGlazing,vehicleDetails,vehicleTrim,plateMounts} from './vehicle-details.js?v=2129'
-import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=370'
+import {animateVehicleWheels,bindVehicleWheels} from './vehicle-wheels.js?v=2112'
 
 // The traffic GLBs use a single indexed primitive with baked vertex colours.
 // The separate library includes other formats which never enter this loader.
@@ -234,6 +235,13 @@ export function vehicles(parent,mobile,prepareFade){
     articulateIkarus(material)
    }
    mesh.userData.signals=installOptics(mesh,model)
+   const compile=material.onBeforeCompile,key=material.customProgramCacheKey()
+   material.onBeforeCompile=shader=>{
+    compile.call(material,shader)
+    shader.vertexShader=crumpleShader(shader.vertexShader)
+   }
+   material.customProgramCacheKey=()=>key+'-crumple'
+   geometry.setAttribute('carDamage',new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*4),4).setUsage(T.DynamicDrawUsage))
    model.optics=!!mesh.userData.signals
    mesh.geometry.computeBoundingBox()
    mesh.userData.last=frame;mesh.userData.showcase=showcase
@@ -273,8 +281,8 @@ export function vehicles(parent,mobile,prepareFade){
   return clip.intersectsSphere(bounds)
  }
  // The light body stands in for a distant car and for one still loading.
- function drawFar(model,x,y,z,yaw,slope,roll,alpha){
-  matrix.makeRotationFromEuler(rotation.set(-slope,yaw,roll,'YXZ')).scale(scale.setScalar(model[1]))
+ function drawFar(model,x,y,z,yaw,slope,roll,alpha,vertical){
+  matrix.makeRotationFromEuler(rotation.set(-slope,yaw,roll,'YXZ')).scale(scale.set(model[1],model[1]*vertical,model[1]))
   matrix.setPosition(x,y,z)
   return far.draw(model,matrix,alpha)
  }
@@ -286,15 +294,16 @@ export function vehicles(parent,mobile,prepareFade){
   bounds.radius=Math.max(3.4,length*.55)
   const dist=bounds.center.distanceToSquared(eye)
   if(!clip.intersectsSphere(bounds))return
-  const roll=car.parked?car.roll||0:lean
+  const damaged=car.dent!==undefined
+  const roll=car.parked||damaged?car.roll||0:lean
   function registerPick(mesh,index){
    const slot=picks[hits++]??={}
    slot.x=x;slot.y=y;slot.z=z;slot.yaw=yaw;slot.slope=slope;slot.roll=roll
    slot.model=model;slot.rental=car.rental;slot.parked=!!car.parked;slot.mesh=mesh;slot.index=index
   }
-  if(alpha>.2&&!car.inspection&&dist<350*350)registerPick()
+  if(alpha>.2&&!car.inspection&&!damaged&&dist<350*350)registerPick()
   const modelRadius=car.showcase?showcaseRadius:radius
-  if(dist>modelRadius*modelRadius||(failed.get(name)?.retryAt??0)>Date.now())return drawFar(model,x,y,z,yaw,slope,roll,alpha)
+  if(dist>modelRadius*modelRadius||(failed.get(name)?.retryAt??0)>Date.now())return drawFar(model,x,y,z,yaw,slope,roll,alpha,damaged?car.scale:1)
   // Give priority to the three service silhouettes and moving traffic.
   const closeInspection=car.inspection&&dist<18*18
   const priority=car.tour||car.pose?.ridden?-1:dist*(closeInspection?.018:car.inspection?(yardAssets[name]?.04:.26):car.parked?1.8:(car.bus||car.taxi||car.truck) ? .1 : 1)
@@ -305,14 +314,17 @@ export function vehicles(parent,mobile,prepareFade){
   }else requested.set(name,{priority,model,showcase:car.showcase})
   const mesh=cache.get(name)
   if(!mesh||mesh.count>=mesh.instanceMatrix.count){
-   if(details&&dist<65*65&&!yardAssets[name]){
+   if(!damaged&&details&&dist<65*65&&!yardAssets[name]){
     const length=car.inspection?model[1]:car.parked?4.38:car.length
     details.draw(car,x,y,z,yaw,slope,{wheels:[],end:[[-1,.56,-length/2-.018],[1,.56,length/2+.018]]},eye,alpha,name,roll)
    }
-   return drawFar(model,x,y,z,yaw,slope,roll,alpha)
+   return drawFar(model,x,y,z,yaw,slope,roll,alpha,damaged?car.scale:1)
   }
-  if(mesh.userData.trim)details.draw(car,x,y,z,yaw,slope,mesh.userData.trim,eye,alpha,name,roll)
-  matrix.makeRotationFromEuler(rotation.set(-slope,yaw,roll,'YXZ')).scale(scale.setScalar(length))
+  if(!damaged&&mesh.userData.trim)details.draw(car,x,y,z,yaw,slope,mesh.userData.trim,eye,alpha,name,roll)
+  const damage=mesh.geometry.attributes.carDamage
+  if(damaged)damage.setXYZW(mesh.count,car.crush,car.dent,car.xHit,car.zHit)
+  else damage.setXYZW(mesh.count,0,0,0,0)
+  matrix.makeRotationFromEuler(rotation.set(-slope,yaw,roll,'YXZ')).scale(scale.set(length,length*(damaged?car.scale:1),length))
   matrix.setPosition(x,y,z)
   if(car.inspection&&alpha>.2)registerPick(mesh,mesh.count)
   mesh.userData.showcase||=car.showcase
@@ -350,8 +362,8 @@ export function vehicles(parent,mobile,prepareFade){
   for(const [name,mesh] of cache){
    mesh.visible=mesh.count>0
    if(mesh.visible){
-    const {carOpacity,wheelTravel,rearAngle,signals}=mesh.geometry.attributes
-    for(const a of [mesh.instanceMatrix,carOpacity,wheelTravel,rearAngle,signals]){
+    const {carOpacity,wheelTravel,rearAngle,signals,carDamage}=mesh.geometry.attributes
+    for(const a of [mesh.instanceMatrix,carOpacity,wheelTravel,rearAngle,signals,carDamage]){
      if(!a)continue
      a.clearUpdateRanges();a.addUpdateRange(0,mesh.count*a.itemSize);a.needsUpdate=true
     }

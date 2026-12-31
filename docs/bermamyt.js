@@ -3,7 +3,7 @@ import {character,loadCharacter} from './characters.js?v=2'
 import {traveller} from './travellers.js?v=2129'
 import {path974153408} from './bermamyt-road.js?v=1'
 import {garageByKey} from './garage-cars.js?v=2129'
-import {loadVehicle} from './garage.js?v=2129'
+import {loadVehicle} from './garage.js?v=21310'
 
 const x0=-22283,z0=21934,angle=.77
 const c=Math.cos(angle),s=Math.sin(angle)

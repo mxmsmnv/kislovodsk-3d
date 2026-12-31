@@ -1,4 +1,4 @@
-import {terrainSurface} from './clearance.js?v=2125'
+import {terrainSurface} from './clearance.js?v=21310'
 
 const {PI,cos,sin,hypot,atan2,max,min,ceil,abs}=Math
 const ground=(height,x,z)=>terrainSurface(height,x,z)+.05

@@ -1,4 +1,4 @@
-import {language,t} from './language.js?v=2'
+import {language,t} from './language.js?v=21310'
 
 const captions={
  wheel:['Руль','Steering','方向盘','Direksiyon'],
@@ -111,7 +111,7 @@ export function touchDrive({panel,view,move,start,refresh,horn,cabin}){
    speed=next
    if(pace){
     const sign=reverse?-1:1
-    move({dt,forward:sign*dt,turn:-sign*steer*dt,right:0,tilt:0,roadSpeed:pace})
+    move({dt,forward:sign*dt,turn:-steer*dt,right:0,tilt:0,roadSpeed:pace})
     const after=view()
     if(Math.hypot(after.x-x,after.z-z)<pace*dt*.1)speed=0
     refresh()

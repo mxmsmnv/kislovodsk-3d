@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {terrainSurface} from './clearance.js?v=2125'
+import {terrainSurface} from './clearance.js?v=21310'
 
 const {PI,cos,sin,hypot,atan2}=Math
 // Outlines are estimated from the orthophoto. North is negative Z.

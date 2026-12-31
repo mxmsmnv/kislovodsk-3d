@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {lakeCinema} from './lake-cinema.js?v=1'
+import {lakeCinema} from './lake-cinema.js?v=21310'
 import {lakePeople} from './lake-people.js?v=2129'
 
 const {sin,cos,PI,atan2,hypot}=Math

@@ -2,7 +2,7 @@ import {sofiaPoint} from './sofia.js?v=1'
 import {arkhyzStops} from './arkhyz-lifts.js?v=1'
 import {resortWater,resortLifts} from './resort-data.js?v=4'
 import {lifts} from './elbrus-sites.js?v=2'
-import {language} from './language.js?v=11'
+import {language} from './language.js?v=21310'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 const notices={
