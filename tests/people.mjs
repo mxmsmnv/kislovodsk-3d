@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {boy,castSize,girl,decodePerson,personAsset,women} from '../docs/people-models.js'
+import {boy,decodePerson,doctor,female,gardener,girl,isWoman,male,personAsset} from '../docs/people-models.js'
 import {clipNames} from '../docs/people-motion.js'
 
 const file=(i,e)=>new URL('../docs/people-assets/'+String(i).padStart(2,'0')+e,import.meta.url)
@@ -10,7 +10,7 @@ const read=i=>{
  const b=gunzipSync(readFileSync(file(i,'.bin.gz')))
  return decodePerson(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))
 }
-const cast=Array.from({length:castSize},(_,i)=>read(i+1))
+const numbers=[...female,...male,gardener,doctor].sort((a,b)=>a-b),cast=numbers.map(read)
 // Applies one stored pose to the mesh, the way the shader does.
 function skin(asset,clip,frame){
  const {position,joints,weights}=asset.attributes,m=asset.poses.image.data,row=(asset.clips[clip].start+frame)*22*16,out=[]
@@ -28,16 +28,17 @@ function skin(asset,clip,frame){
 test('every person is light, complete and has a texture',()=>{
  let bytes=0
  for(const [i,p] of cast.entries()){
-  assert.ok(existsSync(file(i+1,'.webp')));bytes+=readFileSync(file(i+1,'.webp')).length+readFileSync(file(i+1,'.bin.gz')).length
+  assert.ok(existsSync(file(numbers[i],'.webp')));bytes+=readFileSync(file(numbers[i],'.webp')).length+readFileSync(file(numbers[i],'.bin.gz')).length
   assert.ok(p.near.length<=4900*3&&p.far.length<=900*3)
   assert.ok(p.info.height>1.65&&p.info.height<1.9)
-  assert.equal(p.info.name.includes('_F_'),i<women)
+  assert.equal(/_F_|Female/.test(p.info.name),isWoman(numbers[i]),p.info.name)
  }
- assert.ok(bytes<1.6e6,String(bytes))
+ assert.ok(bytes<2.6e6,String(bytes))
+ assert.equal(new Set(cast.map(p=>p.info.name)).size,23)
 })
 test('feet meet the ground, planted feet do not slide and loops close',()=>{
  for(const [i,p] of cast.entries()){
-  const t=performance.now(),asset=personAsset(p,i<women),spent=performance.now()-t
+  const t=performance.now(),asset=personAsset(p,isWoman(numbers[i])),spent=performance.now()-t
   assert.ok(spent<250,'poses '+spent)
   assert.ok(asset.poses.image.data.every(Number.isFinite))
   for(const clip of clipNames)assert.ok(asset.clips[clip],clip)

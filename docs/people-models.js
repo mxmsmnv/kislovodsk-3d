@@ -2,9 +2,11 @@ import * as T from './three.module.min.js'
 import {animate,jointCount} from './people-motion.js?v=21323'
 
 // People from the VALID library (MIT), reduced by tools/bake-people.mjs.
-// Files 01-06 are women, 07-13 men. The girl and the boy, 14 and 15, come
-// from Microsoft Rocketbox (MIT).
-export const women=6,castSize=13,girl=14,boy=15
+// The children, 14 and 15, and the adults from 16 on come from Microsoft
+// Rocketbox (MIT).
+export const female=[1,2,3,4,5,6,21,22,23,24],male=[7,8,9,10,11,12,13,16,17,18,19]
+export const girl=14,boy=15,suited=10,gardener=20,doctor=25
+export const isWoman=n=>female.includes(n)||n===girl||n===doctor,isChild=n=>n===girl||n===boy
 // Shared by everyone, set once per frame with the season.
 export const winter={value:0}
 export function decodePerson(data){
@@ -71,7 +73,7 @@ export function loadPerson(number,pack=false){
   map.flipY=false
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
-  return personAsset(pack?rucksack(person):person,number<=women||number===girl,map,number>=girl)
+  return personAsset(pack?rucksack(person):person,isWoman(number),map,isChild(number))
  })().catch(error=>{
   loaded.delete(key)
   console.warn('Модель человека '+number,error)

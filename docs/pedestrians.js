@@ -8,6 +8,7 @@ import * as T from './three.module.min.js'
 import {party,companion} from './companions.js?v=5'
 import {walkingGait} from './people-gait.js?v=1'
 import {jointAt,peopleCrowd} from './people.js?v=21323'
+import {doctor,gardener} from './people-models.js?v=21323'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -180,7 +181,8 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  const density=records?crowdDensity(records):()=>1
  // The map remains usable on slow connections or a failed model request:
  // simple figures stand in for anyone whose model is missing.
- const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice,{children:true})
+ const cast=typeof window==='undefined'||typeof DecompressionStream==='undefined'?null:peopleCrowd(scene,touchDevice,{children:true,staff:true})
+ const spas=(records??[]).filter(p=>p.k==='spa')
  const ready=cast?.ready??null
  const roads=control&&carriageway(map)
  const crossings=control?crosswalks(control,zebras,roads,obstacles):[]
@@ -215,6 +217,18 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(w.family===2)type=7
   if(w.child)return hash(seed+17)<.5?1:7
   return walk.terminal?w.type:type
+ }
+ // Gardeners work in the park, doctors hurry between the sanatorium buildings.
+ function staff(w){
+  const {walk,seed}=w,chance=hash(seed+31)
+  if(!w.solo||w.owner||w.child||chance>.25||walk.deck!=null)return 0
+  if(walk.park)return chance<.05?gardener:0
+  walk.spa??=!!walk.path&&spas.some(p=>walk.path.some(q=>hypot(q[0]-p.x,q[1]-p.z)<(p.r||120)*.6))
+  return walk.spa?doctor:0
+ }
+ function personFor(w,type){
+  const number=staff(w)
+  return number&&cast.models.has(number)?number:cast.pick(type<4,hash(w.seed+17),type===4)
  }
  function onScreen(range){return range>=.85&&range<=radius&&clip.intersectsSphere(sphere)}
  function candidate(key,motionId,strict=false){
@@ -295,7 +309,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   shadows.setMatrixAt(shadows.count++,matrix)
   if(cast?.count){
    const type=modelType(w),kid=w.child&&cast.kid(type<4)
-   const number=kid||cast.pick(type<4,hash(seed+17),type===4)
+   const number=kid||personFor(w,type)
    const covered=rain>.3&&!cold&&!w.owner&&!w.child&&hash(seed+23)<.84
    const clip=covered?'umbrella':w.owner?'lead':w.child?'kidWalk':trekking?'trek':'walk'
    const rest=covered?'umbrellaIdle':w.owner?'leadIdle':w.child?'kidIdle':hash(seed+19)<.5?'look':'idle',pace=w.pace??1

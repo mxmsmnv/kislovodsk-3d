@@ -2,20 +2,20 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../docs/three.module.min.js'
 import {gunzipSync} from 'node:zlib'
-import {decodePerson,personAsset,women} from '../docs/people-models.js'
+import {decodePerson,doctor,female,gardener,isWoman,male,personAsset} from '../docs/people-models.js'
 import {peopleCrowd} from '../docs/people.js'
 import {pedestrians} from '../docs/pedestrians.js'
 import {centreWalks} from '../docs/lowerWalk.js'
 
 const packed=n=>readFileSync(new URL('../docs/people-assets/'+String(n).padStart(2,'0')+'.bin.gz',import.meta.url))
-const person=n=>{const b=gunzipSync(packed(n));return personAsset(decodePerson(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),n<=women)}
+const person=n=>{const b=gunzipSync(packed(n));return personAsset(decodePerson(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),isWoman(n))}
 {
  // Near and far meshes, capacity and an empty frame.
  const scene=new T.Scene(),crowd=peopleCrowd(scene,false,{capacity:2,load:async n=>n===5?null:person(n)})
  await crowd.ready
- assert.equal(crowd.count,12)
+ assert.equal(crowd.count,20)
  assert.equal(crowd.pick(false,.5,true),10)
- for(let k=0;k<1;k+=.07){assert.ok(crowd.pick(true,k)<=women);assert.ok(![5,10].includes(crowd.pick(k<.5,k)))}
+ for(let k=0;k<1;k+=.07){assert.ok(female.includes(crowd.pick(true,k)));assert.ok(male.includes(crowd.pick(false,k)));assert.ok(![5,10,gardener,doctor].includes(crowd.pick(k<.5,k)))}
  const at={x:3,y:2,z:-4,yaw:1}
  assert.equal(crowd.draw(at,5,'walk',0),null)
  for(let i=0;i<4;i++)assert.ok(crowd.draw(at,7,'walk',i/4,{range:2}))
