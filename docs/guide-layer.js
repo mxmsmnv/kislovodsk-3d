@@ -1,10 +1,10 @@
 import {icon} from './tour-ui.js?v=2732'
 import * as T from './three.module.min.js'
-import {language,t} from './language.js?v=21310'
+import {language,t} from './language.js?v=21323'
 import {guideData} from './guide-data.js?v=4'
 import {peaks} from './kmv.js?v=5'
 import {mountainRoutes} from './jily.js?v=37'
-import {copyView} from './share.js?v=21310'
+import {copyView} from './share.js?v=21323'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 export const local=(...labels)=>labels[column]

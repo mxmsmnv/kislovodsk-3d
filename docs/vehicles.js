@@ -1,4 +1,4 @@
-import {crumpleShader} from './vehicle-impact.js?v=21310'
+import {crumpleShader} from './vehicle-impact.js?v=21323'
 import {readAsset} from './asset-store.js?v=2129'
 import {paintIkarus,articulateIkarus,bindIkarusWheels} from './ikarus.js?v=2129'
 import * as T from './three.module.min.js'

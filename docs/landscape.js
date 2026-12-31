@@ -1,4 +1,4 @@
-import {waterCode,waterUniforms} from './water-surface.js?v=1'
+import {waterCode,waterUniforms} from './water-surface.js?v=21323'
 import {elbrusBounds} from './elbrus-places.js?v=4'
 import {cliffProjection} from './crags.js?v=16'
 import {reliefNoise} from './relief-noise.js?v=206'

@@ -120,7 +120,7 @@
 }
 </script>
 <script>performance.setResourceTimingBufferSize?.(1600)</script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=21130">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=21323">
 </head>
 <body>
 
@@ -156,6 +156,14 @@
  <button data-season="summer" data-icon="tree-line" aria-pressed="true">Лето</button>
  <button data-season="fall" data-icon="leaf-line">Осень</button>
  <button data-season="winter" data-icon="snowy-line">Зима</button>
+</div>
+<div id="weather" role="group" aria-label="Погода">
+ <button data-weather="clear" data-icon="sun-line" aria-pressed="true">Ясно</button>
+ <button data-weather="wet" data-cold="0" data-icon="rain">Дождь</button>
+ <button data-weather="wet" data-cold="1" data-icon="snowy-line" hidden>Снег</button>
+ <button data-weather="storm" data-cold="0" data-icon="thunder">Гроза</button>
+ <button data-weather="storm" data-cold="1" data-icon="blizzard" hidden>Метель</button>
+ <button data-weather="fog" data-icon="fog">Туман</button>
 </div></div>
 <section id="traffic" hidden>
 <label class="density" for="flow">Плотность трафика <b id="amount">100%</b></label>
@@ -576,7 +584,7 @@
    <p>Откройте «Места» и выберите «Достопримечательности» для поиска или «Справочник» для описаний. Перетащите панель за заголовок.</p>
    <p><strong>Достопримечательности.</strong> Введите название, улицу или номер из списка. Выберите место для перелёта. Очистите поиск, чтобы вернуться к списку. Прокручивайте список колесом мыши или листайте стрелками внизу. Кнопка «Сбросить» снимает выделение.</p>
    <p><strong>Метки.</strong> Откройте «Места» → «Метки» и включите нужные категории. Выберите один или несколько терренкуров. Цвета на дорожках совпадают с отметками у переключателей. Нажмите на метку для перехода к месту, на здание — чтобы увидеть название.</p>
-   <p><strong>Левая панель.</strong> В разделе «Время» выберите время суток, сезон и плотность движения. При 0% машины исчезнут. В разделе «Город» можно менять цвета, видимость слоёв, качество текстур и дальность обзора. В полёте справа внизу показана частота кадров (FPS). Сравнивайте её во время движения.</p><p><strong>Управление.</strong> В настройках выберите язык, поменяйте кнопки мыши местами, измените скорость полёта и силу наклона камеры. При 0% наклон отключается. Когда Земля целиком в кадре, её можно вращать левой кнопкой мыши. При снижении камера вернётся к Кисловодску. Инверсия меняет направление поворота и наклона по каждой оси отдельно.</p>
+   <p><strong>Левая панель.</strong> В разделе «Время» выберите время суток, сезон, погоду и плотность движения. При 0% машины исчезнут. В разделе «Город» можно менять цвета, видимость слоёв, качество текстур и дальность обзора. В полёте справа внизу показана частота кадров (FPS). Сравнивайте её во время движения.</p><p><strong>Управление.</strong> В настройках выберите язык, поменяйте кнопки мыши местами, измените скорость полёта и силу наклона камеры. При 0% наклон отключается. Когда Земля целиком в кадре, её можно вращать левой кнопкой мыши. При снижении камера вернётся к Кисловодску. Инверсия меняет направление поворота и наклона по каждой оси отдельно.</p>
   </details>
   <details>
    <summary>Навигация, демонстрация и ссылки</summary>
@@ -602,7 +610,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/OpenKislovodsk/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=284"></script><script type="module" src="scene.js?v=21322"></script></body></html>
+</dialog><script src="icons.js?v=21323"></script><script type="module" src="scene.js?v=21323"></script></body></html>
 
 
 

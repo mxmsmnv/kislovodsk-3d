@@ -1,4 +1,4 @@
-import {impacts} from './impact.js?v=21310'
+import {impacts} from './impact.js?v=21323'
 import {pedestrianSpacing} from './pedestrianSpacing.js?v=21321'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
 import {crossingLights} from './walk-signals.js?v=21320'
@@ -7,7 +7,7 @@ import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'
 import {walkingGait} from './people-gait.js?v=1'
-import {jointAt,peopleCrowd} from './people.js?v=21322'
+import {jointAt,peopleCrowd} from './people.js?v=21323'
 
 const {abs,cos,sin,hypot,min,max,floor,ceil,PI}=Math
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -138,6 +138,28 @@ function shape(){
  const profile=[[0,-.5],[.29,-.48],[.45,-.36],[.50,.21],[.46,.38],[.31,.48],[0,.5]]
  return new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),8)
 }
+// Eight panels on a thin pole. The hand holds the origin, the canopy is dyed.
+function umbrellaShape(){
+ const position=[],color=[],add=(points,c)=>{for(const p of points){position.push(...p);color.push(c,c,c)}}
+ const ring=(r,y,i)=>[r*sin(i*PI/4),y,r*cos(i*PI/4)]
+ for(let i=0;i<8;i++){
+  const levels=[[0,.8],[.3,.745],[.53,.59]],c=i%2?1:.86
+  for(let k=0;k<2;k++){
+   const [r,y]=levels[k],[s,h]=levels[k+1]
+   const a=ring(r,y,i),b=ring(r,y,i+1),e=ring(s,h,i),f=ring(s,h,i+1)
+   add([a,e,f],c);if(r)add([a,f,b],c)
+  }
+ }
+ for(let i=0;i<4;i++){
+  const at=(y,j)=>[.011*sin(j*PI/2),y,.011*cos(j*PI/2)]
+  add([at(-.09,i),at(-.09,i+1),at(.86,i+1),at(-.09,i),at(.86,i+1),at(.86,i)],.08)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(position,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.computeVertexNormals()
+ return g
+}
 // Fixed local probabilities keep whole parties together and stable as the camera moves.
 export function crowdDensity(records=[]){
  const sights=records.filter(p=>p.k==='sight'&&p.code!=='ikarus')
@@ -171,13 +193,16 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
  const shadows=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-PI/2),
   new T.MeshBasicMaterial({color:0x2e241e,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),limit*2)
  bodies.name='Пешеходы';shadows.name='Тени пешеходов'
+ const umbrellas=new T.InstancedMesh(umbrellaShape(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),limit)
+ umbrellas.name='Зонты';umbrellas.setColorAt(0,new T.Color(1,1,1));umbrellas.instanceColor.setUsage(T.DynamicDrawUsage)
+ let rain=0
  const color=new T.Color(),matrix=new T.Matrix4(),clip=new T.Frustum()
  const p=new T.Vector3(),before=new T.Vector3(),after=new T.Vector3(),sphere=new T.Sphere(p,1.22)
  const collide=impacts(scene)
  const visible=[],people=[],pool=[],cache=new Map(),contacts=pedestrianContacts(),spacing=pedestrianSpacing(),gait=walkingGait()
  bodies.setColorAt(0,color)
  bodies.instanceColor.setUsage(T.DynamicDrawUsage)
- for(const mesh of [bodies,shadows]){
+ for(const mesh of [bodies,shadows,umbrellas]){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=mesh===bodies
   scene.add(mesh)
@@ -271,8 +296,9 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(cast?.count){
    const type=modelType(w),kid=w.child&&cast.kid(type<4)
    const number=kid||cast.pick(type<4,hash(seed+17),type===4)
-   const clip=w.owner?'lead':w.child?'kidWalk':trekking?'trek':'walk'
-   const rest=w.owner?'leadIdle':w.child?'kidIdle':hash(seed+19)<.5?'look':'idle',pace=w.pace??1
+   const covered=rain>.3&&!cold&&!w.owner&&!w.child&&hash(seed+23)<.84
+   const clip=covered?'umbrella':w.owner?'lead':w.child?'kidWalk':trekking?'trek':'walk'
+   const rest=covered?'umbrellaIdle':w.owner?'leadIdle':w.child?'kidIdle':hash(seed+19)<.5?'look':'idle',pace=w.pace??1
    const asset=cast.models.get(number)?.asset
    if(asset){
     const height=w.child?1.74*size/(kid?1:1.2):1.77*(.6+.42*size)*(type<4?.95:1),scale=height/asset.height
@@ -295,6 +321,13 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
       // The pole leans back from the hand and touches the path behind.
       const [r,h,f]=jointAt(asset,clip,step,joint).map(v=>v*ratio),lift=max(0,f-.1)*.35,back=.42
       part(r+side*.02,(h+lift)/2,f+.09-back/2,.022,hypot(h-lift,back),.022,0x303b42,Math.atan2(back,h-lift))
+     }
+     if(covered){
+      const [r,h,f]=jointAt(asset,clip,step,9).map(v=>v*scale),lean=.1
+      // Tilt the canopy slightly forward, over the head.
+      matrix.set(dz,dx*lean,dx,x+dz*r+dx*f,0,1,-lean,y+h-.02,-dx,dz*lean,dz,z-dx*r+dz*f,0,0,0,1)
+      const i=umbrellas.count++
+      umbrellas.setMatrixAt(i,matrix);umbrellas.setColorAt(i,color.setHex(pick(coats,24)))
      }
      if(w.owner)leash(w,part,t,step*1.33/1.22,asset.hold.map(v=>v*ratio),dx,dz,size,sx,sz)
      return
@@ -375,7 +408,9 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   if(this.enabled&&nearby){
    camera.updateMatrixWorld()
    clip.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   const daylight=clamp(min(hour-5,23-hour)/2,.09,1)
+   rain=this.rain
+   // Bad weather empties the streets.
+   const daylight=clamp(min(hour-5,23-hour)/2,.09,1)*(1-.35*min(1,rain*1.5))*(1-.4*min(1,this.gale))
    for(const [i,{x,z,top,yaw}] of benches.entries()){
     const seed=5931+i*113
     if(hash(seed+11)>daylight*benchDensity[i]||(eye.x-x)**2+(eye.z-z)**2>138**2)continue
@@ -488,9 +523,9 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
    contacts.observe(w,w.key,modelType(w)<4)
   }
   if(cast||visible.length>limit)visible.sort((a,b)=>a.range-b.range)
-  bodies.count=shadows.count=0
+  bodies.count=shadows.count=umbrellas.count=0
   for(let i=0;i<min(limit,visible.length);i++)draw(visible[i],t,cold)
-  for(const mesh of [bodies,shadows]){
+  for(const mesh of [bodies,shadows,umbrellas]){
    mesh.visible=mesh.count>0
    if(!mesh.visible)continue
    for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){
@@ -499,7 +534,7 @@ export function pedestrians(scene,map,obstacles,touchDevice=false,entrance,contr
   }
   this.active=cast?.finish(cold)||bodies.visible||!!hit
  }
- return {update,ready,roads,enabled:true,active:false,
+ return {update,ready,roads,rain:0,gale:0,enabled:true,active:false,
   blocked(x,z,feet,from){return this.enabled&&contacts.blocked(x,z,feet,from)},
   speaker:contacts.speak}
 }

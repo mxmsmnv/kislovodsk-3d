@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {waterCode,waterUniforms} from './water-surface.js?v=1'
-import {lakeLeisure} from './lake-leisure.js?v=21322'
+import {waterCode,waterUniforms} from './water-surface.js?v=21323'
+import {lakeLeisure} from './lake-leisure.js?v=21323'
 const {sin,cos,hypot,PI,ceil,min,max}=Math
 export function waterfront(scene,studio,lake){
  const level=-79.55,wood='#d0a47b',rail='#f2d8af',trim='#5c4836'
@@ -55,6 +55,7 @@ export function waterfront(scene,studio,lake){
   ice=mix(vec3(.3,.46,.55),ice,smoothstep(.0,.018,vein))*mix(1.,.2,night);
   gl_FragColor=vec4(mix(colour,ice,snow),1.);
   #include <colorspace_fragment>
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,sRGBTransferOETF(vec4(waterSky,1.)).rgb,smoothstep(waterVeil.x,waterVeil.y,d));
  }`})
  let water=new T.Mesh(g,mat);scene.add(water)
  const p=studio.place(0,level,0);studio.level('water',3200)

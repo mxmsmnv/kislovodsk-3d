@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {animate,jointCount} from './people-motion.js?v=21322'
+import {animate,jointCount} from './people-motion.js?v=21323'
 
 // People from the VALID library (MIT), reduced by tools/bake-people.mjs.
 // Files 01-06 are women, 07-13 men. The girl and the boy, 14 and 15, come

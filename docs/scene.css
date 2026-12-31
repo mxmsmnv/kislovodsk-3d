@@ -41,7 +41,7 @@ body.ready{transition:
  --edge 1.5s ease-in-out,
  --pane-top 1.5s ease-in-out,
  --pane-bottom 1.5s ease-in-out}
-body.ready :is(#season,#presets) button{transition:background-color .24s,color .24s}
+body.ready :is(#season,#presets,#weather) button{transition:background-color .24s,color .24s}
 body.ready .toggle input:before{transition:transform .16s,background-color 1.5s}
 .layer-fade{pointer-events:none}
 body [hidden],#tags [hidden]{display:none}
@@ -84,23 +84,24 @@ body.night .toggle input:checked:before{background:#202725}
 output,#amount{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:var(--gold);cursor:pointer;height:23px;margin:4px 0}
 #pages button{height:29px;flex:1;border-radius:7px;font-size:14px}
-#clock>div:is(#presets,#season){
+#clock>div:is(#presets,#season,#weather){
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
  margin-top:7px;padding:0;border:0
 }
-#clock :is(#presets,#season) button{
+#clock :is(#presets,#season,#weather) button{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  min-width:0;width:100%;aspect-ratio:1;height:auto;gap:4px;padding:0;
  border:1px solid var(--line);border-radius:8px;
  background:var(--inside);color:var(--ink);font:500 12px/1.15 "Segoe UI",Arial,sans-serif
 }
-#clock :is(#presets,#season) button:hover{background:var(--hover)}
-#clock :is(#presets,#season) button[aria-pressed=true]{
+#clock :is(#presets,#season,#weather) button:hover{background:var(--hover)}
+#clock :is(#presets,#season,#weather) button[aria-pressed=true]{
  background:var(--gold);color:#241f16;border-color:var(--deep);font-weight:600
 }
+#clock #weather button[hidden]{display:none}
 #clock button svg{width:clamp(16px,5vw,23px);height:auto}
 @media(max-width:380px){
- #clock :is(#presets,#season) button{font-size:10px;gap:2px}
+ #clock :is(#presets,#season,#weather) button{font-size:10px;gap:2px}
  #preferences #clock{padding-inline:5px}
 }
 #traffic{padding:10px 5px}
@@ -120,7 +121,7 @@ input[type=range]{accent-color:var(--gold);cursor:pointer;height:23px;margin:4px
 @media(max-width:540px){aside{padding:11px;width:calc(100vw - 80px)}#tabs button{font-size:13px}.toggle{font-size:14px;min-height:32px}#presets button{font-size:13px}#card{bottom:85px;max-width:70%;font-size:14px}}
 @media(max-width:375px){aside{width:calc(100vw - 68px);padding:8px}#tabs button{font-size:12px}#tabs{gap:0}.toggle{font-size:13px;gap:6px;padding:3px}input[type=search]{font-size:14px}}
 @media(max-height:700px){aside{padding:9px 12px}.toggle{min-height:30px;font-size:14px}#content>label{margin-top:6px}#clock{padding:6px 10px}#clock input{margin:0}#favorites .row{min-height:32px}}
-@media(max-height:685px){#season{margin-top:4px;padding-top:4px}#season button{height:26px}.toggle{min-height:28px;padding-block:2px}}
+@media(max-height:685px){#season,#weather{margin-top:4px;padding-top:4px}#season button,#weather button{height:26px}.toggle{min-height:28px;padding-block:2px}}
 
 #tabs{margin:10px 0 3px;padding:4px;gap:4px;border-radius:15px}
 #tabs button{flex:1;height:39px;border-radius:11px;position:relative}
@@ -186,10 +187,10 @@ aside header h1{flex:1;min-width:0}
 @media(prefers-reduced-motion:reduce){.hint{transition:none}}
 
 /* Keep the selected map label independent from the menu palette. */
-body:not(.night) :is(#tabs,#season,#presets,#pages) button[aria-pressed=true],
+body:not(.night) :is(#tabs,#season,#presets,#weather,#pages) button[aria-pressed=true],
 body:not(.night) nav #demo[aria-pressed=true]{color:#211d16}
 body:not(.night) :is(.toggle:hover,.row.on,button:hover,nav button:hover,nav #share:hover){color:var(--ink)}
-body:not(.night) aside :is(#tabs,#season,#presets,#pages) button[aria-pressed=true]:hover{color:var(--ink)}
+body:not(.night) aside :is(#tabs,#season,#presets,#weather,#pages) button[aria-pressed=true]:hover{color:var(--ink)}
 /* Map controls are overlays. Folding the panel never changes the map viewport. */
 aside,aside.hide{padding:var(--pad,14px 16px)}
 #fold{transition:transform .35s ease}

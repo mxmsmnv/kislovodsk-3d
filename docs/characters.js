@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {loadPerson} from './people-models.js?v=21322'
+import {loadPerson} from './people-models.js?v=21323'
 
 // The source rigs are sampled offline. Each row of this texture contains
 // the joint matrices of one pose, shared by every instance of that species.

@@ -103,7 +103,7 @@ function footfall(rest,j,u,{stride,stance,front,strike,push,clear}){
  return {ankle:[x,max(y*.96,yy),z+zz],pitch:p,toe:-p*(p<0?.85*(1-smooth(t,0,.3)):0)}
 }
 
-const frames={walk:24,idle:16,look:16,run:24,jump:1,sit:8,lead:24,leadIdle:8,kidWalk:24,kidIdle:8,play:16,swim:24,trek:24,photo:8,camera:8,hold:8,drink:8,toss:8}
+const frames={walk:24,idle:16,look:16,run:24,jump:1,sit:8,lead:24,leadIdle:8,umbrella:24,umbrellaIdle:8,kidWalk:24,kidIdle:8,play:16,swim:24,trek:24,photo:8,camera:8,hold:8,drink:8,toss:8}
 export const clipNames=Object.keys(frames)
 
 export function animate(points,woman=false,child=false){
@@ -114,11 +114,12 @@ export function animate(points,woman=false,child=false){
  const total=Object.values(frames).reduce((a,b)=>a+b),data=new Float32Array(total*jointCount*16),clips={}
  const still=(yaw=.12)=>legs.map(j=>({ankle:rest[j+2].toArray(),yaw}))
  let row=0,hold
- function gait(u,{lead,kid,trek}={}){
+ function gait(u,{lead,kid,trek,umbrella}={}){
   const a=2*PI*u,w={stride:step,stance:.62,front:.262*step,strike:.32,push:.62,clear:.055}
   const swing=i=>(i?-1:1)*-.36*cos(a+.25)
   const arm=[0,1].map(i=>{const s=swing(i);return [s+.03,wide,.24+.22*max(0,s)+(kid?.12:0),.18]})
   if(trek)for(const i of [0,1])arm[i]=[swing(i)*.9+.12,.17,.92-.5*swing(i),.05]
+  if(umbrella)arm[0]=[.34+.02*sin(2*a),.1,1.62,.3]
   if(lead)arm[0]=[.2+.04*sin(2*a),.1,1.02,.1]
   return {
    hips:[sway*cos(a-.9),-.047*length/.815-.012*cos(2*a-.3),0],
@@ -157,6 +158,7 @@ export function animate(points,woman=false,child=false){
  const jump={hips:[0,.05,0],pelvis:euler(.1,0,0),spine:euler(.12,0,0),chest:euler(.12,0,0),head:euler(0,0,0),arm:[[.7,.4,.8],[-.3,.45,.7]],
   feet:legs.map((j,i)=>({ankle:[rest[j+2].x,rest[j+2].y+(i?.17:.3),rest[j+2].z+(i?-.24:.2)],pitch:i?-.6:-.15}))}
  const makers={walk:gait,idle:stand,look:u=>stand(u,{look:true}),run,jump:()=>jump,sit,lead:u=>gait(u,{lead:true}),trek:u=>gait(u,{trek:true}),
+  umbrella:u=>gait(u,{umbrella:true}),umbrellaIdle:u=>stand(u,{arms:[[.34,.1,1.62,.3],[.02,wide,.16,.15]]}),
   leadIdle:u=>stand(u,{arms:[[.2,.1,1.02,.1],[.02,wide,.16,.15]]}),
   hold:u=>stand(u,{arms:[[.12,.13,.5,.3],[.25,.14,1.3,.3]]}),drink:u=>stand(u,{arms:[[.12,.13,.5,.3],[.95,.12,2.05,.62]]}),toss:u=>stand(u,{arms:[[.5,.3,.5,.2],[2.35,.3,.75,0]]}),
   photo:u=>stand(u,{arms:[[1.02,.1,1.62,.72],[1.02,.1,1.62,.72]]}),camera:u=>stand(u,{arms:[[.3,.12,1.5,.8],[.3,.12,1.5,.8]]}),

@@ -38,12 +38,13 @@ function waveMap(){
 // Shared by reference with every shader, so one call per frame moves it all.
 export const water={
  waterClock:{value:0},waterSun:{value:new T.Vector3(0,1,0)},
- waterGlow:{value:new T.Color()},waterSky:{value:new T.Color('#bad8ec')},
+ waterGlow:{value:new T.Color()},waterVeil:{value:new T.Vector2(1e6,2e6)},waterSky:{value:new T.Color('#bad8ec')},
  get waveMap(){return this.map??={value:waveMap()}}
 }
 export const waterUniforms=()=>({waterClock:water.waterClock,waterSun:water.waterSun,
- waterGlow:water.waterGlow,waterSky:water.waterSky,waveMap:water.waveMap})
-export function updateWater(time,sun,haze){
+ waterGlow:water.waterGlow,waterVeil:water.waterVeil,waterSky:water.waterSky,waveMap:water.waveMap})
+export function updateWater(time,sun,haze,fog){
+ if(fog)water.waterVeil.value.set(fog.near,fog.far)
  // Keep the scrolling offsets small enough for mobile precision.
  water.waterClock.value=time%3600
  water.waterSun.value.copy(sun.position).sub(sun.target.position).normalize()
@@ -55,6 +56,7 @@ export const waterCode=`
  uniform sampler2D waveMap;
  uniform float waterClock;
  uniform vec3 waterSun,waterGlow,waterSky;
+ uniform vec2 waterVeil;
  // xy: slope of the surface, z: wave height around .5.
  vec3 waterWaves(vec2 p,vec2 drift){
   vec3 a=texture2D(waveMap,p/9.+drift*waterClock/9.).xyz;

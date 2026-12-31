@@ -156,6 +156,38 @@ export const messages=new Map([
   "Winter",
   "冬季",
   "Kış"]],
+ ["Погода",[
+  "Weather",
+  "天气",
+  "Hava durumu"]],
+ ["Ясно",[
+  "Clear",
+  "晴",
+  "Açık"]],
+ ["Дождь",[
+  "Rain",
+  "雨",
+  "Yağmur"]],
+ ["Гроза",[
+  "Storm",
+  "雷雨",
+  "Fırtına"]],
+ ["Туман",[
+  "Fog",
+  "雾",
+  "Sis"]],
+ ["Снег",[
+  "Snow",
+  "雪",
+  "Kar"]],
+ ["Метель",[
+  "Blizzard",
+  "暴风雪",
+  "Tipi"]],
+ ["Дождь и гроза",[
+  "Rain and thunder",
+  "雨和雷声",
+  "Yağmur ve gök gürültüsü"]],
  ["Плотность трафика",[
   "Traffic density",
   "车流密度",
@@ -1293,10 +1325,10 @@ export const messages=new Map([
   "Open Places → Labels and enable the categories you need. Choose one or more walking trails. Each trail matches the colour beside its switch. Tap a marker to visit a place or a building to see its name.",
   "在“地点”中选择标记，开启所需类别。选择一条或多条健走路线。路线颜色与开关旁的标记一致。轻点标记前往该处，轻点建筑查看名称。",
   "Yerler menüsünden etiketleri seçip istediğiniz kategorileri açın. Bir veya daha fazla yürüyüş yolu seçin. Yolların renkleri anahtarların yanındaki işaretlerle eşleşir. Bir yere gitmek için işaretine, adını görmek için binaya dokunun."]],
- ["В разделе «Время» выберите время суток, сезон и плотность движения. При 0% машины исчезнут. В разделе «Город» можно менять цвета, видимость слоёв, качество текстур и дальность обзора. В полёте справа внизу показана частота кадров (FPS). Сравнивайте её во время движения.",[
-  "Under Time, set the time of day, season and traffic density. At 0% cars disappear. Under City, adjust colours, layers, texture quality and viewing distance. During flight the frame rate (FPS) appears in the lower right.",
-  "在“时间”中设置时段、季节和车流密度。设为 0% 时车辆消失。在“城市”中调整颜色、图层、纹理质量和可视距离。飞行时右下方显示帧率（FPS）。",
-  "Zaman bölümünde günün saatini, mevsimi ve trafik yoğunluğunu ayarlayın. %0'da araçlar kaybolur. Şehir bölümünde renkleri, katmanları, doku kalitesini ve görüş mesafesini değiştirin. Uçuşta sağ altta kare hızı (FPS) gösterilir."]],
+ ["В разделе «Время» выберите время суток, сезон, погоду и плотность движения. При 0% машины исчезнут. В разделе «Город» можно менять цвета, видимость слоёв, качество текстур и дальность обзора. В полёте справа внизу показана частота кадров (FPS). Сравнивайте её во время движения.",[
+  "Under Time, set the time of day, season, weather and traffic density. At 0% cars disappear. Under City, adjust colours, layers, texture quality and viewing distance. During flight the frame rate (FPS) appears in the lower right.",
+  "在“时间”中设置时段、季节、天气和车流密度。设为 0% 时车辆消失。在“城市”中调整颜色、图层、纹理质量和可视距离。飞行时右下方显示帧率（FPS）。",
+  "Zaman bölümünde günün saatini, mevsimi, havayı ve trafik yoğunluğunu ayarlayın. %0'da araçlar kaybolur. Şehir bölümünde renkleri, katmanları, doku kalitesini ve görüş mesafesini değiştirin. Uçuşta sağ altta kare hızı (FPS) gösterilir."]],
  ["В настройках выберите язык, поменяйте кнопки мыши местами, измените скорость полёта и силу наклона камеры. При 0% наклон отключается. Когда Земля целиком в кадре, её можно вращать левой кнопкой мыши. При снижении камера вернётся к Кисловодску. Инверсия меняет направление поворота и наклона по каждой оси отдельно.",[
   "Open Settings to change language, swap mouse buttons, set flight speed and adjust banking. Set banking to 0% to disable it. Drag with the left mouse button to spin the globe. Descend to return to Kislovodsk. Invert the horizontal or vertical camera axis independently.",
   "打开“设置”切换语言、交换鼠标按键、调整飞行速度和倾斜幅度。设为 0% 可关闭倾斜。按住鼠标左键拖动可旋转地球，下降即可返回基斯洛沃茨克。可分别反转镜头的水平和垂直方向。",

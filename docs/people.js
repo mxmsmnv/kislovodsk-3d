@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {character} from './characters.js?v=21322'
-import {boy,castSize,girl,loadPerson,winter,women} from './people-models.js?v=21322'
+import {character} from './characters.js?v=21323'
+import {boy,castSize,girl,loadPerson,winter,women} from './people-models.js?v=21323'
 
 // Everyone who walks, sits or swims on the map. Each person has a near and
 // a far mesh with shared vertices, and the graphics card moves the joints,
