@@ -1947,3 +1947,8 @@ dialog#room::backdrop{background:none}
 body:has(#dayMenu:not([hidden])) #dayBar{display:none!important}
 @media(max-width:760px){body:has(#dayBar:not([hidden])) :is(#cameraPad,#bar){visibility:hidden}}
 #dayMenu .guideActions{margin:12px 0}
+#dayMenu h2{font-size:17px;margin:14px 0 8px}
+#dayMenu h2:first-child{margin-top:0}
+#dayMenu .guideActions .dayRide{flex:1 1 100%}
+#dayMenu .dayCare{padding:9px 12px;border-radius:9px;background:#e8b64b2e;font-size:14px;line-height:1.42}
+#dayMenu .daySun{font-weight:700}

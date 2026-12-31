@@ -48,7 +48,7 @@ import {copyView} from './share.js?v=21323'
 import {guideLayer} from './guide-layer.js?v=21324'
 import {glass} from './glass.js?v=21324'
 import {jeepTours} from './jeep-tours.js?v=21324'
-import {dayGuide} from './day-plans.js?v=21324'
+import {dayGuide} from './day-plans.js?v=21325'
 import {guidedWalks,journeys} from './guided-walks.js?v=21324'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
@@ -4088,10 +4088,11 @@ function menu(){
   if(innerWidth<760)closePanels()
   if(mobile.matches&&$('#tools').classList.contains('wide'))$('#wide').click()
  }
- const fit=(points,bottom=0,relief)=>{
-  const [x,z,r]=frameBounds(points,innerWidth,innerHeight,bottom,relief)
+ // side is the width taken by an open panel on the left.
+ const fit=(points,bottom=0,relief,side=0)=>{
+  const [x,z,r]=frameBounds(points,innerWidth-side,innerHeight,bottom,relief)
   chosen=-1
-  fly(x,z,r,0,1.5707)
+  fly(x-side*r*Math.tan(Math.PI/8)/innerHeight,z,r,0,1.5707)
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
@@ -4124,7 +4125,7 @@ function menu(){
    return {yaw,pitch,dist}
   }})
  tours=journeys(drives,strolls)
- if(!embedded)plans=dayGuide({...journey,yieldTo:()=>tours.reset(),visit(code){reference.details(code);choose(atlas.keys.get(code).i)}})
+ if(!embedded)plans=dayGuide({...journey,yieldTo:()=>tours.reset(),ride:link=>tours.openLink(link),visit(code){reference.details(code);choose(atlas.keys.get(code).i)}})
  // Either journey ends when the menu of the other opens.
  $('#toursButton').addEventListener('click',strolls.reset)
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}
