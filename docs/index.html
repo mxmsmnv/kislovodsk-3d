@@ -120,7 +120,7 @@
 }
 </script>
 <script>performance.setResourceTimingBufferSize?.(1600)</script>
-<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=21323">
+<link rel="stylesheet" href="style.css?v=350"><link rel="stylesheet" href="scene.css?v=21324">
 </head>
 <body>
 
@@ -270,6 +270,7 @@
 </svg>
 </button>
   <button id="guideButton" data-icon="book" aria-label="Справочник" aria-controls="placeGuide" aria-pressed="false"></button>
+  <button id="daysButton" aria-label="Подборки на день" aria-controls="dayMenu" aria-expanded="false"></button>
   <button id="tagsMenu" data-icon="pin" data-pref="tags" aria-controls="preferences" aria-expanded="false" aria-label="Метки"></button>
   </div>
   <button id="gyro" hidden aria-label="Гироскоп" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.94-15.42M13.5 2.1a10 10 0 0 0-9.84 15.42"/></svg></button>
@@ -471,6 +472,10 @@
 <section id="walkMenu" class="mapDrawer" hidden>
  <header><strong></strong><button type="button">×</button></header><div></div>
 </section>
+<section id="dayMenu" class="mapDrawer" hidden>
+ <header><strong></strong><button type="button">×</button></header><div></div>
+</section>
+<section id="dayBar" hidden></section>
 <section id="walkPlayer" hidden>
  <output><strong></strong><p></p></output><input type="range" step="any"><div></div>
 </section>
@@ -627,7 +632,7 @@
   </details>
  </div>
  <div class="helpContact"><a target="_blank" rel="noopener noreferrer" href="https://github.com/OpenKislovodsk/kislovodsk-3d">Проект на GitHub</a></div>
-</dialog><script src="icons.js?v=21323"></script><script type="module" src="scene.js?v=21323"></script></body></html>
+</dialog><script src="icons.js?v=21323"></script><script type="module" src="scene.js?v=21324"></script></body></html>
 
 
 

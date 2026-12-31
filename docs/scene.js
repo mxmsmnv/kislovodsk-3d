@@ -4,12 +4,12 @@ import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,
 import {dragonPilot} from './dragon-flight.js?v=21130'
 import {dragonSites} from './dragon-sites.js?v=21130'
 let dragon,perches
-import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21323'
-import {frameBounds} from './tour-ui.js?v=21323'
+import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21324'
+import {frameBounds} from './tour-ui.js?v=21324'
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2113'
 import {carCluster} from './car-cluster.js?v=21323'
 import {instruments} from './instruments.js?v=21323'
-import {diagnostic} from './diagnostic.js?v=21323'
+import {diagnostic} from './diagnostic.js?v=21324'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=21323'
@@ -45,10 +45,11 @@ import {walkerRadius,walkingHorn,carTop,vehicleFootprint,vehicleSurface,twoWheel
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {indexStreetLabels,layoutStreetLabels} from './street-labels.js?v=1'
 import {copyView} from './share.js?v=21323'
-import {guideLayer} from './guide-layer.js?v=21323'
-import {glass} from './glass.js?v=280'
-import {jeepTours} from './jeep-tours.js?v=21323'
-import {guidedWalks,journeys} from './guided-walks.js?v=21323'
+import {guideLayer} from './guide-layer.js?v=21324'
+import {glass} from './glass.js?v=21324'
+import {jeepTours} from './jeep-tours.js?v=21324'
+import {dayGuide} from './day-plans.js?v=21324'
+import {guidedWalks,journeys} from './guided-walks.js?v=21324'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
 import {pyatRoad} from './pyatRoad.js?v=2'
@@ -521,7 +522,7 @@ import {enterFlight,top} from './flight-control.js?v=2113'
 import {drone,MACH,groundSpeed,margin,cloudBand,flightStart} from './drone.js?v=2113'
 import {gateStart,gateRoad} from './gate-road.js?v=21310'
 let gateLane,stationDeck
-import {panels,sightList} from './panels.js?v=21323'
+import {panels,sightList} from './panels.js?v=21324'
 import {clearance,terrainSurface} from './clearance.js?v=21310'
 import {riverBarrier,riverPalette} from './riverbanks.js?v=2'
 import {alignParkCrossings,alignKislovodskayaBridgePaths,buildBridges,postOfficeJunction,paintPostOffice} from './bridges.js?v=21320'
@@ -821,7 +822,7 @@ import {observatoryRoads} from './observatory-data.js?v=1'
 import {viewpointGround} from './shadzhatmaz.js?v=1'
 import {buildHighlands,mountainTerrain} from './jilyTerrain.js?v=21323'
 let elbrus,elbrusScene
-let reference,tours,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
+let reference,tours,plans,lifts,kmvObjects,kmvTraffic,kmvRoads,flights,airRoads,airCars,highlands,alpine,gum,pass,mara,maraScene,resorts,resortScene,airport,airportScene,airportTrip,herds
 import {buildHoneyRoad} from './honeyRoad.js?v=21323'
 import {honeyElevation,westTerrain,accessTerrain,honeyDetail,honeyGroundPaint,honeyBays} from './honeyTerrain.js?v=21200'
 import {honeyFalls,honeyComplex,honeyDecks,registerHoney} from './honeyWaterfalls.js?v=21323'
@@ -3528,7 +3529,7 @@ async function enterRoom(code){
  if(room||roomLoading||!running)return
  roomLoading=true
  try{
-  const {openRoom}=await import('./rooms.js?v=21323')
+  const {openRoom}=await import('./rooms.js?v=21324')
   if(webgl.isContextLost())return
   closeCityPanels()
   stopMotion()
@@ -4123,6 +4124,7 @@ function menu(){
    return {yaw,pitch,dist}
   }})
  tours=journeys(drives,strolls)
+ if(!embedded)plans=dayGuide({...journey,yieldTo:()=>tours.reset(),visit(code){reference.details(code);choose(atlas.keys.get(code).i)}})
  // Either journey ends when the menu of the other opens.
  $('#toursButton').addEventListener('click',strolls.reset)
  $('#flow').oninput=e=>{flow=Number(e.target.value)/100;$('#amount').textContent=e.target.value+'%';populate()}
@@ -4578,7 +4580,7 @@ function restore(initial=false,saved){
  }
  bound();filters();changeLighting(false)
  if(link.has('tour')){
-  tours.openLink(link.get('tour'))
+  if(!plans?.openLink(link.get('tour')))tours.openLink(link.get('tour'))
   return
  }
  if(link.has('guide')&&reference.open(link.get('guide')))return
@@ -4750,6 +4752,7 @@ function updateMountainStops(){
 }
 function drawTags(t){
  tours?.draw(cam)
+ plans?.draw(cam,tours?.active||flying||groundMode||demo||carTrip)
  reference?.draw(cam,X,Z,dist,chosen,!!(lifts?.ride||tours?.playing||flight||demo||carTrip||flying))
  updateMountainStops()
  const elapsed=t-tagTime
@@ -5723,7 +5726,7 @@ function idleFrame(t){
   }else if(!demo.auto)[dist,yaw,pitch]=demo.path(dt)
   refresh()
  }
- if(gyroActive||held||$('dialog[open]')||tours?.active||tours?.visible||reference?.visible){activityAt=t;return}
+ if(gyroActive||held||$('dialog[open]')||tours?.active||tours?.visible||plans?.visible||plans?.active||reference?.visible){activityAt=t;return}
  // Inactivity hides the interface only. Playback always requires a click.
  const idle=t-activityAt
  if(idle>=(demo?3000:30000)&&!document.body.classList.contains('quiet')){
@@ -5771,6 +5774,7 @@ function playbackControls(){
   wake()
   if($('dialog[open]'))return
   if(e.key==='Escape'&&reference.visible){reference.dismiss();return}
+  if(e.key==='Escape'&&plans?.visible){plans.dismiss();return}
   if(e.key==='Escape'&&tours.visible){tours.dismiss();return}
   if(e.key==='Escape'&&tours.active){tours.reset();return}
   if(e.key==='Escape'&&lifts?.ride){lifts.exit();return}

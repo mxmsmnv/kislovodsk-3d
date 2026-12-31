@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {language} from './language.js?v=21323'
-import {icon} from './tour-ui.js?v=21323'
+import {icon} from './tour-ui.js?v=21324'
 import {peopleCrowd} from './people.js?v=21323'
 import {plans,walkable} from './room-plans.js?v=21323'
 

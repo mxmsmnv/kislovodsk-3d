@@ -1542,7 +1542,7 @@ body.onLift :is(#cameraPad,#miniMap,#card,#mountainStops){display:none}
 
 /* The guide and tour controls sit above map labels but below modal dialogs. */
 nav #tools{--size:clamp(24px,calc((100dvh - 224px)/15),46px)}
-nav #tools :is(#guideButton[aria-pressed=true],#toursButton[aria-expanded=true]){background:var(--gold);color:#26221b}
+nav #tools :is(#guideButton[aria-pressed=true],#toursButton[aria-expanded=true],#daysButton[aria-expanded=true]){background:var(--gold);color:#26221b}
 #infoPins{position:fixed;inset:0;pointer-events:none;z-index:3}
 #infoPins .infoPin{
  position:absolute;top:0;left:0;width:30px;height:30px;border-radius:50%;
@@ -1717,10 +1717,10 @@ body.night :is(.mapDrawer,:is(#tourPlayer,#walkPlayer),#infoPins .infoPin){--pan
 :is(#tourPlayer,#walkPlayer) .rates button{background:transparent;color:inherit;font:600 13px system-ui;padding:4px 8px;min-height:32px;border:none}
 :is(#tourPlayer,#walkPlayer) .rates button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 body:has(:is(#tourPlayer,#walkPlayer):not([hidden])) :is(#cameraPad,#tags,#infoPins){display:none!important}
-#walkMenu .walkCard{display:grid;gap:3px;width:100%;margin-bottom:9px;padding:11px 13px;text-align:left}
+.mapDrawer .walkCard{display:grid;gap:3px;width:100%;margin-bottom:9px;padding:11px 13px;text-align:left}
 .walkCard strong{font-size:16px}
 .walkCard span{font-weight:500;line-height:1.35}
-#walkMenu .walkCard small{font-weight:700;color:inherit;opacity:.8}
+.mapDrawer .walkCard small{font-weight:700;color:inherit;opacity:.8}
 #walkPlayer{width:min(560px,calc(100vw - 32px))}
 #walkPlayer output{display:block;text-align:left;font-weight:500}
 #walkPlayer output p{max-height:32dvh;overflow:auto;margin:3px 0 5px;font-size:15px;line-height:1.42}
@@ -1832,24 +1832,24 @@ body.touchDriving nav #tools:not(.wide) .toolGroup:not(#travelTools){display:non
 }
 body #scenicBar small{color:inherit;opacity:.84}
 body #scenicBar button[aria-pressed=true]{background:#a2ede3ab}
-body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
+body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
  --tint:linear-gradient(145deg,#ffffffe0,#edf5f596 37%,#fffdfa90);
  background:var(--tint);color:#142326;border:1px solid #ffffffc9;
  box-shadow:inset 1px 1px 1px #fff9,inset -1px -1px 2px #ffffff80,inset 0 0 6px #fff5,0 6px 24px #102e422b;
  -webkit-backdrop-filter:blur(7px) saturate(135%);backdrop-filter:blur(7px) saturate(135%);
 }
 @supports (backdrop-filter:url(#glass)){
- body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
+ body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
   backdrop-filter:var(--lens,blur(1px)) blur(3px) saturate(135%)
  }
 }
-body.night :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
+body.night :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){
  --tint:linear-gradient(150deg,#1b3746cc,#1c2633a8);color:#fff;border-color:#fff6
 }
 /* Its button, route and form carry their own dark plates. */
 body #driveNav,body.night #driveNav{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff}
 @media(prefers-reduced-transparency:reduce){
- body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){background:var(--paper);backdrop-filter:none;color:var(--ink)}
+ body :is(#tools,#cameraPad,#preferences,#travel,#tourEditor,#walkMenu,#dayMenu,#dayBar,#tourPlayer,#walkPlayer,#placeGuide,#mapHelp,#scenicBar,#airNav,#driveNav,#airRadio,#carRadio,aside){background:var(--paper);backdrop-filter:none;color:var(--ink)}
 }
 
 @media(min-width:1050px){
@@ -1876,7 +1876,7 @@ body .movingWindow,#mapHelp.movingWindow{z-index:12}
  background:var(--gold);color:#2b2013;box-shadow:var(--shadow);font:600 15px/1.25 system-ui,sans-serif
 }
 @media(max-width:760px){#roomDoor:not([hidden]){left:auto;right:max(14px,env(safe-area-inset-right));translate:none}}
-body:has(:is(#placeGuide,#walkPlayer,#tourPlayer):not([hidden])) #roomDoor{display:none}
+body:has(:is(#placeGuide,#walkPlayer,#tourPlayer,#dayBar):not([hidden])) #roomDoor{display:none}
 .mapDrawer .enterRoom{display:block;width:100%;margin:12px 0;min-height:44px;background:var(--gold);color:#2b2013}
 body.indoors>:not(canvas,#room){visibility:hidden!important;opacity:0!important}
 dialog#room{
@@ -1916,3 +1916,34 @@ dialog#room::backdrop{background:none}
 }
 #room .roomHelp[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){dialog#room{animation:none}}
+
+/* Plans for a day: the timetable and the numbered line on the map. */
+#dayMenu .dayBack{display:flex;align-items:center;gap:6px;min-height:40px}
+#dayMenu .dayBack svg,#dayMenu .guideActions svg{width:17px;height:17px;flex:none}
+#dayMenu .guideActions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;flex:0 0 46px}
+#dayMenu .guideActions .dayShow{flex:1 1 auto;background:var(--gold);color:#2b2013}
+#dayMenu .dayWhen{display:grid;grid-template-columns:1fr 42px 54px 42px;gap:6px;align-items:center}
+#dayMenu .dayWhen select{margin:0;min-width:0}
+#dayMenu .dayWhen button{min-height:42px;padding:0;font-size:20px}
+#dayMenu .dayWhen output{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#dayMenu .dayStops{list-style:none;margin:0;padding:0}
+#dayMenu .dayStops button{display:grid;grid-template-columns:50px 1fr;gap:2px 6px;width:100%;padding:10px 12px;text-align:left;font-weight:500}
+#dayMenu .dayStops time{font-weight:700;font-variant-numeric:tabular-nums}
+#dayMenu .dayStops button>:not(time,strong){grid-column:2}
+#dayMenu .dayStops small{color:inherit;opacity:.8}
+#dayMenu .dayWalk{padding:5px 12px 5px 68px;font-size:13px;opacity:.85}
+#dayMenu .dayNote{font-size:13px;margin:10px 0}
+#dayBar:not([hidden]){
+ position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:max(16px,env(safe-area-inset-bottom));
+ display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);box-sizing:border-box;padding:7px 8px 7px 16px;border-radius:14px;font:500 15px/1.25 system-ui,sans-serif
+}
+#dayBar button{width:auto;height:auto;min-height:42px;min-width:42px;padding:7px 12px;border-radius:9px;background:var(--surface);color:var(--ink);font:600 14px/1.2 system-ui,sans-serif}
+#dayBar button svg{width:17px;height:17px;display:block;margin:auto}
+#dayTrace{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#dayTrace[hidden],#dayTrace b[hidden]{display:none}
+#dayTrace svg{width:100%;height:100%;fill:none;stroke:#182f36;stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
+#dayTrace polyline+polyline{stroke:#ffd184;stroke-width:4}
+#dayTrace b{position:absolute;left:-14px;top:-14px;width:28px;height:28px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#153533;color:#fff;font:700 14px/24px system-ui;text-align:center;box-shadow:0 1px 6px #0008}
+body:has(#dayMenu:not([hidden])) #dayBar{display:none!important}
+@media(max-width:760px){body:has(#dayBar:not([hidden])) :is(#cameraPad,#bar){visibility:hidden}}
+#dayMenu .guideActions{margin:12px 0}

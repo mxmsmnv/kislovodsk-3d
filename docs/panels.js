@@ -81,8 +81,8 @@ export function panels($,hide,travel,section,garage,showRides){
  for(const b of tools.querySelectorAll('[data-rides]'))menus.set(b,$('#travel'))
  for(const b of document.querySelectorAll('nav [data-pref]'))menus.set(b,prefs)
  const px=n=>Math.round(n)+'px'
- const help=$('#mapHelp'),guide=$('#placeGuide'),editor=$('#tourEditor'),strolls=$('#walkMenu'),rides=$('#travel')
- const windows=[prefs,aside,rides,guide,editor,strolls,help]
+ const help=$('#mapHelp'),guide=$('#placeGuide'),editor=$('#tourEditor'),strolls=$('#walkMenu'),days=$('#dayMenu'),rides=$('#travel')
+ const windows=[prefs,aside,rides,guide,editor,strolls,days,help]
  const manual=new Map()
  const active=new Map()
  let order=[],dragging
@@ -93,7 +93,7 @@ export function panels($,hide,travel,section,garage,showRides){
  }
  function closeWindow(panel){
   if(panel===help)help.close()
-  else if(panel===guide||panel===editor||panel===strolls)panel.querySelector('header button').click()
+  else if(panel===guide||panel===editor||panel===strolls||panel===days)panel.querySelector('header button').click()
   else hideMenu(panel)
  }
  function align(){
