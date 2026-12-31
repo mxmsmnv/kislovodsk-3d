@@ -3819,6 +3819,7 @@ function choose(i,keepSearch=false){
  const search=$('input[type=search]');if(!keepSearch&&search.value){search.value='';search.oninput()}
  $('input[type=search]').blur()
  $('#card').hidden=true
+ reference.peek(i)
  refresh()
 }
 // Keep the previous scene under the live controls while the selected layer fades.
@@ -4025,7 +4026,7 @@ function menu(){
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
- reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus})
+ reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded})
  tours=jeepTours({fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first,dt){
   if(first){
    closePanels()
@@ -4925,7 +4926,7 @@ function pick(x,y){
  if(modes?.ground)return
  chosen=-1;refresh()
  el.hidden=!label
- if(label){
+ if(label&&!reference.peekName(label,X,Z)){
   el.textContent=displayName(label)
  }
 }
