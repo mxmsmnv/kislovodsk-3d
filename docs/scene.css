@@ -1868,3 +1868,51 @@ body .movingWindow,#mapHelp.movingWindow{z-index:12}
 #travel .windowGrip{position:absolute;inset:0 0 auto;height:14px}
 #travel .windowGrip:before{width:34px}
 #prefTitle{position:sticky;top:0;z-index:1}
+
+/* Interiors: the button by the door and the overlay inside. */
+#roomDoor:not([hidden]){
+ position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:max(84px,calc(env(safe-area-inset-bottom) + 74px));
+ width:auto;height:auto;min-height:44px;padding:10px 20px;border-radius:12px;border:1px solid var(--edge);
+ background:var(--gold);color:#2b2013;box-shadow:var(--shadow);font:600 15px/1.25 system-ui,sans-serif
+}
+@media(max-width:760px){#roomDoor:not([hidden]){left:auto;right:max(14px,env(safe-area-inset-right));translate:none}}
+body:has(:is(#placeGuide,#walkPlayer,#tourPlayer):not([hidden])) #roomDoor{display:none}
+.mapDrawer .enterRoom{display:block;width:100%;margin:12px 0;min-height:44px;background:var(--gold);color:#2b2013}
+body.indoors>:not(canvas,#room){visibility:hidden!important;opacity:0!important}
+dialog#room{
+ position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;
+ background:none;box-shadow:none;border-radius:0;color:var(--ink);font:500 15px/1.42 system-ui,sans-serif;
+ animation:roomIn .5s ease-out
+}
+dialog#room::backdrop{background:none}
+@keyframes roomIn{from{background:#14110d}to{background:#14110d00}}
+#room .roomView{position:absolute;inset:0;touch-action:none;cursor:grab;outline:none}
+#room .roomView:active{cursor:grabbing}
+#room header{
+ position:absolute;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));
+ display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none
+}
+#room header strong{padding:9px 15px;border-radius:12px;background:var(--paper);box-shadow:var(--shadow);font-size:16px}
+#room button{
+ pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:auto;height:auto;min-height:44px;padding:8px 16px;
+ border:0;border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);font:600 15px/1.25 system-ui,sans-serif;cursor:pointer
+}
+#room button svg{width:18px;height:18px}
+#room button[hidden]{display:none}
+#room button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#room .roomCard:not([hidden]){
+ position:absolute;left:50%;translate:-50% 0;bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));
+ width:min(460px,calc(100vw - 28px));box-sizing:border-box;padding:13px 17px;border-radius:14px;background:var(--paper);box-shadow:var(--shadow)
+}
+#room .roomCard strong{font-size:16px}
+#room .roomCard p{margin:5px 0 0}
+#room .roomCard button{width:100%;margin-top:10px;background:var(--gold);color:#2b2013;box-shadow:none}
+#room .roomCard button:disabled{opacity:.55;cursor:default}
+#room .roomCard small{display:block;margin-top:8px;font-size:14px;color:var(--ink)}
+#room .roomCard small:empty{display:none}
+#room .roomHelp{
+ position:absolute;top:max(72px,calc(env(safe-area-inset-top) + 60px));left:50%;translate:-50% 0;margin:0;
+ width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:7px 13px;border-radius:10px;background:var(--paper);box-shadow:var(--shadow);pointer-events:none;text-align:center;font-size:14px
+}
+#room .roomHelp[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){dialog#room{animation:none}}

@@ -4,6 +4,7 @@ import {customRoad,isDragon,isSpecial,loadSpecial,getRide,thumbnail,disposeRide,
 import {dragonPilot} from './dragon-flight.js?v=21130'
 import {dragonSites} from './dragon-sites.js?v=21130'
 let dragon,perches
+import {roomDoors,hasRoom,enterLabel} from './room-doors.js?v=21323'
 import {frameBounds} from './tour-ui.js?v=21323'
 import {scenic,scenicModes,gorgeFlight} from './gorge-flight.js?v=2113'
 import {carCluster} from './car-cluster.js?v=21323'
@@ -3521,11 +3522,37 @@ function countFrame(t){
  sampleStart=t;frameCount=0
 }
 document.addEventListener('visibilitychange',()=>{sampleStart=frameCount=averageFPS=0})
+// Interiors load on the first visit. The city waits while the visitor is inside.
+let room=null,roomLoading=false,checkDoors
+async function enterRoom(code){
+ if(room||roomLoading||!running)return
+ roomLoading=true
+ try{
+  const {openRoom}=await import('./rooms.js?v=21323')
+  if(webgl.isContextLost())return
+  closeCityPanels()
+  stopMotion()
+  room=openRoom({gl,code,light:exposure?.day??1,snow:season==='winter',mobile:touchDevice||mobile.matches,audible:()=>sound.audible,onClose(){
+   room=null
+   sound.visibility(true)
+   refresh(true)
+   cv.focus({preventScroll:true})
+  }})
+  sound.visibility(false)
+ }catch(error){console.error(error)}finally{roomLoading=false}
+}
+let closeCityPanels=()=>{}
 function frame(t){
  if(!visible)return
  if(running&&!document.hidden){sharpness.tick(t);journalFrame(t)}
  if(webgl.isContextLost()){
   if(running)frameId=requestAnimationFrame(frame)
+  return
+ }
+ if(room){
+  if(running)frameId=requestAnimationFrame(frame)
+  walkFrame=t
+  room.frame(t)
   return
  }
  if(!lifts?.ride&&modes?.ground&&walkFrame!=null&&modes.tick(min(.085,max(0,(t-walkFrame)/1000))))refresh()
@@ -3551,7 +3578,7 @@ function frame(t){
  if(flights)flights(t*.001,cam,flying&&airMode==='plane'?cruise:null,!!approach)
  if(carTrip&&!demo)carControls.step(delta)
  walkFrame=t
- if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t);savePosition();checkFar(t)}
+ if(running){frameId=requestAnimationFrame(frame);keyboard?.step(t);idleFrame(t);savePosition();checkDoors?.(X,Z,dist,!!(flying||flight||demo||carTrip));checkFar(t)}
  if((flying||groundMode)&&!drag&&(gaze.yaw||gaze.pitch)){
   const decay=Math.exp(-clamp(t-gaze.last,0,100)/100)
   gaze.last=t
@@ -4067,7 +4094,9 @@ function menu(){
   if(flight){flight.fit=true;flight.duration=1150;flight.arc=0}
  }
 
- reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded})
+ reference=guideLayer({fit:(points)=>{tours.reset();fit(points)},atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet:embedded,rooms:embedded?null:{has:hasRoom,label:enterLabel,enter:enterRoom}})
+ closeCityPanels=()=>{closePanels();reference.dismiss()}
+ if(!embedded)checkDoors=roomDoors(enterRoom)
  const journey={fit,ground:bridgeGround,scene,atlas,displayName,height,focus,refresh,details:code=>reference.details(code),closeMenus,move(x,z,heading,first){
   if(first){
    closePanels()

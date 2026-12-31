@@ -18,7 +18,7 @@ const key='kislovodsk.guide'
 const byText=(a,b)=>a.localeCompare(b,language)
 const match=text=>text.toLowerCase().replaceAll('ё','е')
 
-export function guideLayer({fit,atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet=false}){
+export function guideLayer({fit,atlas,places,displayName,height,choose,focus,refresh,closeMenus,viewUrl,quiet=false,rooms}){
  const button=document.querySelector('#guideButton')
  const panel=document.querySelector('#placeGuide')
  const [header,body]=panel.children
@@ -137,6 +137,11 @@ export function guideLayer({fit,atlas,places,displayName,height,choose,focus,ref
    // У магазинов и кафе без своей карточки нет кода. Делимся ракурсом с выбранной точкой.
    copyView(share,r.code?url:new URL(viewUrl()))
   })
+  if(rooms?.has(r.code)){
+   const inside=action(rooms.label(),()=>rooms.enter(r.code))
+   inside.className='enterRoom'
+   body.insertBefore(inside,details)
+  }
   actions.append(icon(action(local('К месту','Go there','前往','Konuma git'),()=>choose(r.i)),'pin',undefined,true),...(r.code?[save]:[]),icon(share,'copy'))
   body.append(actions,action(local('Все места','All places','全部地点','Tüm yerler'),list))
   body.scrollTop=0
