@@ -90,4 +90,22 @@ export const surveyedHouses={
  2451:{style:'brick',edge:8,also:[0,1,4,5,10],wall:'#ad5f4c',parapet:'#a5a198',plinth:'#d2cfc5'},
  // Окопная 14.
  2448:{style:'panel',edge:1,also:[0,2,3],wall:'#d2c5a6',parapet:'#ddd2b4',plinth:'#a5997f'},
+ // Катыхина 149 и 159: жёлтые башни на четыре стороны.
+ 1376:{style:'brick',edge:1,also:[0,2,3],wall:'#d8c294',parapet:'#decda6',plinth:'#9a8a6c'},
+ 1312:{style:'brick',edge:0,also:[1,2,3],wall:'#d8c8a0',parapet:'#e0d5b8',plinth:'#9f957c'},
+ // Седлогорская 95.
+ 193:{style:'brick',edge:0,also:[1,2],wall:'#b9ae9c',parapet:'#cbc6ba',plinth:'#8c8375'},
+ // Умара Алиева 48 и 52: светлые девятиэтажные панели.
+ 2430:{style:'panel',edge:0,also:[1,2],wall:'#d3d0c6',parapet:'#bdb5a5',plinth:'#a0614f'},
+ 2432:{style:'panel',edge:0,also:[1,2],wall:'#d1d1cb',parapet:'#e3e3df',plinth:'#97938a'},
+ // Калинина 14: охристые и серые ограждения балконов.
+ 25:{style:'brick',edge:3,also:[1,4,6],wall:'#a79d8b',parapet:'#b5a474',plinth:'#7f776a'},
+ // Пионерская 1: серые панели.
+ 2433:{style:'panel',edge:7,also:[2,5],wall:'#a8a59b',parapet:'#b9b6ab',plinth:'#7e7b73'},
+ // Красивая 25: жёлтая восьмиэтажка.
+ 2479:{wall:'#dac798',parapet:'#e0d0a8',plinth:'#9b8a64'},
+ // Центральная 60: белые лоджии.
+ 758:{style:'brick',edge:3,also:[1,2,4],wall:'#dcc48a',parapet:'#eceae2',plinth:'#8f8061'},
+ // Чайковского 26 у Стародубовской: остеклённые лоджии посередине торца.
+ 2519:{style:'brick',edge:2,also:[0,3],wall:'#b8a27a',parapet:'#cfc6b0',plinth:'#8d7b5b'},
 }
