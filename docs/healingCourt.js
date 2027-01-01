@@ -39,16 +39,16 @@ export function healingCourt(art,h){
  const steel='#d4dedf',pine='#245044'
  const at=(x,z,a=0)=>art.place(x,h(x,z),z,a)
  art.level('spa',770)
- const roof=at(128.15,-743,Math.atan(.25))
+ const roof=at(142.6,-764.6,Math.atan(.25))
  for(let j=0;j<=6;j++){
-  const z=j*4-12,y=h(128.15-z*.24254,-743+z*.97014)-h(128.15,-743)
+  const z=j*4-12,y=h(142.6-z*.24254,-764.6+z*.97014)-h(142.6,-764.6)
   for(const side of [-1,1]){
    if(side===1)roof.cyl(3.1*side,y+1.44,z,.135,3.48,steel)
    if(side===1)roof.rod(3.1*side,y+2,z,1.94*side,y+3.55,z,.107,steel)
    roof.rod(3.1*side,y+3,z,0,y+3.94,z,.13,steel)
    if(j===6)continue
-   const dy=h(128.15-(z+4)*.24254,-743+(z+4)*.97014)-h(128.15,-743)-y
-   roof.box(1.79*side,y+3.44+dy/2,z+2,3.79,.095,4.08,'#326cb2',0,-side*.266,0,-Math.atan(dy/4))
+   const dy=h(142.6-(z+4)*.24254,-764.6+(z+4)*.97014)-h(142.6,-764.6)-y
+   roof.box(1.79*side,y+3.44+dy/2,z+2,3.79,.095,4.08,'#6a58a6',0,-side*.266,0,-Math.atan(dy/4))
    roof.rod(3.1*side,y+3,z,3.1*side,y+3+dy,z+4,.1,steel)
   }
  }

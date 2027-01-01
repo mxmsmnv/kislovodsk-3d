@@ -113,7 +113,7 @@ import {sanTrail,sanTrailWalks} from './sanTrail.js?v=21130'
 import {sanPines} from './sanPines.js?v=1'
 import {sanRed} from './sanRed.js?v=1'
 import {sanWall} from './sanWall.js?v=1'
-import {healingCourt} from './healingCourt.js?v=1'
+import {healingCourt} from './healingCourt.js?v=21332'
 import {villaFour} from './villaFour.js?v=1'
 import {villaTower} from './villaTower.js?v=1'
 import {villaWest} from './villaWest.js?v=1'
@@ -1156,10 +1156,10 @@ function graphicsSettings(){
 }
 import {crossingSigns} from './road-signs.js?v=21329'
 import {lampArm,lampHead,parkLantern} from './street-lamps.js?v=1'
-import {roadPainter} from './road-paint.js?v=21331'
+import {roadPainter} from './road-paint.js?v=21332'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=21331'
+import {roadStream} from './road-stream.js?v=21332'
 let streamRoad,leanBuffers=false,buffersDiet,meter
 // A phone closes the page when its memory peaks, and the peak comes during
 // assembly. Finished geometry therefore moves to the graphics card in stages.
