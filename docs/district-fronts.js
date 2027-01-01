@@ -2,7 +2,7 @@ import {drain} from './breath.js?v=21331'
 import {neighborhoodSteps} from './neighborhoods.js?v=21332'
 import {streetHouses} from './district-houses.js?v=5'
 import {registryHouses} from './registry-houses.js?v=21333'
-import {surveyedHouses} from './surveyed-houses.js?v=21334'
+import {surveyedHouses} from './surveyed-houses.js?v=21335'
 import {newFacade} from './new-buildings.js?v=21332'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 

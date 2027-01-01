@@ -60,4 +60,34 @@ export const surveyedHouses={
  2446:{style:'panel',edge:0,also:[2],wall:'#a39b8a',parapet:'#8f8778',plinth:'#7d7668'},
  // Фоменко 102.
  24:{style:'brick',edge:1,also:[3],wall:'#ada286',parapet:'#d5d2c6',plinth:'#857b66'},
+ // Калинина 12, 69 и 77: балконы вдоль улицы.
+ 23:{style:'brick',edge:2,also:[0],wall:'#b5a488',parapet:'#d6d2c6',plinth:'#82776a'},
+ 28:{style:'brick',edge:3,also:[1],wall:'#d3c6a2',parapet:'#a5624e',plinth:'#a99c80'},
+ 12676:{style:'brick',edge:11,also:[1,3,5,7,9,13,15,17,19],wall:'#d0c19a',parapet:'#dcd3b8',plinth:'#9a8f78'},
+ // Романенко 39: широкие остеклённые лоджии.
+ 12675:{style:'panel',edge:10,also:[1,4,5,7],wall:'#b9af9e',parapet:'#a89e8d',plinth:'#8a8276'},
+ // Звёздная 13: жёлтый кирпич, розовые балконы.
+ 5475:{style:'brick',edge:3,also:[1,2],wall:'#d3bb88',parapet:'#cb9a88',plinth:'#9b8a6c'},
+ // Белинского 14: светлый первый этаж.
+ 2437:{style:'panel',edge:9,also:[3,5,7,11],wall:'#aba287',parapet:'#b9b198',plinth:'#857d69',bands:[[0,0,'#bdb5a6']]},
+ // Украинская 22.
+ 2485:{style:'panel',edge:6,also:[0,1,2,3,9],wall:'#b8aa8d',parapet:'#c6baa0',plinth:'#8e836c'},
+ // Железнодорожная 58: терракотовые балконы.
+ 2336:{style:'brick',edge:4,also:[1,6,12,14],wall:'#c9bb9f',parapet:'#b5715a',plinth:'#94897a'},
+ // Калинина 8Б: серый цоколь.
+ 2335:{style:'brick',edge:6,also:[0,2,4,8,12,14],wall:'#b0a27f',parapet:'#bfb394',plinth:'#8b8a85'},
+ // Красивая 34.
+ 2444:{style:'panel',edge:2,also:[0],wall:'#958d81',parapet:'#857d72',plinth:'#736c63'},
+ // Центральная 57 и 56: кирпичный первый этаж, белые балконы.
+ 732:{style:'brick',edge:2,also:[1,3,4],wall:'#d9c48f',parapet:'#eceae2',plinth:'#8a5142',bands:[[0,0,'#9a6050']]},
+ 729:{style:'brick',edge:2,also:[1,3,4],wall:'#ddd1aa',parapet:'#eceae2',plinth:'#8a5142',bands:[[0,0,'#9a6050']]},
+ // Чайковского 26.
+ 2334:{style:'brick',edge:0,also:[1,2],wall:'#b7a27c',parapet:'#c5b595',plinth:'#8f8068'},
+ // Чайковского 30 и Окопная 1А: двенадцать этажей, белые ленты лоджий.
+ 2453:{style:'panel',edge:2,also:[0,1,3,4],wall:'#b99d79',parapet:'#d9d6cc',plinth:'#8b7860'},
+ 1:{style:'panel',edge:1,also:[0,2,3],wall:'#b3926f',parapet:'#cfcfca',plinth:'#86705a'},
+ // Чайковского 32: красный кирпич, серые лоджии.
+ 2451:{style:'brick',edge:8,also:[0,1,4,5,10],wall:'#ad5f4c',parapet:'#a5a198',plinth:'#d2cfc5'},
+ // Окопная 14.
+ 2448:{style:'panel',edge:1,also:[0,2,3],wall:'#d2c5a6',parapet:'#ddd2b4',plinth:'#a5997f'},
 }
