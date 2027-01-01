@@ -1,6 +1,8 @@
 import {drain} from './breath.js?v=21331'
 import {neighborhoodSteps} from './neighborhoods.js?v=21332'
 import {streetHouses} from './district-houses.js?v=5'
+import {registryHouses} from './registry-houses.js?v=21332'
+import {newFacade} from './new-buildings.js?v=21332'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 
 const {PI,atan2,hypot,sin,cos,round,max,min}=Math
@@ -23,6 +25,20 @@ for(const rows of Object.values(streetHouses)){
   const [wall,roof]=colors[style]
   districtStyles.set(id,{edge,floors,doors,style,wall,roof,flat:!['house','low','park','historic','villa','favorit','raigond','brick','club','shop'].includes(style)})
  }
+}
+// Реестр знает материал и подъезды, но не цвет: берём спокойные оттенки.
+const registry=new Map(registryHouses.map(([id,...row])=>[id,row]))
+const tones={panel:['#d3cfc4','#c9c6bf','#d9d3c3','#cdc9ba'],brick:['#ddd3bf','#cfb697','#d8c8a8','#c4a287','#dcd6c8']}
+// На телефоне дальние дома остаются с обычными стенами: так меньше деталей в памяти.
+export function registryStyle(id,first,plain=false){
+ const fresh=newFacade(id,first)
+ if(fresh){districtStyles.set(id,fresh);return fresh}
+ const row=!plain&&registry.get(id)
+ if(!row)return
+ const [edge,doors,style]=row
+ const entry={edge,floors:0,doors,style,wall:tones[style][id%tones[style].length],roof:colors[style][1],flat:false,sides:true}
+ districtStyles.set(id,entry)
+ return entry
 }
 const names={
  5515:'проспект Победы 8А',
@@ -503,7 +519,7 @@ function neighborhoodFront(p,w,h,levels,number,seed,unknown){
 }
 
 export function districtFront(art,row,id,base,top){
- const {edge,style,doors,unknown}=districtStyles.get(id)
+ const {edge,style,doors,unknown,bands}=districtStyles.get(id)
  const [kind,,levels,,name,ring]=row
  const faces=new Set()
  let area=0
@@ -547,6 +563,10 @@ export function districtFront(art,row,id,base,top){
   if(!main&&!end&&!['favorit','raigond','villa','historic','tower','club','pechorin','terrace','pobedyTower','school'].includes(style))continue
   if(!main&&width<3)continue
   const number=main&&/\d/.test(name)?name.split(' ').at(-1):''
+  for(const [from,to,color] of bands||[]){
+   const step=(top-base)/levels
+   p.box(0,(from+to+1)/2*step,.05,width,(to-from+1)*step,.1,color)
+  }
   profile(p,style,face,main,top-base,width,levels,doors,number)
   faces.add(face)
  }

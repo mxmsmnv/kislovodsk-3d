@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {newBuildings,foundAddresses,addNewBuildings} from '../docs/new-buildings.js'
+import {registryHouses} from '../docs/registry-houses.js'
+import {districtStyles,registryStyle} from '../docs/district-fronts.js'
+import {newBuildings,newFacades,foundAddresses,addNewBuildings} from '../docs/new-buildings.js'
 import {applyBuildingCoverage} from '../docs/building-coverage.js'
 import {nearestHouses} from '../docs/house-addresses.js'
 import {houseLabel} from '../docs/locality.js'
@@ -61,4 +63,18 @@ const ring=[0,0,10,0,10,10,0,10,0,0],shed=ring.map((v,i)=>i%2?v:v+30)
 const near=nearestHouses([[ring],[shed]],id=>['улица Чкалова 14',''][id])
 assert.match(houseLabel(-1,'',shed,[],near),/^Рядом · улица Чкалова 14 · 43[.]\d+, 42[.]\d+$/)
 assert.equal(near(400,400),'')
+// Отделка по реестру не трогает дома с собственными фасадами.
+const own=new Set(districtStyles.keys())
+for(const [id,edge,doors,style] of registryHouses){
+ assert.ok(!own.has(id)&&edge>=0&&edge<before[id][5].length/2-1&&doors>0&&doors<13,id)
+ assert.ok(style==='panel'||style==='brick')
+ assert.equal(registryStyle(id,1e6,true),undefined)
+ assert.equal(registryStyle(id,1e6).doors,doors)
+}
+const first=city.length-newBuildings.length
+for(const key of Object.keys(newFacades)){
+ const i=newBuildings.findIndex(([id])=>id===key)
+ assert.ok(i>=0,key)
+ assert.ok(registryStyle(first+i,first,true).edge<newBuildings[i][4].length/2-1,key)
+}
 console.log('Новые здания, этажность и адреса проверены')

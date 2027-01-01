@@ -63,6 +63,29 @@ export const foundAddresses=[
 ]
 export const extraAddresses=[[702,'Резервуарная улица 18']]
 
+// Отделка по уличным панорамам 2025 года: рисунок стен, подъезды, стены, крыша
+// и цветные пояса [нижний этаж, верхний этаж, цвет].
+export const newFacades={
+ 'sat-okopnaya16':['club',4,'#ece8df','#8d8b86',[[1,3,'#b8485a'],[12,13,'#b8485a']]],
+ r7493064:['panel',1,'#d9d5cc','#3f56b4'],r7500435:['brick',4,'#c9bda6','#5b4a42'],
+ r7362413:['panel',7,'#bdbab2','#77787a'],r11639846:['panel',5,'#b39c74','#77736c'],
+ r7500449:['panel',1,'#b7b1a5','#6b4a37'],r7500450:['panel',1,'#c9a76c','#6b4a37'],
+ r7500451:['panel',1,'#c9a76c','#6b4a37'],r7500452:['panel',1,'#b7b1a5','#6b4a37'],
+ r7500453:['panel',1,'#c9a76c','#6b4a37'],r7500455:['panel',1,'#c9a76c','#6b4a37'],
+ r7500454:['panel',1,'#b7b1a5','#6b4a37'],
+}
+export function newFacade(id,first){
+ const row=newBuildings[id-first],facade=row&&newFacades[row[0]]
+ if(!facade)return
+ const [style,doors,wall,roof,bands]=facade,ring=row[4]
+ let edge=0,longest=0
+ for(let i=0;i<ring.length-2;i+=2){
+  const length=Math.hypot(ring[i+2]-ring[i],ring[i+3]-ring[i+1])
+  if(length>longest){longest=length;edge=i/2}
+ }
+ return {edge,floors:0,doors,style,wall,roof,bands,flat:false,sides:true}
+}
+
 export const floorsHeight=floors=>floors===1?3.7:Math.round((floors*3.05+.65)*10)/10
 
 // Последний номер в списке зданий совпадает с местом названия в names.

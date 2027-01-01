@@ -30,7 +30,7 @@ import {greenhouseIds,greenhouse} from './greenhouses.js?v=5'
 import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21332'
+import {districtStyles,registryStyle,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21332'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=21320'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=21331'
@@ -1660,7 +1660,7 @@ import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
 import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=21332'
-import {addNewBuildings} from './new-buildings.js?v=21332'
+import {addNewBuildings,newBuildings} from './new-buildings.js?v=21332'
 import {roofPalette,roofscape} from './roofscape.js?v=8'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.
 function northernGarages(){
@@ -1861,13 +1861,17 @@ function* buildings(){
    art.level('land')
   }
   if(id===3124)top=base+6.7
-  const district=districtStyles.get(id)
+  let district=districtStyles.get(id)
   const address=addressStyles.get(id)
   const industry=industrialStyle(id,city.b[id])
   const block=blockStyle(title)
   // Only the generic residential shells can move independently of the
   // surveyed entrances, passages and separately modelled buildings.
   const customHouse=id===127||id===3124||id===3271||id===2792||id===2839||id===2||id===9||id===1655
+  // Материал стен и подъезды из реестра, если у дома нет своей модели.
+  if(!district&&f>3&&!entry&&!address&&!industry&&!block&&!engelsStyle&&!osipStyle&&!rounded&&!hotelBlock&&
+     !pobedy157Style[id]&&!customHouse&&id!==garageId&&id!==terminalBuilding&&
+     !lakeWall[id]&&!kolColors[id]&&!clinicColors[id]&&!mirColors[id])district=registryStyle(id,city.b.length-newBuildings.length,touchDevice&&hypot(a[0],a[1])>1500)
   if((k==='private'||k==='apart')&&f>0&&!entry&&!district&&!address&&!industry&&!block&&
      !engelsStyle&&!osipStyle&&!pobedy157Style[id]&&!customHouse&&id!==garageId&&id!==terminalBuilding&&
      !lakeWall[id]&&!kolColors[id]&&!clinicColors[id]&&!mirColors[id]){
@@ -1974,7 +1978,7 @@ function* buildings(){
    const plain=id===garageId||id===12588||id===1713||id===1715||id===1760||tower||id===2||id===terminalBuilding||customEdges?.has(j)||entry||(id===2775&&(j<=9||j>=20))||rounded||lakeWall[id]||(kolColors[id]&&q.x>p.x&&q.y>=p.y)
    let len=p.distanceTo(q),w=round(len/3.6)/8
    if(!len)continue
-   if(!plain&&!customEdges&&id!==3572&&id!==1655)facadeDetails.add(id,k,pts,j,base,top,f,round(len/3.6))
+   if(!plain&&(!customEdges||district?.sides)&&id!==3572&&id!==1655)facadeDetails.add(id,k,pts,j,base,top,f,round(len/3.6))
    for(let [a1,u,y,v] of [[p,0,base,0],[q,w,base,0],[q,w,top,f/8],[q,w,top,f/8],[p,0,top,f/8],[p,0,base,0]])vertex(a1,y,plain?0:seed+u,plain?0:seed+v,color)
    // The negative U range is reserved for the stone courses below the floor.
    // Author-built walls keep their own finish and the original atlas origin.
