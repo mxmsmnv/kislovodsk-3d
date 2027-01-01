@@ -14,6 +14,8 @@ city=json.loads((DOCS/'city.json').read_text())['b'];roads=json.loads((DOCS/'map
 names=json.loads((DOCS/'house-addresses.json').read_text())['base']
 floors=dict(json.loads((DOCS/'registry-floors.json').read_text()))
 taken={int(i) for i in re.findall(r'\[(\d+),-?\d+,\d+,\d+,"\w+"\]',(DOCS/'district-houses.js').read_text())}
+# Уличные фасады этих домов уже нарисованы в модулях улиц (ermEdge, velEdge, telBlock и других).
+taken|={255,256,1649,2392,2593,2718,2725,3469,17499}
 known={}
 for name,house,url in rows:
     if url in walls:known.setdefault((street(name),number(house)),[]).append(walls[url])

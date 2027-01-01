@@ -2,7 +2,7 @@
 // the manually placed blocks. Both views use the same outlines and heights.
 export async function loadBuildingCoverage(){
  const get=async file=>{
-  const response=await fetch(new URL(file+'?v=1',import.meta.url))
+  const response=await fetch(new URL(file+(file==='registry-floors.json'?'?v=2':'?v=1'),import.meta.url))
   if(!response.ok)throw Error(file)
   return response.json()
  }

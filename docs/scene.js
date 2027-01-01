@@ -30,7 +30,7 @@ import {greenhouseIds,greenhouse} from './greenhouses.js?v=5'
 import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
-import {districtStyles,registryStyle,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21332'
+import {districtStyles,registryStyle,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21333'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=21320'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=21331'
@@ -1656,10 +1656,10 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?v=21332'
+import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?v=21333'
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
-import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=21332'
+import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=21333'
 import {addNewBuildings,newBuildings} from './new-buildings.js?v=21332'
 import {roofPalette,roofscape} from './roofscape.js?v=8'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.

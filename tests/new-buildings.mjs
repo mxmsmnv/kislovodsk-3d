@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {surveyedHouses} from '../docs/surveyed-houses.js'
 import {registryHouses} from '../docs/registry-houses.js'
 import {districtStyles,registryStyle} from '../docs/district-fronts.js'
 import {newBuildings,newFacades,foundAddresses,addNewBuildings} from '../docs/new-buildings.js'
@@ -71,6 +72,19 @@ for(const [id,edge,doors,style] of registryHouses){
  assert.equal(registryStyle(id,1e6,true),undefined)
  assert.equal(registryStyle(id,1e6).doors,doors)
 }
+// Сверенные фасады дополняют реестр и ссылаются на существующие стены.
+const rows=new Set(registryHouses.map(([id])=>id))
+for(const [key,{edge,also=[],style='brick'}] of Object.entries(surveyedHouses)){
+ const walls=before[key][5].length/2-1,all=[edge??0,...also]
+ assert.ok(rows.has(+key),key)
+ assert.ok(all.every(i=>i>=0&&i<walls)&&new Set(all).size===all.length,key)
+ assert.ok(['brick','panel','ribbon'].includes(style),key)
+ assert.equal(registryStyle(+key,1e6).wall,surveyedHouses[key].wall)
+}
+// У этих домов фасады нарисованы в модулях улиц, второй слой окон не нужен.
+for(const id of [255,256,1649,2392,2593,2718,2725,3469,17499])assert.ok(!rows.has(id),String(id))
+// Высота этих домов задана готовым фасадом, например пять этажей на Чкалова 17.
+for(const id of [179,255,1591,2626,2727,3262,3269,3523,4075,5320,7983,15665,17584])assert.ok(!registry.some(([i])=>i===id),String(id))
 const first=city.length-newBuildings.length
 for(const key of Object.keys(newFacades)){
  const i=newBuildings.findIndex(([id])=>id===key)

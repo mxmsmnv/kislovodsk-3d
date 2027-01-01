@@ -22,6 +22,8 @@ def split(address):
     return (street(m[1]),number(m[2])) if m and m[1].strip() else None
 # Адрес стоит у постройки во дворе, сам дом нанесён в new-buildings.js.
 MISPLACED={3883}
+# Здесь уже есть фасад по фотографиям с другой этажностью, высота должна совпадать с ним.
+FACADES={179,255,1591,2626,2727,3262,3269,3523,4075,5320,7983,15665,17584}
 def area(o):
     return abs(sum(o[i]*o[i+3]-o[i+2]*o[i+1] for i in range(0,len(o)-2,2)))/2
 rows,cards=(json.loads(Path(p).read_text()) for p in sys.argv[1:3])
@@ -44,7 +46,7 @@ for key,ids in groups.items():
         # Пристройка с тем же адресом не получает высоту жилого корпуса.
         if city[i][3]!='?' or size<largest*.5 or floors>3 and size<150:continue
         # Высотный дом на участке частной застройки — обычно ошибка адреса.
-        if city[i][0]=='private' and floors>6 or i in MISPLACED:continue
+        if city[i][0]=='private' and floors>6 or i in MISPLACED|FACADES:continue
         out.append([i,floors])
 out.sort()
 (DOCS/'registry-floors.json').write_text(json.dumps(out,separators=(',',':'))+'\n')

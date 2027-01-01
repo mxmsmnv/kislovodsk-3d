@@ -1,7 +1,8 @@
 import {drain} from './breath.js?v=21331'
 import {neighborhoodSteps} from './neighborhoods.js?v=21332'
 import {streetHouses} from './district-houses.js?v=5'
-import {registryHouses} from './registry-houses.js?v=21332'
+import {registryHouses} from './registry-houses.js?v=21333'
+import {surveyedHouses} from './surveyed-houses.js?v=21333'
 import {newFacade} from './new-buildings.js?v=21332'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 
@@ -36,7 +37,7 @@ export function registryStyle(id,first,plain=false){
  const row=!plain&&registry.get(id)
  if(!row)return
  const [edge,doors,style]=row
- const entry={edge,floors:0,doors,style,wall:tones[style][id%tones[style].length],roof:colors[style][1],flat:false,sides:true}
+ const entry={edge,floors:0,doors,style,wall:tones[style][id%tones[style].length],roof:colors[style][1],flat:false,sides:true,...surveyedHouses[id]}
  districtStyles.set(id,entry)
  return entry
 }
@@ -346,7 +347,7 @@ function modernHome(p,style,front,h,w,levels,number){
  }
 }
 
-function profile(p,style,edge,front,h,w,levels,doors,number){
+function profile(p,style,edge,front,h,w,levels,doors,number,look={}){
  if(style==='school'){
   const step=h/levels,count=max(1,round(w/3.2)),pitch=w/count
   p.box(0,.4,.16,w,.82,.35,'#827166')
@@ -407,9 +408,11 @@ function profile(p,style,edge,front,h,w,levels,doors,number){
  const shop=style==='pharmacy'&&front
  const color=style==='brick'?'#beaa90':'#d9d6ca'
  p.box(0,h-.14,.12,w+.06,.31,.34,white)
- p.box(0,.24,.09,w,.88,.24,'#9e907c')
+ p.box(0,.24,.09,w,look.plinth?1.3:.88,.24,look.plinth??'#9e907c')
  if(w<2.3)return
- if(!single)for(let j=1;j<levels;j++)p.box(0,j*step,.12,w,.15,.21,color)
+ // У сверенных домов междуэтажных поясов на стенах не видно.
+ if(!single&&!look.plinth)for(let j=1;j<levels;j++)p.box(0,j*step,.12,w,.15,.21,color)
+ if(look.ribs)for(let j=0;j<=n;j++)p.box((j-n/2)*pitch*.998,h*.5,.5,.3,h,.95,look.ribs)
  const doorCount=front?min(max(1,doors),max(1,round(n/3))):0
  const stair=new Set()
  for(let j=0;j<doorCount;j++)stair.add(min(n-1,Math.floor((j+.5)*n/doorCount)))
@@ -432,9 +435,9 @@ function profile(p,style,edge,front,h,w,levels,doors,number){
     p.box(x,2.22,.45,pitch,.5,.21,'#254d89')
     if(j>=n-3)p.sign(x,2.22,.58,3.1,.46,'АПТЕКА',white,'#254d89',true)
    }else if(k&&balcony){
-    const color=(k+j)%5===1?'#93705a':white
+    const color=(k+j)%5===1&&!look.parapet?'#93705a':white
     p.box(x,y+.13,.43,pitch+.03,.22,.87,white)
-    p.box(x,y+.59,.82,pitch-.06,.91,.16,color)
+    p.box(x,y+.59,.82,pitch-.06,.91,.16,look.parapet??color)
     p.box(x,y+1.97,.85,pitch-.11,1.76,.13,tint,0,0,1)
     for(let i=-1;i<=1;i++)p.box(x+i*pitch*.25,y+1.96,.94,.055,1.85,.1,color)
    }else {
@@ -519,7 +522,7 @@ function neighborhoodFront(p,w,h,levels,number,seed,unknown){
 }
 
 export function districtFront(art,row,id,base,top){
- const {edge,style,doors,unknown,bands}=districtStyles.get(id)
+ const look=districtStyles.get(id),{edge,style,doors,unknown,bands,also}=look
  const [kind,,levels,,name,ring]=row
  const faces=new Set()
  let area=0
@@ -560,14 +563,14 @@ export function districtFront(art,row,id,base,top){
   }
   // На боковых стенах сохраняем штатную текстуру карты, кроме торцов с рельефами.
   const end=style==='mural'&&width<16||style==='medallion'&&face===0||style==='star'&&face===12
-  if(!main&&!end&&!['favorit','raigond','villa','historic','tower','club','pechorin','terrace','pobedyTower','school'].includes(style))continue
+  if(!main&&!end&&!also?.includes(face)&&!['favorit','raigond','villa','historic','tower','club','pechorin','terrace','pobedyTower','school'].includes(style))continue
   if(!main&&width<3)continue
   const number=main&&/\d/.test(name)?name.split(' ').at(-1):''
   for(const [from,to,color] of bands||[]){
    const step=(top-base)/levels
    p.box(0,(from+to+1)/2*step,.05,width,(to-from+1)*step,.1,color)
   }
-  profile(p,style,face,main,top-base,width,levels,doors,number)
+  profile(p,style,face,main,top-base,width,levels,doors,number,look)
   faces.add(face)
  }
  art.identify(null)
