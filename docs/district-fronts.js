@@ -1,4 +1,5 @@
-import {neighborhoodStyles} from './neighborhoods.js?v=1'
+import {drain} from './breath.js?v=21331'
+import {neighborhoodSteps} from './neighborhoods.js?v=21331'
 import {streetHouses} from './district-houses.js?v=5'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 
@@ -56,8 +57,9 @@ const pins=[
  ['Церковь святителя Луки',1494,14,'sight','Церковь святителя Луки','Храм святого Луки Войно Ясенецкого проспект Ленина 38']
 
 ]
-export function prepareDistrict(buildings,places,flat=false,roads=[]){
- if(roads.length)neighborhoodStyles(buildings,roads,places,districtStyles,flat)
+export const prepareDistrict=(...sources)=>drain(prepareDistrictSteps(...sources))
+export function* prepareDistrictSteps(buildings,places,flat=false,roads=[]){
+ if(roads.length)yield* neighborhoodSteps(buildings,roads,places,districtStyles,flat)
  // Проезд у дома 10 на Жуковского проходит через смежную секцию без адреса.
  if(flat){
   places.push([names[5515],84,-1849,'pin',2,'Московская улица 8А Московская 8А Победы 8А'])

@@ -1,3 +1,4 @@
+import {drain} from './breath.js?v=21331'
 import * as T from './three.module.min.js'
 import {loadTourists,hikerModel} from './characters.js?v=21323'
 import {traveller} from './travellers.js?v=21329'
@@ -6,7 +7,7 @@ import {offset} from './dombay-lifts.js?v=21200'
 import {roadAt} from './jily.js?v=21329'
 import {resortLakes,resortHouses,resortTrees} from './resort-data.js?v=4'
 import {resortRivers,resortOutline} from './resort-roads.js?v=5'
-import {carriageway} from './crosswalks.js?v=2125'
+import {carriageway} from './crosswalks.js?v=21331'
 import {groundWalls} from './ground-walls.js?v=21329'
 
 const timber='#71452d',metal='#363d46',warm='#fff4c5'
@@ -271,7 +272,8 @@ const lake=groundWalls([],resortLakes.map(([, ,ring])=>[...ring.flat(),...ring[0
 const river=carriageway({r:resortRivers.map(([name,width,axis])=>[width,name,axis])},2)
 export const resortPlantBlocked=(x,z)=>buildings(x,z)||lake(x,z)||river(x,z)
 
-export function resortLife(art,road,height,stations){
+export const resortLife=(...sources)=>drain(resortLifeSteps(...sources))
+export function* resortLifeSteps(art,road,height,stations){
  art.geometry('hillsideFir',hillsideFir(),hillsideFirMaterial())
  for(const station of stations){
   terrace(art,station)
@@ -302,6 +304,7 @@ export function resortLife(art,road,height,stations){
   // Scatter continuous stands beyond the isolated specimen trees. The
   // normal canopy renderer handles their detail, shadows and winter LOD.
   for(let i=-44;i<=44;i++)for(let j=-44;j<=44;j++){
+   if(j===-44)yield
    const seed=Math.imul(i,7717)^Math.imul(j,491)
    const u=x+18*i+7*sin(seed*2.31),v=z+18*j+7*cos(seed*1.91)
    const r=hypot(u-x,v-z)

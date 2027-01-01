@@ -2,7 +2,7 @@ import {impacts} from './impact.js?v=21323'
 import {pedestrianSpacing} from './pedestrianSpacing.js?v=21321'
 import {pedestrianContacts} from './pedestrianContacts.js?v=356'
 import {crossingLights} from './walk-signals.js?v=21320'
-import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=2125'
+import {carriageway,crosswalks,stepCrossing} from './crosswalks.js?v=21331'
 import * as T from './three.module.min.js'
 
 import {party,companion} from './companions.js?v=5'

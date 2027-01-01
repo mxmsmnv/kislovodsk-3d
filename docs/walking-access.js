@@ -1,4 +1,4 @@
-import {carriageway} from './crosswalks.js?v=2125'
+import {carriageway} from './crosswalks.js?v=21331'
 import {groundWalls} from './ground-walls.js?v=21329'
 
 // Share the road and stripe data with the traffic system. A painted crossing

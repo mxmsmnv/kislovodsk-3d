@@ -1,4 +1,5 @@
 import {center,localityAt} from './locality.js?v=5'
+import {drain} from './breath.js?v=21331'
 
 // The municipal address register calls OSM way 288591878 «улица Апанасенко».
 // Keep the old spelling in the source extract so the OSM IDs stay reproducible.
@@ -37,7 +38,8 @@ function frontage(ring,x,z,segments,street){
  return edge
 }
 
-export function neighborhoodStyles(buildings,roads,places,styles,flat){
+export const neighborhoodStyles=(...sources)=>drain(neighborhoodSteps(...sources))
+export function* neighborhoodSteps(buildings,roads,places,styles,flat){
  for(const row of roads)row[1]=addressName(row[1])
  for(const row of places)row[0]=addressName(row[0])
  const segments=[]
@@ -59,6 +61,7 @@ export function neighborhoodStyles(buildings,roads,places,styles,flat){
   // Unclassified buildings keep their source height and use a simpler
   // street elevation without a house number or a domestic entrance.
   const unknown=row[0]==='other'
+  yield
   const edge=frontage(ring,x,z,segments,street)
   if(edge==null)continue
   const color=Math.abs(Math.round(x*2+z*5))

@@ -5,6 +5,7 @@ import {foliage,crownMesh,winterCrown} from './foliage.js?v=21320'
 // illustrative communities, not individual tree identifications.
 // https://kispark.ru/upload/iblock/28a/28abb40935b91074a3b8be5347f8b304.pdf
 import * as T from './three.module.min.js'
+import {drain} from './breath.js?v=21331'
 import {applyLeafMips} from './leaf-mips.js?v=1'
 const {cos,sin,PI,abs,pow}=Math
 const tau=2*PI
@@ -719,7 +720,8 @@ export function treeVariation(x,z,seed){
  return mix^(mix>>>16)
 }
 
-export function canopyBatches(batch,mobile,leafMaterial=foliage){
+export const canopyBatches=(...sources)=>drain(canopyBatchesSteps(...sources))
+export function* canopyBatchesSteps(batch,mobile,leafMaterial=foliage){
  const meshes=[],speciesMeshes=new Map(),seasonal=[]
  const material=canopyMaterial(),depth=canopyDepth(false)
  for(const kind of species){
@@ -735,6 +737,7 @@ export function canopyBatches(batch,mobile,leafMaterial=foliage){
   // instance colours to the material. Winter bark can then stay neutral.
   distant.material.color.set(leaf[kind])
   if(deciduous(kind))seasonal.push({kind,near,medium,distant,summer:distant.material.map})
+  yield
  }
  for(const mesh of meshes)mesh.castShadow=mesh.receiveShadow=true
  function draw(put,obstacles,x,y,z,kind,seed,h,range,real){

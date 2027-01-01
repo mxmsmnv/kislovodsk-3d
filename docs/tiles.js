@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {drain} from './breath.js?v=21331'
 
 // Road strips already contain world coordinates and baked normals. Join only
 // identical opaque surfaces, keeping textured rails separate from ballast.
@@ -44,7 +45,8 @@ const unit=new T.Vector3(1,1,1)
 
 // Keep the original survey intact for height queries and picking. Tile only
 // the render index, sharing all vertex attributes (including seam normals).
-export function terrainTiles(scene,lands,near,roads){
+export const terrainTiles=(...sources)=>drain(terrainTilesSteps(...sources))
+export function* terrainTilesSteps(scene,lands,near,roads){
  const mask=ridgeMask(near)
  const tiles=[]
  for(const land of lands){
@@ -59,12 +61,14 @@ export function terrainTiles(scene,lands,near,roads){
    let b=bins.get(key)
    if(!b){b={length:0,box:new T.Box3()};bins.set(key,b)}
    b.length+=3
+   if(i%60000===0)yield
   }
   for(const b of bins.values()){
    b.index=new src.constructor(b.length);b.offset=0
   }
   const point=new T.Vector3()
   for(let i=0;i<src.length;i+=3){
+   if(i%30000===0)yield
    const b=bins.get(cell[i/3])
    for(let j=i;j<i+3;j++){
     b.index[b.offset++]=src[j]

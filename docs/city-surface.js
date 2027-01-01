@@ -1,12 +1,14 @@
 import * as T from './three.module.min.js'
-import {terrainSurface} from './clearance.js?v=21310'
+import {drain} from './breath.js?v=21331'
+import {terrainSurface} from './clearance.js?v=21331'
 
 // Use the original survey spacing for the national park and Bashkir loop
 // even outside the moving street texture. Patch borders lie on the 40 m grid.
 const patches=[[-800,4000,-800,2400],[1680,2160,-1680,-1240],[-2520,-1920,-1800,-1040]]
 export const parkGrid=(x,z)=>patches.some(([l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b)
 
-export function citySurface(vertex){
+export const citySurface=(...sources)=>drain(citySurfaceSteps(...sources))
+export function* citySurfaceSteps(vertex){
  const coarse=new T.PlaneGeometry(16000,16000,400,400).rotateX(-Math.PI/2).translate(0,0,-1000)
  const details=patches.map(([l,r,t,b])=>new T.PlaneGeometry(r-l,b-t,(r-l)/20,(b-t)/20)
   .rotateX(-Math.PI/2).translate((l+r)/2,0,(t+b)/2))
@@ -20,6 +22,7 @@ export function citySurface(vertex){
   const [left,right,top,bottom]=patches[j-1]??[]
   const p=grid.attributes.position
   for(let i=0;i<p.count;i++){
+   if(i%10000===0)yield
    const x=p.getX(i),z=p.getZ(i)
    const edge=x===left||x===right||z===top||z===bottom
    // Midpoints on a shared edge must lie on the adjacent coarse triangle.
@@ -38,6 +41,7 @@ export function citySurface(vertex){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',pos);geo.setAttribute('uv',uv)
  geo.setIndex(new T.BufferAttribute(indices,1))
+ yield
  geo.computeVertexNormals()
  return geo
 }

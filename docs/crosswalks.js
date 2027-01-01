@@ -1,5 +1,5 @@
 import {entrySurface} from './podkumok.js?v=2'
-import {flattenBuckets} from './sparse-grid.js?v=2125'
+import {flattenBuckets} from './sparse-grid.js?v=21331'
 const {abs,sin,cos,hypot,min,max,floor,ceil,atan2,PI}=Math
 const tile=32,key=(i,j)=>i*2048+j
 

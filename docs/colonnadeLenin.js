@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {terrainSurface} from './clearance.js?v=21310'
+import {terrainSurface} from './clearance.js?v=21331'
 
 // Photo references: https://rutraveller.ru/place/157573
 // Local +Z faces the square. The figure's right hand is on the lapel.

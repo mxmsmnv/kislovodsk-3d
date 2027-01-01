@@ -13,11 +13,13 @@ const mixed=0xffc00000,number=0x3fffff
 export function sparseGrid(){
  const tiles=new Map()
  let masks=[],words=[],heights=[],mixes=[],tileCount=0,mixCount=0,packed=null
- function reset(){tiles.clear();masks=[];words=[];heights=[];mixes=[];tileCount=0;mixCount=0;packed=null}
+ // Neighbouring cells arrive one after another and mostly share a tile.
+ let lastKey,lastTile
+ function reset(){lastKey=undefined;tiles.clear();masks=[];words=[];heights=[];mixes=[];tileCount=0;mixCount=0;packed=null}
  return {
   raise(key,cell,y){
    y=Math.fround(y)
-   let tile=tiles.get(key)
+   let tile=key===lastKey?lastTile:tiles.get(key)
    if(tile===undefined){
     tile=tileCount++*32
     if(tile>>>16===masks.length){
@@ -26,6 +28,7 @@ export function sparseGrid(){
     }
     tiles.set(key,tile)
    }
+   lastKey=key;lastTile=tile
    const slot=tile+(cell>>5),part=slot>>>16,at=slot&page-1,bit=1<<(cell&31)
    const mask=masks[part][at],word=words[part][at]
    if(mask&&word>>>22===0x3ff){

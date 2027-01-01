@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {carriageway} from './crosswalks.js?v=2125'
+import {carriageway} from './crosswalks.js?v=21331'
 
 // A single repeating slab with a recessed joint and a lighter bevel.
 function pavingTexture(){

@@ -1,4 +1,4 @@
-import {cars} from './garage.js?v=21329'
+import {cars} from './garage.js?v=21331'
 import {airportPoint,airportYaw,rentalPlaces,returnPlaces,returnWalk,returnYaw,airportGuide} from './airport.js?v=21329'
 import {guidedBus} from './walk.js?v=21329'
 import {distance,t,language} from './language.js?v=21323'

@@ -1,9 +1,10 @@
 import {lakeMaterial} from './water-surface.js?v=21323'
 import {roundRibbon} from './road-bends.js?v=21320'
 import * as T from './three.module.min.js'
-import {relief} from './ranges.js?v=21329'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21329'
-import {river,bridge} from './mara-terrain.js?v=21329'
+import {drain} from './breath.js?v=21331'
+import {relief} from './ranges.js?v=21331'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21331'
+import {river,bridge} from './mara-terrain.js?v=21331'
 import {dombayLine,dombayBridges,arkhyzLine,arkhyzBridges,resortWater,resortLakes,resortStreets,resortLifts} from './resort-data.js?v=4'
 import {refineDombay,gradeDombay,allDombayLines} from './dombay-lifts.js?v=21200'
 import {arkhyzLines} from './arkhyz-lifts.js?v=1'
@@ -13,8 +14,8 @@ import {sofiaFalls,sofiaPoint} from './sofia.js?v=21323'
 import {resortActivity} from './resort-activity.js?v=21329'
 import {dombayActivity} from './dombay-activity.js?v=1'
 import {arkhyzActivity} from './arkhyz-activity.js?v=1'
-import {resortLife} from './resort-life.js?v=21329'
-import {village} from './gum.js?v=21329'
+import {resortLifeSteps} from './resort-life.js?v=21331'
+import {village} from './gum.js?v=21331'
 
 const {hypot,atan2,PI}=Math
 
@@ -117,7 +118,6 @@ function alignRidges(geometry){
   }
  }
  refineRidgeEdges(geometry,indices,grid,key,protectedAreas,refinements)
- refineDombay(geometry)
 }
 
 // A 400 m edge can bridge the crest of a ridge even with the best
@@ -213,8 +213,14 @@ function refineRidgeEdges(geometry,indices,grid,key,protectedAreas,refinements){
  geometry.setIndex(new T.BufferAttribute(next,1))
 }
 
-export function resortTerrain(bytes){
- const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600,refine:alignRidges})
+export const resortTerrain=bytes=>drain(resortTerrainSteps(bytes))
+export function* resortTerrainSteps(bytes){
+ const terrain=mountainTerrain(bytes,{x0:-136000,z0:-5200,step:1.25,right:-56000,bottom:75600})
+ yield
+ alignRidges(terrain.geometry)
+ yield
+ refineDombay(terrain.geometry)
+ yield
  // The original grid cut around Mara leaves one diagonal face short of
  // the rectangular join. Close it using its measured corner vertices.
  const g=terrain.geometry,p=g.attributes.position
@@ -229,6 +235,7 @@ export function resortTerrain(bytes){
   g.setIndex(new T.BufferAttribute(indices,1))
  }
  gradeDombay(terrain)
+ yield
  for(const [,water,outline] of resortLakes)gradeShore(g,water-880,outline)
  return terrain
 }
@@ -390,13 +397,14 @@ function park(art,height){
  art.identify(null)
 }
 
-export function buildResorts(scene,art,terrain,height,hasMara=true){
+// A generator: the start of the map spreads the steps over short tasks.
+export function* buildResortsSteps(scene,art,terrain,height,hasMara=true){
  // The higher-resolution Mara survey owns this shared rectangle.
  const material=relief(scene,hasMara?[[-70000,7000,-56000,18000]]:[])
  const land=new T.Mesh(terrain.geometry,material),road=new T.Group()
  land.name='Теберда · Домбай · Архыз'
  scene.add(land,road)
- for(const [name,width,line] of resortWater)resortRiver(road,terrain,name,width,line)
+ for(const [name,width,line] of resortWater){resortRiver(road,terrain,name,width,line);yield}
  for(const [name,y,outline] of resortLakes)resortLake(road,name,y,outline)
  for(const [name,width,line] of resortStreets){
   const w=width/2
@@ -404,13 +412,17 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
   mesh.name=name
   road.add(mesh)
  }
+ yield
  highway(road,art,dombayLine,dombayBridges,'А-155 · Дорога на Домбай',[
   [1140,'НОВАЯ ТЕБЕРДА'],[1550,'НИЖНЯЯ ТЕБЕРДА'],[3040,'ВЕРХНЯЯ ТЕБЕРДА'],[3940,'ТЕБЕРДА'],
   [4263,'НАЦИОНАЛЬНЫЙ ПАРК →'],[6300,'ДОМБАЙ']])
+ yield
  highway(road,art,arkhyzLine,arkhyzBridges,'Дорога на Архыз',[
   [1541,'ЗЕЛЕНЧУКСКАЯ →'],[2902,'КАРДОНИКСКАЯ'],[3978,'ЗЕЛЕНЧУКСКАЯ'],[6284,'НИЖНИЙ АРХЫЗ'],
   [8715,'АРХЫЗ'],[9760,'РОМАНТИК'],[9910,'ЛУННАЯ ПОЛЯНА']])
+ yield
  const dombay=buildDombay(art,road,height,allDombayLines(height))
+ yield
  const arkhyz=buildDombay(art,road,height,arkhyzLines(height))
  const network=(x)=>x< -100000?arkhyz:dombay
  const lifts={
@@ -419,12 +431,15 @@ export function buildResorts(scene,art,terrain,height,hasMara=true){
   platform:(x,z)=>network(x).platform(x,z),
   update:(t,ride,external,x)=>network(x).update(t,ride,external)
  }
+ yield
  village(art,height,resortPlaces(art,height,lifts.ends))
  park(art,height)
- const life=resortLife(art,road,height,lifts.ends)
+ yield
+ const life=yield* resortLifeSteps(art,road,height,lifts.ends)
  const activity=resortActivity(road,height,[
   ...dombayActivity(height),...arkhyzActivity(height)
  ])
+ yield
  const falls=sofiaFalls(road,height)
  return {land,road,activity,groves:life.groves,treeNearby:life.treeNearby,update(time,cam,enabled,day,season){
   life.update(time,cam,enabled,day,season)

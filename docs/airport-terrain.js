@@ -6,17 +6,21 @@ import {airportSquare} from './airport-square.js?v=21329'
 import {terminalFacade,oldTerminal} from './kmv-terminal.js?v=3'
 import {kmvBounds,regionalCover} from './kmv.js?v=21329'
 import {stationRoads} from './rail-data.js?v=5'
-import {buildRail} from './rail-terrain.js?v=21329'
+import {buildRail} from './rail-terrain.js?v=21331'
 import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
 import * as T from './three.module.min.js'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21329'
+import {drain} from './breath.js?v=21331'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21331'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
 import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,airportPoint,roadLabels,airportLocal,expoBase,expoLane,connectCityRoads} from './airport.js?v=21329'
 
 const {sin,cos,atan2,PI,hypot}=Math
-export function airportTerrain(bytes){
+export const airportTerrain=bytes=>drain(airportTerrainSteps(bytes))
+export function* airportTerrainSteps(bytes){
  const terrain=mountainTerrain(bytes,kmvBounds)
+ yield
  gradeRunway(terrain.geometry)
+ yield
  const {position}=terrain.geometry.attributes
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),z=position.getZ(i)
@@ -33,6 +37,7 @@ export function airportTerrain(bytes){
   const weight=1-T.MathUtils.smoothstep(Math.min(edge,expoEdge),0,90)
   position.setY(i,T.MathUtils.lerp(position.getY(i),target-.35,weight))
  }
+ yield
  terrain.geometry.computeVertexNormals()
  return terrain
 }

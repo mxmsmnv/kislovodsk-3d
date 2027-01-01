@@ -1,4 +1,4 @@
-import {terrainSurface} from './clearance.js?v=21310'
+import {terrainSurface} from './clearance.js?v=21331'
 
 // Museum at 1 Shalyapina. The stone shell uses the original city polygon.
 // Local +Z faces the street, +X goes uphill along the long white facade.

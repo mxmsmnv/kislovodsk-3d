@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {lampPositions} from './vehicles.js?v=21329'
+import {lampPositions} from './vehicles.js?v=21331'
 import {language} from './language.js?v=21323'
 const title={ru:'Фары',en:'Headlights',zh:'车灯',tr:'Farlar'}[language]
 

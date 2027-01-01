@@ -1,4 +1,4 @@
-import {terrainSurface} from './clearance.js?v=21310'
+import {terrainSurface} from './clearance.js?v=21331'
 import {yardPaving} from './yard-paving.js?v=1'
 
 export const busTerminal='Автовокзал'

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {terrainSurface} from './clearance.js?v=21310'
+import {terrainSurface} from './clearance.js?v=21331'
 
 const {PI,atan2,cos,sin,hypot,max,min,round}=Math
 const white='#f9f7ed',cream='#f4e6ce',gold='#b28c4e',iron='#393739'

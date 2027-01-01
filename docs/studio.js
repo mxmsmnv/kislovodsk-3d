@@ -1,13 +1,14 @@
 import * as T from './three.module.min.js'
+import {drain} from './breath.js?v=21331'
 import {bladeGeometry,bladeMaterial} from './grass-blades.js?v=21320'
 import {reliefNoise} from './relief-noise.js?v=206'
 import {applyBark} from './bark.js?v=1'
 import {rockMaterial} from './crags.js?v=21329'
-import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=21320'
+import {canopyGeometry,canopyMaterial,treeVariation} from './canopy.js?v=21331'
 import {gardenCrown,gardenMaterial,parkShrub} from './garden-crowns.js?v=8'
 import {signPlate,signMaterial} from './road-signs.js?v=21329'
 import {architectureMaterial} from './architecture-material.js?v=5'
-import {cityParts} from './tiles.js?v=21329'
+import {cityParts} from './tiles.js?v=21331'
 import {PackedValues} from './packed-values.js?v=2120'
 import {dropCanvas} from './memory-diet.js?v=21329'
 const {cos,sin,PI,floor,hypot,max,min}=Math
@@ -215,7 +216,8 @@ export function studio(scene,record,compact=false){
   }
  }
  const groups=[]
- function finish(){
+ const finish=()=>drain(finishSteps())
+ function* finishSteps(){
   for(let [batch,{geo,layer,far,lit,finishPart,matrices,rgb,labels}] of batches){
    // Let go of each collected batch at once, not after the last one.
    batches.delete(batch)
@@ -245,6 +247,7 @@ export function studio(scene,record,compact=false){
    const parts=cityParts(m,compact)
    for(const part of parts){part.userData.staticCity=true;part.matrixAutoUpdate=false;scene.add(part)}
    groups.push({parts,layer,far,bounds:m.boundingSphere,shrub:geo==='parkShrub'})
+   yield
   }
   batches.clear()
  }
@@ -282,7 +285,7 @@ export function studio(scene,record,compact=false){
    m.material.needsUpdate=true
   }
  }
- return {place,level,conifer,tree,avenueTree,setWinter,finish,update,insert,seats,roadSigns,identify(name){label=name},
+ return {place,level,conifer,tree,avenueTree,setWinter,finish,finishSteps,update,insert,seats,roadSigns,identify(name){label=name},
   geometry(name,shape,material){
    geometries[name]=shape
    if(material)materials.set(name,material)

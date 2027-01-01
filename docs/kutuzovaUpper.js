@@ -1,4 +1,4 @@
-import {terrainSurface} from './clearance.js?v=21310'
+import {terrainSurface} from './clearance.js?v=21331'
 
 const {sin,cos,hypot,atan2,PI}=Math
 const west=18,east=1401

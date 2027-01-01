@@ -2,6 +2,7 @@ import {kmvBounds} from './kmv.js?v=21329'
 import {elbrusBounds} from './elbrus-places.js?v=4'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
+import {drain} from './breath.js?v=21331'
 // Add a row or column at each survey boundary. A cell can then end
 // exactly on that boundary instead of straddling it by up to 620 m.
 function axisSamples(axis,edges,divisions){
@@ -19,7 +20,8 @@ function axisSamples(axis,edges,divisions){
 }
 
 // Extend the local height field with a sampled DEM in the same east/south axes.
-export function ranges(scene,data,height,highlands=false,gum=false,airport=false,resorts=false,elbrus=false){
+export const ranges=(...sources)=>drain(rangesSteps(...sources))
+export function* rangesSteps(scene,data,height,highlands=false,gum=false,airport=false,resorts=false,elbrus=false){
  const [nx,nz]=new Int32Array(data,0,2),x=new Int32Array(data,8,nx),z=new Int32Array(data,8+4*nx,nz),h=new Int16Array(data,8+4*(nx+nz))
  const {west,east,south}=elbrusBounds
  const surveys=[
@@ -36,6 +38,7 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
  const low=new T.Color('#aaba88'),slope=new T.Color('#7f935f'),rock=new T.Color('#716d64'),snowfield=new T.Color('#fbfdff')
  const geom=new T.BufferGeometry(),pts=[],idx=[],shade=[],ref=new T.Color()
  for(let j=0;j<zs.length;j++)for(let i=0;i<size;i++){
+  if(!i)yield
   const k=j*size+i,u=xs[i].value,v=zs[j].value,r=Math.hypot(u,v)
   const at=zs[j].i*nx+xs[i].i
   const a=T.MathUtils.lerp(h[at],h[at+1],xs[i].f)
@@ -95,7 +98,10 @@ export function ranges(scene,data,height,highlands=false,gum=false,airport=false
  }
  geom.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  geom.setAttribute('color',new T.Float32BufferAttribute(shade,3))
- geom.setIndex(idx);geom.computeVertexNormals()
+ geom.setIndex(idx)
+ yield
+ geom.computeVertexNormals()
+ yield
  const m=new T.Mesh(geom,relief(scene));scene.add(m)
  // Sample the exact triangles on the far side of a survey seam.
  function cell(axis,value){

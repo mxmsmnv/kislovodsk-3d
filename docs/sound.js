@@ -82,7 +82,8 @@ export function citySound($){
   if(id==='radio')radioSlider=slider
   $(id==='master'?'#masterSound':'#soundChannels').append(row)
  }
- for(const event of ['pointerdown','keydown','touchend','click'])window.addEventListener(event,unlock,{capture:true,passive:true})
+ // The menus also click their own buttons. Only a visitor starts the sound.
+ for(const event of ['pointerdown','keydown','touchend','click'])window.addEventListener(event,e=>{if(e?.isTrusted!==false)unlock()},{capture:true,passive:true})
  function visibility(active){
   shown=active
   if(!shown||document.hidden)dispatch.stop()

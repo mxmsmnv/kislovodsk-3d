@@ -1,6 +1,7 @@
 import {inHoneyDetail,honeyDetailStep} from './honeyTerrain.js?v=21200'
 import * as T from './three.module.min.js'
-import {sparseGrid} from './sparse-grid.js?v=2125'
+import {sparseGrid} from './sparse-grid.js?v=21331'
+import {drain} from './breath.js?v=21331'
 
 // The drawn meshes use triangular faces. On a saddle their surface can
 // rise above the bilinear DEM sample, especially on the coarse outer grid.
@@ -13,7 +14,8 @@ export function terrainSurface(height,x,z,step=20){
 
 // Sparse 2 m grid of conservative roof and canopy elevations. Tiles are
 // allocated only where geometry exists, not for the entire landscape.
-export function clearance(scene,blocks,plaza,ring,height,decks,viaducts=[],honey,river){
+export const clearance=(...sources)=>drain(clearanceSteps(...sources))
+export function* clearanceSteps(scene,blocks,plaza,ring,height,decks,viaducts=[],honey,river){
  const roofs=sparseGrid(),crowns=sparseGrid()
  const key=(i,j)=>(i>>5)*65536+(j>>5)
  const offset=(i,j)=>(i&31)+32*(j&31)
@@ -28,7 +30,7 @@ export function clearance(scene,blocks,plaza,ring,height,decks,viaducts=[],honey
  scene.updateMatrixWorld(true)
  const box=new T.Box3(),m=new T.Matrix4(),v=new T.Vector3()
  let scratch=new Float32Array(16384)
- function instances(obj,resort=false){
+ function* instances(obj,resort=false){
   if(!obj.isInstancedMesh)return
   const g=obj.geometry
   if(!g.boundingBox)g.computeBoundingBox()
@@ -54,6 +56,7 @@ export function clearance(scene,blocks,plaza,ring,height,decks,viaducts=[],honey
     }
    }
    stamp(roofs,box.min.x,box.min.z,box.max.x,box.max.z,box.max.y,footprint)
+   if(i%200===199)yield
   }
  }
  for(const mesh of [...blocks,ring]){
@@ -62,18 +65,21 @@ export function clearance(scene,blocks,plaza,ring,height,decks,viaducts=[],honey
    box.makeEmpty()
    for(let j=i;j<i+3;j++)box.expandByPoint(v.fromBufferAttribute(p,g.index?g.index.getX(j):j).applyMatrix4(mesh.matrixWorld))
    stamp(roofs,box.min.x,box.min.z,box.max.x,box.max.z,box.max.y)
+   if(i%3000===0)yield
   }
  }
  // Architectural batches and individual meshes of the resort.
- for(const obj of scene.children)if(obj.isInstancedMesh&&obj.instanceColor)instances(obj)
+ for(const obj of [...scene.children])if(obj.isInstancedMesh&&obj.instanceColor)yield* instances(obj)
+ const batches=[]
  plaza.site.traverse(obj=>{
-  if(obj.isInstancedMesh)instances(obj,true)
+  if(obj.isInstancedMesh)batches.push(obj)
   // Additive lamp halos are wide ground decals, not obstacles.
   else if(obj.isMesh&&obj.material.blending!==T.AdditiveBlending){
    box.setFromObject(obj)
    stamp(roofs,box.min.x,box.min.z,box.max.x,box.max.z,box.max.y)
   }
  })
+ for(const obj of batches)yield* instances(obj,true)
  // The city, the roads and the mountain valleys together touch about 80 000
  // tiles, most of them with a few occupied cells.
  roofs.pack()

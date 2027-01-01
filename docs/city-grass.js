@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {carriageway} from './crosswalks.js?v=2125'
+import {carriageway} from './crosswalks.js?v=21331'
 import {bladeMaterial} from './grass-blades.js?v=21320'
 
 // Three connected triangles per shoot. Roots spread evenly over the patch
