@@ -1783,6 +1783,9 @@ body:has(:is(#tourPlayer,#walkPlayer):not([hidden])) :is(#cameraPad,#tags,#infoP
 .loadSteps{font:700 min(1.43vw,32px)/1.4 system-ui;white-space:nowrap;letter-spacing:.025em;width:max-content;max-width:100%;
  background:linear-gradient(90deg,white var(--loaded,0%),#c6cdd1a6 var(--loaded,0%));background-clip:text;color:transparent}
 #cityLoad #status:not([hidden]){position:relative;z-index:3;pointer-events:auto}
+#cityLoad #status:not([hidden]){inset:auto;transform:none;max-width:min(340px,86vw);padding:16px 18px;box-sizing:border-box;text-align:center;background:#fffef9;color:#221f19}
+#cityLoad #status :is(button,a){display:inline-block;width:auto;height:44px;margin:12px 4px 0;padding:0 18px;border:0;border-radius:12px;background:#1d6b50;color:#fff;font:600 15px/44px system-ui;white-space:nowrap;text-decoration:none;cursor:pointer}
+#cityLoad #status a{background:#e6e4dc;color:#221f19}
 
 nav #tools{--size:clamp(24px,calc((100dvh - 222px)/17),46px);border-radius:16px}
 nav #tools #info{height:var(--size);margin:0}

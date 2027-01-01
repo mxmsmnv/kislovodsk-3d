@@ -6235,6 +6235,9 @@ async function prepareOffline(){
  }catch{}
 }
 async function start(){
+ const guard=globalThis.mapLoading
+ guard?.started()
+ if(guard?.attempt)journal.note('Повтор загрузки после обрыва: '+guard.attempt)
  if(startup.attempt>=2){openFlat();return}
  webgl=cv.getContext('webgl2',{antialias:!touchDevice,alpha:false,powerPreference:touchDevice?'default':'high-performance'})
  if(!webgl){openFlat();return}
@@ -7270,6 +7273,8 @@ start().catch(async e=>{
    if(response.ok){journal.note('Страница загружена заново');location.reload();return}
   }
  }catch{}
+ if(!embedded&&globalThis.mapLoading?.again(e))return
+ globalThis.mapLoading?.stop()
  loader.classList.remove('complete')
  status.hidden=false
  status.textContent=t('Ошибка 3D.')+' '+e.message+' '
