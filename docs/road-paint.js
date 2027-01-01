@@ -1992,7 +1992,7 @@ function roads(){
   if(abs(x-635)<b+25&&abs(z+4292)<b+55)paintEuro157(c)
   if(abs(x+120)<b+245&&abs(z-456)<b+400)paintLowerPark(c,real,span<=112,x,z,b)
   if(span<=384&&abs(x-452)<b+140&&abs(z-940)<b+70)paintSurveyAsphalt(c,d.r,real)
-  if(span<=384&&abs(x-175)<b+640&&abs(z-90)<b+920)paintSurveyLots(c,d.r)
+  if(span<=384)paintSurveyLots(c,d.r,x,z,b)
   tx.needsUpdate=true
   return tx
  }
