@@ -1,5 +1,5 @@
 import {drain} from './breath.js?v=21331'
-import {neighborhoodSteps} from './neighborhoods.js?v=21331'
+import {neighborhoodSteps} from './neighborhoods.js?v=21332'
 import {streetHouses} from './district-houses.js?v=5'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 

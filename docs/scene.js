@@ -11,7 +11,7 @@ import {carCluster} from './car-cluster.js?v=21330'
 import {instruments} from './instruments.js?v=21330'
 import {diagnostic} from './diagnostic.js?v=21330'
 import {translatePlace} from './place-languages.js?v=28'
-import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=5'
+import {houseLabel,houseLocality,localityAt,streetAt,streetGroups,withLocality,locationLabel,gpsSearch} from './locality.js?v=21332'
 import {mobileStartup,recoverGraphics} from './graphics-recovery.js?v=21323'
 import {slimBuffers,gpuParking,dropCanvas,skipEmptyUploads} from './memory-diet.js?v=21329'
 import {gpuMeter,gpuDetails} from './gpu-meter.js?v=1'
@@ -30,7 +30,7 @@ import {greenhouseIds,greenhouse} from './greenhouses.js?v=5'
 import {gagarinTrees,gagarinLabels} from './gagarin-woods.js?v=1'
 import {kutuzovTrees} from './kutuzov-woods.js?v=1'
 import {sedloDuplicates,sedloTrees} from './sedlogorskaya.js?v=2'
-import {districtStyles,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21331'
+import {districtStyles,districtFront,districtTreeClear,prepareDistrictSteps,districtPins,belayaVezha} from './district-fronts.js?v=21332'
 import {addressStyles,prepareAddresses,addressFront,sevenStars,stoneFront} from './address-buildings.js?v=21320'
 import {lakeside,newLakeOutline} from './lakeside.js?v=3'
 import {slopeLife} from './slope-life.js?v=21331'
@@ -833,7 +833,7 @@ import {loadModels} from './model-library.js?v=21130'
 import {citySound} from './sound.js?v=21331'
 import {carRadio} from './car-radio.js?v=21323'
 import {driveNavigator} from './drive-navigator.js?v=21323'
-import {miniMap} from './minimap.js?v=21323'
+import {miniMap} from './minimap.js?v=21332'
 let sound,groundMode,radar,updateClocks,relays,atlas,art,lake,waters,glassJet,parkJets,resortJets,ridgeData,mountains
 import * as T from './three.module.min.js'
 import {plaza,courtyardCut} from './plaza.js?v=21331'
@@ -852,6 +852,7 @@ function showStreet(name){
 }
 const addressPins=new Map()
 let houseNames=[]
+let nearestHouse
 function pinLabel(i){
  const [name,x,z]=places[i]
  return withLocality(name,addressPins.get(i)??localityAt(x,z))
@@ -1655,10 +1656,11 @@ function districtDetails(entry,b,id,base,top){
  }
  art.level('public')
 }
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=21331'
+import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?v=21332'
 import {prepareBoulevard} from './boulevard-buildings.js?v=2'
 import {boulevardFacade} from './boulevard-facades.js?v=2'
-import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
+import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=21332'
+import {addNewBuildings} from './new-buildings.js?v=21332'
 import {roofPalette,roofscape} from './roofscape.js?v=8'
 // Низкие гаражи с отдельными металлическими кровлями и воротами.
 function northernGarages(){
@@ -5102,7 +5104,7 @@ function objectLabel(x,y,destination=false){
  }
  const id=hit.object.userData.ids[hit.faceIndex], [,,,,title]=city.b[id]
  if(destination)return {point:hit.point,rec:atlas.facades.get(id)?.rec,building:city.b[id]}
- return houseLabel(id,atlas.facades.get(id)?.rec.n||title||houseNames[id],city.b[id][5],d.r)
+ return houseLabel(id,atlas.facades.get(id)?.rec.n||title||houseNames[id],city.b[id][5],d.r,nearestHouse)
 }
 
 const vehicleHint=$('#vehicleHint')
@@ -7141,6 +7143,8 @@ async function start(){
  registerNarsana(atlas,places)
  if(highlands||southLater)registerBermamytView(places,atlas)
  applyBuildingCoverage(city.b,await coverage,roofs,atlas.facades)
+ addNewBuildings(city.b,places,houseNames,false,(await coverage).outlines.length)
+ nearestHouse=nearestHouses(city.b,id=>city.b[id][4]||houseNames[id])
  if(embedded){
   // Fetch in the background, but keep the heavy geometry build off the first screen.
   await new Promise(resolve=>{

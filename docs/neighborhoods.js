@@ -1,4 +1,4 @@
-import {center,localityAt} from './locality.js?v=5'
+import {center,localityAt} from './locality.js?v=21332'
 import {drain} from './breath.js?v=21331'
 
 // The municipal address register calls OSM way 288591878 «улица Апанасенко».

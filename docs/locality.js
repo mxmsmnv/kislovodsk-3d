@@ -108,10 +108,13 @@ export function locationLabel(x,z,roads,locality=localityAt(x,z),number=''){
  return [locality,number,street&&'Рядом',street,gps].filter(Boolean).join(' · ')
 }
 
-export function houseLabel(id,name,outline,roads){
+export function houseLabel(id,name,outline,roads,nearest){
  const [x,z]=center(outline)
  const locality=addressLocalities[id]||localityAt(x,z)
  if(name&&!name.startsWith('№ '))return withLocality(name,locality)
+ // Сарай или гараж без своего номера подписываем ближайшим домом с адресом.
+ const house=!name&&nearest?.(x,z)
+ if(house)return [locality,'Рядом',house,(43.9-z/111120).toFixed(5)+', '+(42.72+x/80340).toFixed(5)].filter(Boolean).join(' · ')
  return locationLabel(x,z,roads,locality,name)
 }
 

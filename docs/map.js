@@ -23,16 +23,17 @@ import {registerResortFeatures} from './resort-features.js?v=21323'
 import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
 import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,registerBermamytView,honeyRoad} from './jily.js?v=21329'
 import {translatePlace} from './place-languages.js?v=28'
-import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=5'
-import {houseIndex,loadHouseAddresses} from './house-addresses.js?v=21331'
+import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=21332'
+import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?v=21332'
 import {prepareBoulevard} from './boulevard-buildings.js?v=1'
 import {t,language,distance} from './language.js?v=21323'
 import {northPins} from './industrial.js?v=5'
-import {prepareDistrict,districtPins} from './district-fronts.js?v=21331'
+import {prepareDistrict,districtPins} from './district-fronts.js?v=21332'
 import {sedloDuplicates} from './sedlogorskaya.js?v=2'
 import {prepareAddresses} from './address-buildings.js?v=21320'
 import {registerChurches} from './churches.js?v=5'
-import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=1'
+import {loadBuildingCoverage,applyBuildingCoverage} from './building-coverage.js?v=21332'
+import {addNewBuildings} from './new-buildings.js?v=21332'
 import {addFlatBlocks} from './city-corrections.js?v=207'
 import {addAtlasBuildings,addGastello} from './atlasBuildings.js?v=4'
 import {busTerminal,terminalView} from './bus-terminal.js?v=21331'
@@ -58,7 +59,7 @@ const glyphs={search:'search',fold:'arrow-up-s',plus:'add',minus:'subtract',x:'c
  mount:'landscape',water:'drop',pin:'map-pin-2',flower:'flower'}
 const svg=k=>'<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="map-icons.svg?v=2#ri-'+glyphs[k]+'-line"></use></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',svg(el.dataset.icon)))
-let streets,streetsRaw,visibleHomes=[],visibleRoads=[],houseNames,houseSearch=[]
+let streets,streetsRaw,visibleHomes=[],visibleRoads=[],houseNames,nearestHouse,houseSearch=[]
 const hint=$('#objectHint')
 let elbrusImage
 let W,H,dpr,X,Y,S,tilt=true,chosen=-1,places=[],data,queued=false,markers=[],timer
@@ -250,7 +251,7 @@ function hover(x,y,marker){
    const home=visibleHomes[i],h=tilt&&S>.23?home.v*1.12:0
    if(u<home.l||u>home.r||v<home.t-h||v>home.b)continue
    if(!ctx.isPointInPath(home.path,u,v+h)&&!ctx.isPointInPath(home.path,u,v))continue
-   label=houseLabel(home.id,houseNames[home.id],home.a,streetsRaw)
+   label=houseLabel(home.id,houseNames[home.id],home.a,streetsRaw,nearestHouse)
    break
   }
   const locality=localityAt(u,v)
@@ -475,6 +476,8 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  houseSearch=index.search
  for(const [i,name] of addresses.extra.entries())houseNames[raw.b.length+i]=name
  applyBuildingCoverage(raw.b,coverage)
+ addNewBuildings(raw.b,p,houseNames,true,coverage.outlines.length)
+ nearestHouse=nearestHouses(raw.b,id=>houseNames[id])
  registerBermamytView(p)
  places=p;places[6][0]='Плаза СПА';streetsRaw=raw.r;streets=streetGroups(raw.r);data=prepare(raw)
  chosen=6;X=p[6][1];Y=p[6][2];S=mobile.matches?1.8:3.2

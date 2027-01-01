@@ -1,10 +1,10 @@
-import {houseLocality,localityAt,withLocality,center,houseLabel} from './locality.js?v=5'
+import {houseLocality,localityAt,withLocality,center,houseLabel} from './locality.js?v=21332'
 import {boulevardNames} from './boulevard-buildings.js?v=1'
-import {addressName} from './neighborhoods.js?v=21331'
+import {addressName} from './neighborhoods.js?v=21332'
 import {houseNames} from './locality-houses.js?v=1'
 import {atlasBuildings} from './atlasBuildings.js?v=4'
 import {churches} from './churches.js?v=5'
-import {districtNames} from './district-fronts.js?v=21331'
+import {districtNames} from './district-fronts.js?v=21332'
 
 // The two maps share only the base building IDs. Additional models are
 // appended in a different order, so their labels travel with their contours.
@@ -58,4 +58,28 @@ export function houseIndex(buildings,places,addresses,flat=false,roads=[],covera
   search.push([label,...center(outline)])
  }
  return {names,search}
+}
+
+// Ближайший дом с номером не дальше 45 метров. Сетка строится при первом вопросе.
+export function nearestHouses(buildings,nameAt,reach=45){
+ let cells
+ const key=(x,z)=>Math.floor(x/reach)+','+Math.floor(z/reach)
+ return (x,z)=>{
+  if(!cells){
+   cells=new Map()
+   for(let id=0;id<buildings.length;id++){
+    const name=nameAt(id)
+    if(!name||!/\d/.test(name)||name.startsWith('№ '))continue
+    const [u,v]=center(buildings[id].at(-1)),cell=key(u,v)
+    if(!cells.has(cell))cells.set(cell,[])
+    cells.get(cell).push([name,u,v])
+   }
+  }
+  let best=reach,house=''
+  for(const i of [-reach,0,reach])for(const j of [-reach,0,reach])for(const [name,u,v] of cells.get(key(x+i,z+j))||[]){
+   const distance=Math.hypot(u-x,v-z)
+   if(distance<best){best=distance;house=name}
+  }
+  return house
+ }
 }
