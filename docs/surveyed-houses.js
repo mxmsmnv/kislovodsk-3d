@@ -30,4 +30,34 @@ export const surveyedHouses={
  2339:{style:'panel',edge:2,also:[0],wall:'#9a9690',parapet:'#cfcac0',plinth:'#73737a'},
  // Катыхина 147.
  1362:{style:'brick',edge:1,also:[3],wall:'#d2bd98',parapet:'#e0d8c6',plinth:'#a3947b'},
+ // Крылова 12 и 14: серо-коричневая и песочная штукатурка, окна на всех стенах.
+ 1314:{style:'brick',edge:1,also:[0,2,3],wall:'#9f9584',parapet:'#a89f8f',plinth:'#6f685d'},
+ 1309:{style:'brick',edge:1,also:[0,2,3],wall:'#ae9a7a',parapet:'#bfae92',plinth:'#82745e'},
+ // Крылова 2.
+ 140:{style:'brick',edge:3,also:[1],wall:'#d6caab',parapet:'#e3dcc8',plinth:'#a2967b'},
+ // Седлогорская 57: остеклённые лоджии и на торце.
+ 3260:{style:'brick',edge:2,also:[8,12,13,14],wall:'#bba98a',parapet:'#ac9877',plinth:'#897a61'},
+ // Марцинкевича 122: лоджии лентами.
+ 15504:{style:'ribbon',edge:2,also:[0],wall:'#bdb6a4',parapet:'#cfc8b4',plinth:'#8f8878'},
+ // Марцинкевича 86: красный цоколь.
+ 213:{style:'brick',edge:3,also:[0,1,2],wall:'#91887a',parapet:'#a8705c',plinth:'#a8604f'},
+ // Седлогорская 91: магазины внизу, кирпичные ограждения балконов.
+ 199:{style:'brick',edge:0,also:[2],wall:'#d9d9d3',parapet:'#a3664f',plinth:'#8b8a84',bands:[[0,0,'#cabf9f']]},
+ // Мартовский переулок 6.
+ 180:{style:'brick',edge:2,also:[0],wall:'#c8cac3',parapet:'#98948b',plinth:'#8f8670'},
+ // Марины Расковой 2.
+ 2354:{style:'brick',edge:3,also:[1,2],wall:'#b3a184',parapet:'#c0b093',plinth:'#7d6c54'},
+ // Хасановская 24: кирпичный цоколь.
+ 3259:{style:'panel',edge:3,also:[1],wall:'#cac8bc',parapet:'#dad8ce',plinth:'#a06a54'},
+ // Умара Алиева 50.
+ 2431:{style:'panel',edge:2,also:[0,1],wall:'#cfcdc4',parapet:'#b3afa3',plinth:'#8d8a81'},
+ // Седлогорская 83.
+ 2415:{style:'brick',edge:12,also:[0,2,8,10],wall:'#c2a67e',parapet:'#d3bb94',plinth:'#8f7350'},
+ // Азербайджанская 1А и 1: серые панели.
+ 2435:{style:'panel',edge:3,also:[1],wall:'#aaa89f',parapet:'#bdbab0',plinth:'#7f7d76'},
+ 2434:{style:'panel',edge:2,also:[0],wall:'#a9a69c',parapet:'#bbb7ab',plinth:'#7f7c74'},
+ // Красивая 45: лоджии почти по всему фасаду.
+ 2446:{style:'panel',edge:0,also:[2],wall:'#a39b8a',parapet:'#8f8778',plinth:'#7d7668'},
+ // Фоменко 102.
+ 24:{style:'brick',edge:1,also:[3],wall:'#ada286',parapet:'#d5d2c6',plinth:'#857b66'},
 }
