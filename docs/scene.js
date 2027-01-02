@@ -49,7 +49,7 @@ import {guideLayer} from './guide-layer.js?v=21329'
 import {glass} from './glass.js?v=21324'
 import {jeepTours} from './jeep-tours.js?v=21331'
 import {footNetwork} from './foot-paths.js?v=21327'
-import {dayGuide} from './day-plans.js?v=21341'
+import {dayGuide} from './day-plans.js?v=21342'
 import {guidedWalks,journeys} from './guided-walks.js?v=21331'
 import {prepareForest,forestRoad,forestLamp,paintForestRoad} from './forestRoad.js?v=1'
 import {forestSlope} from './forestSlope.js?v=2'
@@ -591,12 +591,12 @@ import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBus
 import {boulevardPair} from './boulevardPair.js?v=6'
 import {vehicleImpacts} from './vehicle-impact.js?v=21323'
 import {vehicles as createVehicles} from './vehicles.js?v=21331'
-import {createParking} from './parking.js?v=21341'
+import {createParking} from './parking.js?v=21342'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2129'
 import {trafficPlan,signalLights} from './junctions.js?v=21331'
 let trafficControl,signalUpdate,routeSign
-import conflicts from './conflicts.js?v=21341'
+import conflicts from './conflicts.js?v=21342'
 import {trafficRoutes,demand} from './traffic.js?v=2129'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
@@ -1157,10 +1157,10 @@ function graphicsSettings(){
 }
 import {crossingSigns} from './road-signs.js?v=21329'
 import {lampArm,lampHead,parkLantern} from './street-lamps.js?v=1'
-import {roadPainter} from './road-paint.js?v=21341'
+import {roadPainter} from './road-paint.js?v=21342'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=21341'
+import {roadStream} from './road-stream.js?v=21342'
 let streamRoad,leanBuffers=false,buffersDiet,meter
 // A phone closes the page when its memory peaks, and the peak comes during
 // assembly. Finished geometry therefore moves to the graphics card in stages.
@@ -2067,7 +2067,7 @@ import {seasonalDetails} from './seasonal-details.js?v=21329'
 let details
 import {canopyBatchesSteps,speciesAt} from './canopy.js?v=21331'
 import {prepareBark} from './bark.js?v=1'
-import {fences} from './fences.js?v=21341'
+import {fences} from './fences.js?v=21342'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity
 function* forest(){
@@ -4498,7 +4498,7 @@ async function menu(){
   if(!$('#mapHelp').open)return
   const link=$('#surveyLink')
   try{
-   const {samples,totals,progressRecords,format}=await import('./survey.js?v=7')
+   const {samples,totals,progressRecords,format}=await import('./survey.js?v=21342')
    const stats=totals(samples(d.r),await progressRecords())
    link.textContent=t('Сверка улиц · осталось {0} из {1}',format(stats.remaining),format(stats.total))
   }catch{link.textContent=t('Открыть журнал сверки улиц')}
@@ -6276,7 +6276,7 @@ async function start(){
  const houseAddresses=loadHouseAddresses()
  const images=landCover().catch(()=>null).then(img=>completed(img,0))
  const downloads=data.map(async(n,i)=>{
-  const url=n==='city.json'?n+'?v=17':n==='map.json'?n+'?v=5':n
+  const url=n==='city.json'?n+'?v=18':n==='map.json'?n+'?v=6':n
   let value
   for(let attempt=0;attempt<3;attempt++){
    try{

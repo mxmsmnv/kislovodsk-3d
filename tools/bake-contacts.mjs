@@ -43,7 +43,7 @@ const known={
 const strangers=new Set(['r0','p1','miraGrocery','centralGrocery','r61'])
 const best=new Map()
 for(const e of elements){
- const {lon,lat}=e.center??e,x=(lon-42.72)*80340,z=(43.9-lat)*111120,n=norm(e.tags.name)
+ const {lon,lat}=e.center??e,x=(lon-42.72)*80200,z=(43.9-lat)*111120,n=norm(e.tags.name)
  if(!n||/апартамент|квартир|посуточно/i.test(e.tags.name))continue
  let near
  for(const [i,[name,px,pz,kind]] of original.entries()){

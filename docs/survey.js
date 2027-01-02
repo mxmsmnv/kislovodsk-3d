@@ -23,13 +23,13 @@ export function samples(roads){
 }
 export function panorama({x,z,az},turn=0){
  const u=new URL('https://yandex.ru/maps/11062/kislovodsk/')
- const coord=(42.72+x/80340).toFixed(6)+','+(43.9-z/111120).toFixed(6)
+ const coord=(42.72+x/80200).toFixed(6)+','+(43.9-z/111120).toFixed(6)
  u.search=new URLSearchParams({ll:coord,z:19,l:'stv,sta','panorama[point]':coord,'panorama[direction]':((Math.round(az)+turn+360)%360)+',0'})
  return u.href
 }
 export function googlePanorama({x,z,az}){
  const u=new URL('https://www.google.com/maps/@')
- const viewpoint=(43.9-z/111120).toFixed(6)+','+(42.72+x/80340).toFixed(6)
+ const viewpoint=(43.9-z/111120).toFixed(6)+','+(42.72+x/80200).toFixed(6)
  u.search=new URLSearchParams({api:1,map_action:'pano',viewpoint,heading:Math.round(az),pitch:0})
  return u.href
 }

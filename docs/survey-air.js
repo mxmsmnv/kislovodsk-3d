@@ -1,4 +1,4 @@
-import {objectView} from './survey.js?v=7'
+import {objectView} from './survey.js?v=21342'
 
 const base='https://yandex.com/maps/11062/kislovodsk/'
 const coord=value=>value.split(',').map(Number)
@@ -12,7 +12,7 @@ export function airSource(link){
  const [lon,lat]=coord(point),[az,pitch]=coord(direction)
  if(Math.abs(lon-42.72)>.14||Math.abs(lat-43.9)>.12||Math.abs(pitch)>90||Math.abs(az)>360)
   throw Error('Проверьте координаты и направление панорамы')
- const camera=[Math.round((lon-42.72)*80340),Math.round((43.9-lat)*111120),160,
+ const camera=[Math.round((lon-42.72)*80200),Math.round((43.9-lat)*111120),160,
   +(-az*Math.PI/180).toFixed(3),+Math.max(.15,-pitch*Math.PI/180).toFixed(3)]
  return {panorama,point,direction,camera}
 }
