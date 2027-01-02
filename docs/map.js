@@ -416,7 +416,7 @@ function draw(){
  }
 }
 onresize=resize;resize();reset()
-const base=['map','places','honey-sites'].map(k=>fetch(k+(k==='map'?'.json?v=2':'.json')).then(r=>r.json()))
+const base=['map','places','honey-sites'].map(k=>fetch(k+(k==='map'?'.json?v=3':'.json')).then(r=>r.json()))
 Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,honey,coverage,addresses])=>{
  flatResortPins(p)
  northPins(p)

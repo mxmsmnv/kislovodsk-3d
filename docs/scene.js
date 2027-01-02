@@ -591,12 +591,12 @@ import {busDistrict,fleetYard,yardView,insideFleetYard,inspectionBays,prepareBus
 import {boulevardPair} from './boulevardPair.js?v=6'
 import {vehicleImpacts} from './vehicle-impact.js?v=21323'
 import {vehicles as createVehicles} from './vehicles.js?v=21331'
-import {createParking} from './parking.js?v=21336'
+import {createParking} from './parking.js?v=21339'
 let parking
 import {ikarusRoute,ikarusDisplay,ikarusTrip,ikarusStopSign,ikarusKey} from './ikarus.js?v=2129'
 import {trafficPlan,signalLights} from './junctions.js?v=21331'
 let trafficControl,signalUpdate,routeSign
-import conflicts from './conflicts.js?v=21336'
+import conflicts from './conflicts.js?v=21339'
 import {trafficRoutes,demand} from './traffic.js?v=2129'
 let streetWalls,rider,bars,carWalls,vehicleAt,carTrip=false
 function prepareWalls(){
@@ -1157,10 +1157,10 @@ function graphicsSettings(){
 }
 import {crossingSigns} from './road-signs.js?v=21329'
 import {lampArm,lampHead,parkLantern} from './street-lamps.js?v=1'
-import {roadPainter} from './road-paint.js?v=21336'
+import {roadPainter} from './road-paint.js?v=21339'
 let streetsByPath=new Map(),detailMaps
 // Two camera-centred texture levels share the relief, lighting and snow shader.
-import {roadStream} from './road-stream.js?v=21336'
+import {roadStream} from './road-stream.js?v=21339'
 let streamRoad,leanBuffers=false,buffersDiet,meter
 // A phone closes the page when its memory peaks, and the peak comes during
 // assembly. Finished geometry therefore moves to the graphics card in stages.
@@ -2067,7 +2067,7 @@ import {seasonalDetails} from './seasonal-details.js?v=21329'
 let details
 import {canopyBatchesSteps,speciesAt} from './canopy.js?v=21331'
 import {prepareBark} from './bark.js?v=1'
-import {fences} from './fences.js?v=21336'
+import {fences} from './fences.js?v=21339'
 import {visibleTrees} from './visible-trees.js?v=521'
 let treeView,showFences,canopy,gorgeRocks,px=Infinity,pz=Infinity,pd=0,treeEyeX=Infinity,treeEyeZ=Infinity,treeEyeY=Infinity
 function* forest(){
@@ -6276,7 +6276,7 @@ async function start(){
  const houseAddresses=loadHouseAddresses()
  const images=landCover().catch(()=>null).then(img=>completed(img,0))
  const downloads=data.map(async(n,i)=>{
-  const url=n==='city.json'?n+'?v=14':n==='map.json'?n+'?v=2':n
+  const url=n==='city.json'?n+'?v=15':n==='map.json'?n+'?v=3':n
   let value
   for(let attempt=0;attempt<3;attempt++){
    try{
