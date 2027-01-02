@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import sites from './frontages.js?v=21339'
+import sites from './frontages.js?v=21340'
 const {sin,cos,hypot,ceil,atan2}=Math
 const sheet=[0x6f3b35,0x365644,0x575c60,0x5d3931,0x566655]
 const board=[0x966444,0xac7b52,0x86563b,0xb78b61]
