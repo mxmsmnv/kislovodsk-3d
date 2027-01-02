@@ -1,7 +1,7 @@
 // Weathered asphalt, dusty gravel and jointed concrete along surveyed Prudnaya.
 export const pruSouthSurfaceIds=new Set([1432,293])
 const slabRoad=1093
-const blendStart=1607,blendEnd=1622
+const blendStart=1888,blendEnd=1903
 const themes={
  real:{asphalt:'#89857d',asphaltEdge:'#9e937e',gravel:'#a89a80',gravelEdge:'#8f826a',slabs:'#a39c8c',slabEdge:'#91846e',seam:'#655e535c'},
  map:{asphalt:'#a19b8f',asphaltEdge:'#b4a88e',gravel:'#bcad92',gravelEdge:'#a89b83',slabs:'#b7af9f',slabEdge:'#aa9d86',seam:'#7d75675c'},
@@ -89,7 +89,9 @@ function wear(c,line,color){
 }
 
 function slabJoints(c,line,width,color){
- const joints=Array.from({length:29},(_,i)=>15+i*5.3)
+ let length=0
+ for(let i=2;i<line.length;i+=2)length+=Math.hypot(line[i]-line[i-2],line[i+1]-line[i-1])
+ const joints=Array.from({length:Math.floor((length-15)/5.3)},(_,i)=>15+i*5.3)
  c.beginPath()
  sample(line,joints,(x,z,dx,dz,i)=>{
   const t=width*.44-(i%4)*.09
