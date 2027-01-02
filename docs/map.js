@@ -446,7 +446,8 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses(),loadStreets(url
  raw.p.push(makeLakeCircuit(oldLakeRun[2],raw.p[2934][2]))
  raw.w.push(...honey.rivers.map(line=>['Аликоновка',line.flat()]),...gumStreams.map(([name,,line])=>[name,line]))
  addRailPlan(raw)
- raw.r.push(...roadLabels,...streetLabels(lanes))
+ // The plan expects the axis last, without the one-way flags.
+ raw.r.push(...[...roadLabels,...streetLabels(lanes)].map(row=>row.slice(0,3)))
  for(const outline of [...airportOutlines.slice(0,2),...monasteryOutlines.slice(1)])raw.b.push([9,outline.flat()])
  raw.r.push(road,plateauRoad,honeyRoad,gumRoad,khasautRoad,...khasautStreets)
  raw.w.push(...khasautStreams.filter(([name])=>name).map(([name,,line])=>[name,line]))
