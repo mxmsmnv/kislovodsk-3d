@@ -1,5 +1,5 @@
 import {carriageway} from './crosswalks.js?v=21331'
-import {groundWalls} from './ground-walls.js?v=21329'
+import {groundWalls} from './ground-walls.js?v=21343'
 
 // Share the road and stripe data with the traffic system. A painted crossing
 // includes its landings, so the pedestrian can get off the road at either end.

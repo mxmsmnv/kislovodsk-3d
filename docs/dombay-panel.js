@@ -1,5 +1,5 @@
 import {language} from './language.js?v=21323'
-import {liftTrip} from './dombay-lifts.js?v=21200'
+import {liftTrip} from './dombay-lifts.js?v=21343'
 
 const column=['ru','en','zh','tr'].indexOf(language)
 const text=(...labels)=>labels[column]

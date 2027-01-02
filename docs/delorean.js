@@ -1,6 +1,6 @@
 import {seatedDriver} from './driver.js?v=21200'
 import * as T from './three.module.min.js'
-import {axles,halfTrack,radius} from './dmc-motion.js?v=21330'
+import {axles,halfTrack,radius} from './dmc-motion.js?v=21343'
 
 // DMC-12 in metres. The nose points down local -Z. Merge fixed components
 // by finish, keeping the hinges, hubs and luminous parts independent.

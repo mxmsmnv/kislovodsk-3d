@@ -1,4 +1,4 @@
-import {inMap} from './jily.js?v=21329'
+import {inMap} from './jily.js?v=21343'
 
 // Project the map focus onto a drivable lane. Allow enough distance along the road
 // for the initial roll and check the whole vehicle, including the bus tail.

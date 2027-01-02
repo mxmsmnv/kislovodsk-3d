@@ -1,5 +1,5 @@
-import {maraLine,maraStreets,maraRivers,maraHouses} from './mara-data.js?v=3'
-import {dombayLine,arkhyzLine} from './resort-data.js?v=4'
+import {maraLine,maraStreets,maraRivers,maraHouses} from './mara-data.js?v=21343'
+import {dombayLine,arkhyzLine} from './resort-data.js?v=21343'
 import {gumLine,lookout} from './gum-road.js?v=2'
 
 export const maraWest=-68000,maraNorth=8300,maraSouth=16800

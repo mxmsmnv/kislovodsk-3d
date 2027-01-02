@@ -1,4 +1,4 @@
-import {resortLifts} from './resort-data.js?v=4'
+import {resortLifts} from './resort-data.js?v=21343'
 
 // The two consecutive spans of Northern Lights share the intermediate
 // station. Viewpoint elevations are read from the same terrain as the cabins.

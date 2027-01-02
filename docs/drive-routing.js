@@ -70,6 +70,7 @@ export function driveNetwork(cityRoutes,roads,vehicleWidth=2){
   if(width<vehicleWidth+.6)continue
   for(let i=2;i<line.length;i+=2)add(line[i-2],line[i-1],line[i],line[i+1],name,one)
  }
+ joinStreets(roads.filter(([width,,,,local])=>local&&width>=vehicleWidth+.6))
  // Short gaps at the edges of the same asphalt junction, and the join
  // between the urban and regional surveys on the outbound carriageway.
  for(const [x,z,u,v,name,one] of [
@@ -77,6 +78,45 @@ export function driveNetwork(cityRoutes,roads,vehicleWidth=2){
   [4611,-7315,4618.65,-7315.4,'Ессентукская улица',true]
  ]){
   if(nodes.has(key(x,z))&&nodes.has(key(u,v)))add(x,z,u,v,name,one)
+ }
+ // The later streets come from another survey. Their ends lie a few metres
+ // off the older axes, so carry each one onto the nearest carriageway.
+ function joinStreets(streets){
+  if(!streets.length)return
+  const own=new Set(streets.flatMap(([,,line])=>{
+   const ids=[]
+   for(let i=0;i<line.length;i+=2)ids.push(key(line[i],line[i+1]))
+   return ids
+  }))
+  const cells=new Map(),size=40,cell=(u,v)=>u*65536+v
+  const street=s=>own.has(key(s.a.x,s.a.z))&&own.has(key(s.b.x,s.b.z))
+  for(const s of segments){
+   const n=Math.ceil(s.length/size),seen=new Set()
+   for(let i=0;i<=n;i++){
+    const t=i/n,id=cell(Math.floor((s.a.x+(s.b.x-s.a.x)*t)/size),Math.floor((s.a.z+(s.b.z-s.a.z)*t)/size))
+    if(seen.has(id))continue
+    seen.add(id)
+    if(cells.has(id))cells.get(id).push(s)
+    else cells.set(id,[s])
+   }
+  }
+  // An older road can also stop short where its parallel twin was dropped.
+  for(const [id,n] of [...nodes]){
+   const local=own.has(id)
+   if(!local&&n.degree>1)continue
+   let best
+   const u=Math.floor(n.x/size),v=Math.floor(n.z/size)
+   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const s of cells.get(cell(u+i,v+j))??[]){
+    if(s.a===n||s.b===n||local&&street(s))continue
+    const hit=projection(s,n.x,n.z)
+    if(hit.d<5.5&&(!best||hit.d<best.d))best=hit
+   }
+   if(!best||best.d<.08)continue
+   const {segment:{a,b,name,one},x,z}=best
+   add(a.x,a.z,x,z,name,one)
+   add(x,z,b.x,b.z,name,one)
+   add(n.x,n.z,x,z,name,false)
+  }
  }
  function closest(x,z,limit,reachable){
   let best

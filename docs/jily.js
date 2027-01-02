@@ -1,11 +1,11 @@
 import {roadCells} from './road-cells.js?v=1'
 import {elbrusAir,inElbrus} from './elbrus-places.js?v=4'
-import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
-import {resortStreets} from './resort-data.js?v=4'
-import {maraLine,maraStreets} from './mara-data.js?v=3'
-import {maraWest,maraNorth,maraSouth,inMara,maraStops,maraGuide} from './mara.js?v=7'
-import {railPoints,railRouteStops} from './rail-corridor.js?v=4'
-import {inAirport,airportWest,airportEast,airportNorth,airportStops,landing} from './airport.js?v=21329'
+import {resortRoutes,inResorts,resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=21343'
+import {resortStreets} from './resort-data.js?v=21343'
+import {maraLine,maraStreets} from './mara-data.js?v=21343'
+import {maraWest,maraNorth,maraSouth,inMara,maraStops,maraGuide} from './mara.js?v=21343'
+import {railPoints,railRouteStops} from './rail-corridor.js?v=21343'
+import {inAirport,airportWest,steppeWest,airportEast,airportNorth,airportStops,landing} from './airport.js?v=21343'
 import {fallStops} from './karakaya.js?v=1'
 import {fallPath} from './karakaya-data.js?v=1'
 import {labLine} from './labyrinth-data.js?v=1'
@@ -47,6 +47,7 @@ export function clampMap(x,z){
   const [l,r,t,b]=elbrusAir
   return [Math.max(l,Math.min(r,x)),Math.min(b,z)]
  }
+ if(z< -9000&&x<airportWest&&x>=-11360)return [Math.max(steppeWest,x),Math.max(airportNorth,z)]
  if(z< -7300&&x>=airportWest||x>6820&&z< -6000)return [Math.max(airportWest,Math.min(airportEast,x)),Math.max(airportNorth,z)]
  if(x<gumWest&&z<=maraSouth)return [Math.max(maraWest,x),Math.max(maraNorth,z)]
  if(x< -11360&&z<=gumSouth)return [Math.max(gumWest,x),Math.max(gumNorth,Math.min(gumSouth,z))]

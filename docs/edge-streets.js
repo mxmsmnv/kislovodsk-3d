@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {airportAt,inAirport} from './airport.js?v=21329'
+import {airportAt,inAirport} from './airport.js?v=21343'
 
 // North of -7300 the moving street texture gives way to the airport road.
 // Its own terrain starts at -9000, so the streets of Podkumok between the two

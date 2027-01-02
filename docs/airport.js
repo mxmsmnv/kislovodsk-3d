@@ -1,14 +1,16 @@
 import {roadCells} from './road-cells.js?v=1'
-import {kmvNetwork} from './kmv-network.js?v=1'
-import {stationRoads,railRoadFixes} from './rail-data.js?v=5'
+import {kmvNetwork} from './kmv-network.js?v=21343'
+import {stationRoads,railRoadFixes} from './rail-data.js?v=21343'
 import {airportLine,airportCity,airportBranches} from './airport-data.js?v=1'
 
 export const airportName='Аэропорт Минеральные Воды'
 export const airportRoad='А-157 · Минеральные Воды — Кисловодск'
 export const airportParking='Парковка аэропорта Минеральные Воды'
 export const airportWest=-1200,airportEast=44760,airportNorth=-40000
+// North of the city survey the relief continues west to Suvorovskaya.
+export const steppeWest=-7200
 export function inAirport(x,z){
- return x>=airportWest&&x<=airportEast&&z>=airportNorth&&(z< -7300||x>6820&&z< -2080)
+ return x>=(z< -9000?steppeWest:airportWest)&&x<=airportEast&&z>=airportNorth&&(z< -7300||x>6820&&z< -2080)
 }
 
 const {hypot,sin,cos,atan2,PI}=Math
@@ -107,16 +109,16 @@ export const airportStops=[
 
 // Separate carriageways, including the ramps. Keep elevations distinct at bridges.
 const cells=roadCells(1024)
-function index(axis,width,name){
+function index(axis,width,name,draped=false){
  cells.add(axis,10,([x,z,h],[u,v,y])=>{
   const dx=u-x,dz=v-z,len2=dx*dx+dz*dz
-  return len2?{x,z,h,dx,dz,dy:y-h,len2,width,name,through:axis===airportLine}:null
+  return len2?{x,z,h,dx,dz,dy:y-h,len2,width,name,draped,through:axis===airportLine}:null
  })
 }
 index(airportLine,7.6,airportRoad)
 for(const [n,w,p] of stationRoads)index(p,w,n)
 for(const [,w,n,p] of airportBranches)index(p,w,n)
-for(const [,w,name,,existing,points] of kmvNetwork)if(!existing)index(points,w,name)
+for(const [,w,name,,existing,points] of kmvNetwork)if(!existing)index(points,w,name,true)
 const access=roadLabels[1][2]
 const entry=[]
 for(let i=0;i<access.length;i+=2)entry.push([access[i],access[i+1],airportLine[0][2]])
@@ -162,9 +164,18 @@ export function airportAt(x,z,extra=0,throughOnly=false,deck){
   const score=d+(deck==null?0:Math.max(0,Math.abs(y-deck)-1)*4)
   if(score>=best)continue
   best=score
-  hit={x:s.x+s.dx*t,z:s.z+s.dz*t,y,dx:s.dx,dz:s.dz,name:s.name,edge:d-s.width/2,width:s.width}
+  hit={x:s.x+s.dx*t,z:s.z+s.dz*t,y,dx:s.dx,dz:s.dz,name:s.name,edge:d-s.width/2,width:s.width,draped:s.draped}
  }
  return hit
+}
+// A road that dives under another deck keeps its surveyed grade there.
+function underDeck(x,z,y){
+ for(const s of cells.at(x,z)||[]){
+  if(s.draped)continue
+  const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.len2))
+  if(s.h+t*s.dy-880>y+3.5&&hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)<9+s.width/2)return true
+ }
+ return false
 }
 export function airportLot(x,z){
  const [u,v]=airportLocal(x,z)
@@ -187,12 +198,33 @@ export function airportGround(x,z,terrain,cityHeight,blend=1,deck){
  if(terminalSquare(x,z))return airportBase+.2
  if(expoLot(x,z))return expoBase+.24
  const road=(deck==null?airportAt(x,z,0,true):null)??airportAt(x,z,0,false,deck)??airportAt(x,z,2,false,deck)
- if(road&&road.edge<=0)return road.y
  let bed=terrain.surface(x,z,true)
  if(cityHeight!=null)bed=cityHeight+((bed??cityHeight)-cityHeight)*blend
+ // The later network can dip below the coarser relief, see raised().
+ if(road&&road.edge<=0)return road.draped&&bed>road.y&&!underDeck(x,z,road.y)?bed:road.y
  if(!road||bed==null)return road?.y??bed
  const t=road.edge/2
  return road.y+(bed-road.y)*t*t*(3-2*t)
+}
+
+// Lift an axis out of the relief where the surveyed grade runs below it.
+export function raised(points,width,ground){
+ const line=[]
+ let lifted=false
+ for(let i=0;i<points.length;i++){
+  const [x,z,h]=points[i],[a,b,c]=points[i-1]??points[i]
+  const length=hypot(x-a,z-b),n=Math.max(1,Math.ceil(length/8))
+  const u=length?(z-b)/length*width/2:0,v=length?(a-x)/length*width/2:0
+  for(let j=i?1:n;j<=n;j++){
+   const t=j/n,p=a+(x-a)*t,q=b+(z-b)*t,y=c+(h-c)*t
+   let top=-Infinity
+   for(const k of [-1,0,1]){const g=ground(p+u*k,q+v*k);if(g>top)top=g}
+   const level=underDeck(p,q,y-880)?y:Math.max(y,top+880)
+   if(level>y+.02)lifted=true
+   line.push([p,q,level])
+  }
+ }
+ return lifted?line:points
 }
 
 // Travel along the inbound lanes. The first and last few metres are the

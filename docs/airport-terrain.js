@@ -1,19 +1,19 @@
 import {taxiways} from './kmv-taxiways.js?v=1'
 import {gradeRunway} from './kmv-flights.js?v=21323'
-import {kmvNetwork} from './kmv-network.js?v=1'
-import {exhibitionCentre} from './kmv-expo.js?v=21329'
-import {airportSquare} from './airport-square.js?v=21329'
+import {kmvNetwork} from './kmv-network.js?v=21343'
+import {exhibitionCentre} from './kmv-expo.js?v=21343'
+import {airportSquare} from './airport-square.js?v=21343'
 import {terminalFacade,oldTerminal} from './kmv-terminal.js?v=3'
 import {kmvBounds,regionalCover} from './kmv.js?v=21329'
-import {stationRoads} from './rail-data.js?v=5'
-import {buildRail} from './rail-terrain.js?v=21331'
-import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
+import {stationRoads} from './rail-data.js?v=21343'
+import {buildRail} from './rail-terrain.js?v=21343'
+import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=21343'
 import * as T from './three.module.min.js'
-import {edgeStreets,edgeMesh,cityEdge,looseRoad} from './edge-streets.js?v=21341'
+import {edgeStreets,edgeMesh,cityEdge,looseRoad} from './edge-streets.js?v=21343'
 import {drain} from './breath.js?v=21331'
-import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21331'
+import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21343'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
-import {airportAt,airportName,airportRoad,airportBase,airportParking,airportStops,airportPoint,roadLabels,airportLocal,expoBase,expoLane,connectCityRoads} from './airport.js?v=21329'
+import {airportAt,raised,airportName,airportRoad,airportBase,airportParking,airportStops,airportPoint,roadLabels,airportLocal,expoBase,expoLane,connectCityRoads} from './airport.js?v=21343'
 
 const {sin,cos,atan2,PI,hypot}=Math
 export const airportTerrain=bytes=>drain(airportTerrainSteps(bytes))
@@ -321,21 +321,22 @@ export function buildAirport(scene,art,terrain,refresh,cityRoads,cityGround){
    road.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color:white,side:T.DoubleSide})))
   }
  }
+ // Wheels and ribbons follow the same visible surface at the city edge.
+ const bed={surface:(x,z,raw=true)=>cityGround&&cityEdge(x,z)?cityGround(x,z):terrain.surface(x,z,raw)}
  const entry=roadLabels[1][2]
  const access=[]
  for(let i=0;i<entry.length;i+=2)access.push([entry[i],entry[i+1],airportBase+880])
  strip(access,7,airportParking,false)
  strip(expoLane,6,'МинводыЭКСПО',false)
  const streets=edgeStreets(cityRoads)
- // Wheels and ribbons follow the same visible surface at the city edge.
- const bed=cityGround?{surface:(x,z,raw)=>cityEdge(x,z)?cityGround(x,z):terrain.surface(x,z,raw)}:terrain
  if(cityGround&&streets.length)road.add(edgeMesh(streets,cityGround))
  for(const [name,width,points] of connectCityRoads(cityRoads,bed)){
   if(points.some(([x,z])=>z< -9000||x>8000))strip(points,width,name,false)
  }
  for(let i=0;i<airportLine.length-1;i+=240)strip(airportLine.slice(i,i+241),7.6,airportRoad,true)
- for(const [id,width,,,existing,points] of kmvNetwork){
+ for(const [id,width,,,existing,axis] of kmvNetwork){
   if(existing)continue
+  const points=raised(axis,width,bed.surface)
   const w=width/2
   const mesh=roadMesh(points,[[-w-.7,-.38],[-w,.12],[w,.12],[w+.7,-.38]],
    [edge,...Array(2).fill(looseRoad(id)?'#b5a98f':asphalt),edge])

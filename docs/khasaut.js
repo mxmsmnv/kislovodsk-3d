@@ -1,6 +1,6 @@
 import {flowing} from './water-surface.js?v=21323'
 import {khasautLine,khasautBridges,houses,streets,streams,grove} from './khasaut-data.js?v=2'
-import {roadMesh} from './jilyTerrain.js?v=21331'
+import {roadMesh} from './jilyTerrain.js?v=21343'
 
 const {sin,cos,hypot,atan2,ceil}=Math
 const stones=['#978b75','#776e60','#ab9f8a','#918977','#736f66']

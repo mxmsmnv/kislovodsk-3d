@@ -159,7 +159,7 @@ export function distantIndex(n,m){
 }
 
 import {reliefNoise} from './relief-noise.js?v=206'
-import {outcrop} from './crags.js?v=21329'
+import {outcrop} from './crags.js?v=21343'
 function scree(){
  // A chipped slab shares the outcrop material but only needs 20 triangles.
  const g=new T.IcosahedronGeometry(.5,0)

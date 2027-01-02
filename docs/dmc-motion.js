@@ -1,4 +1,4 @@
-import {drone} from './drone.js?v=21330'
+import {drone} from './drone.js?v=21343'
 import {top} from './flight-control.js?v=21330'
 import {MathUtils} from './three.module.min.js'
 

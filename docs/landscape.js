@@ -1,6 +1,6 @@
 import {waterCode,waterUniforms} from './water-surface.js?v=21323'
 import {elbrusBounds} from './elbrus-places.js?v=4'
-import {cliffProjection} from './crags.js?v=21329'
+import {cliffProjection} from './crags.js?v=21343'
 import {reliefNoise} from './relief-noise.js?v=206'
 import * as T from './three.module.min.js'
 import {dropCanvas} from './memory-diet.js?v=21329'

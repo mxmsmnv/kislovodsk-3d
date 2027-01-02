@@ -1,5 +1,5 @@
 // The long west edge and the recessed eastern entrance follow OSM 748819984.
-import {expoBase} from './airport.js?v=21329'
+import {expoBase} from './airport.js?v=21343'
 export function exhibitionCentre(art){
  const name='МинводыЭКСПО'
  const x=28586,z=-34790

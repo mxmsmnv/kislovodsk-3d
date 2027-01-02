@@ -1,7 +1,8 @@
-import {addResortPlan} from './resort-roads.js?v=4'
-import {addMaraPlan} from './mara.js?v=7'
-import {addRailPlan,isStationQuery} from './rail-corridor.js?v=4'
-import {roadLabels,airportName} from './airport.js?v=21329'
+import {addResortPlan} from './resort-roads.js?v=21343'
+import {addMaraPlan} from './mara.js?v=21343'
+import {addRailPlan,isStationQuery} from './rail-corridor.js?v=21343'
+import {roadLabels,airportName} from './airport.js?v=21343'
+import {loadStreets,streetLabels} from './street-data.js?v=21343'
 import {airportOutlines,monasteryOutlines} from './airport-data.js?v=1'
 import {minutkaName,minutkaCenter,minutkaAlias,minutkaApproach} from './minutka.js?v=1'
 import {fallTrail,fallStreams} from './karakaya.js?v=1'
@@ -19,9 +20,9 @@ import {castleWater} from './castleGorge.js?v=2'
 import {birchChannel} from './birchWalk.js?v=2'
 import {yanChannel} from './yanovsky.js?v=2'
 import {streams as khasautStreams,houses as khasautHouses} from './khasaut-data.js?v=2'
-import {registerResortFeatures} from './resort-features.js?v=21323'
+import {registerResortFeatures} from './resort-features.js?v=21343'
 import {registerElbrus,drawElbrus,inElbrus} from './elbrus-places.js?v=4'
-import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,registerBermamytView,honeyRoad} from './jily.js?v=21329'
+import {khasautRoad,khasautStreets,gumRoad,clampMap,road,plateauRoad,plateauPaths,registerJily,registerBermamytView,honeyRoad} from './jily.js?v=21343'
 import {translatePlace} from './place-languages.js?v=28'
 import {houseLabel,localityAt,streetGroups,withLocality,gpsSearch} from './locality.js?v=21332'
 import {houseIndex,loadHouseAddresses,nearestHouses} from './house-addresses.js?v=21337'
@@ -417,7 +418,7 @@ function draw(){
 }
 onresize=resize;resize();reset()
 const base=['map','places','honey-sites'].map(k=>fetch(k+(k==='map'?'.json?v=6':'.json')).then(r=>r.json()))
-Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,honey,coverage,addresses])=>{
+Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses(),loadStreets(url=>fetch(url).then(r=>r.arrayBuffer()))]).then(([raw,p,honey,coverage,addresses,lanes])=>{
  flatResortPins(p)
  northPins(p)
  const terminal=p.find(([name])=>name===busTerminal)
@@ -445,7 +446,7 @@ Promise.all([...base,loadBuildingCoverage(),loadHouseAddresses()]).then(([raw,p,
  raw.p.push(makeLakeCircuit(oldLakeRun[2],raw.p[2934][2]))
  raw.w.push(...honey.rivers.map(line=>['Аликоновка',line.flat()]),...gumStreams.map(([name,,line])=>[name,line]))
  addRailPlan(raw)
- raw.r.push(...roadLabels)
+ raw.r.push(...roadLabels,...streetLabels(lanes))
  for(const outline of [...airportOutlines.slice(0,2),...monasteryOutlines.slice(1)])raw.b.push([9,outline.flat()])
  raw.r.push(road,plateauRoad,honeyRoad,gumRoad,khasautRoad,...khasautStreets)
  raw.w.push(...khasautStreams.filter(([name])=>name).map(([name,,line])=>[name,line]))

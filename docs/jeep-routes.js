@@ -1,6 +1,6 @@
-import {mountainRoutes} from './jily.js?v=21329'
+import {mountainRoutes} from './jily.js?v=21343'
 import {lookout} from './gum-road.js?v=2'
-import {decodeTrack,encodeTrack} from './tour-track.js?v=21329'
+import {decodeTrack,encodeTrack} from './tour-track.js?v=21343'
 
 const roads=new Map(mountainRoutes.map(r=>[r.prefix.slice(0,-1),r]))
 const throughMara=[['gum',0,lookout,[0,1208,2301,6524]],['mara',0,4599,[1428,3444,4253,4599]]]

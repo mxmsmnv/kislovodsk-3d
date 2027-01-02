@@ -1,6 +1,6 @@
 import {sofiaPoint} from './sofia.js?v=21323'
-import {arkhyzStops} from './arkhyz-lifts.js?v=1'
-import {resortWater,resortLifts} from './resort-data.js?v=4'
+import {arkhyzStops} from './arkhyz-lifts.js?v=21343'
+import {resortWater,resortLifts} from './resort-data.js?v=21343'
 import {lifts} from './elbrus-sites.js?v=2'
 import {language} from './language.js?v=21323'
 

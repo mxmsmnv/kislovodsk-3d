@@ -1,8 +1,8 @@
 import {controlFlight,enterFlight,top} from './flight-control.js?v=21330'
-import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=4'
-import {maraWest,maraNorth,maraSouth} from './mara.js?v=7'
-import {airportWest,airportEast,airportNorth} from './airport.js?v=21329'
-import {south,west,plateauWest,labWest,labNorth,labSouth,gumWest,gumNorth,gumSouth} from './jily.js?v=21329'
+import {resortWest,resortEast,resortNorth,resortSouth} from './resort-roads.js?v=21343'
+import {maraWest,maraNorth,maraSouth} from './mara.js?v=21343'
+import {airportWest,airportEast,airportNorth,steppeWest} from './airport.js?v=21343'
+import {south,west,plateauWest,labWest,labNorth,labSouth,gumWest,gumNorth,gumSouth} from './jily.js?v=21343'
 import {elbrusAir} from './elbrus-places.js?v=4'
 const {max,min,sin,cos,PI}=Math
 const clamp=(v,a,b)=>max(a,min(v,b))
@@ -13,7 +13,7 @@ export const MACH=1235 // Fixed reference for horizontal ground speed, km/h.
 const regions=[
  elbrusAir,
  [resortWest,resortEast,resortNorth,resortSouth],
- [airportWest,airportEast,airportNorth,-7300],[6820,airportEast,airportNorth,-6000],
+ [airportWest,airportEast,airportNorth,-7300],[steppeWest,airportWest,airportNorth,-9000],[6820,airportEast,airportNorth,-6000],
  [maraWest,gumWest,maraNorth,maraSouth],[gumWest,-11360,gumNorth,gumSouth],
  [-11360,6820,-7300,6250],[west,0,6250,south],
  [plateauWest,0,6250,25200],[labWest,0,labNorth,labSouth]

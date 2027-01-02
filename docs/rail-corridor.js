@@ -1,4 +1,4 @@
-import {railNorth,railSouth,railStops,railPlatforms,railYard} from './rail-data.js?v=5'
+import {railNorth,railSouth,railStops,railPlatforms,railYard} from './rail-data.js?v=21343'
 
 export const terminalName='Железнодорожный вокзал Минеральные Воды'
 export const terminalPoint=[33829,-34759]

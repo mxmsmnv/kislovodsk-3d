@@ -1,4 +1,4 @@
-import {driveNetwork,guidance} from './drive-routing.js?v=3'
+import {driveNetwork,guidance} from './drive-routing.js?v=21343'
 import {language,distance,t} from './language.js?v=21323'
 
 const text={
