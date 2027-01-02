@@ -9,6 +9,7 @@ import {stationRoads} from './rail-data.js?v=5'
 import {buildRail} from './rail-terrain.js?v=21331'
 import {roadsideHouses,roadsideTrees} from './airport-rural.js?v=1'
 import * as T from './three.module.min.js'
+import {edgeStreets,edgeMesh,cityEdge,looseRoad} from './edge-streets.js?v=21341'
 import {drain} from './breath.js?v=21331'
 import {mountainTerrain,roadMesh} from './jilyTerrain.js?v=21331'
 import {airportLine,airportBranches,airportOutlines,monasteryOutlines,airportMore,airportBridges} from './airport-data.js?v=1'
@@ -257,7 +258,7 @@ function roadside(art,terrain){
   q.part('hedge',0,size*.86,0,size*.82,size*.98,size*.82,sin(z)>.1?'#466334':'#567841')
  }
 }
-export function buildAirport(scene,art,terrain,refresh,cityRoads){
+export function buildAirport(scene,art,terrain,refresh,cityRoads,cityGround){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  // The render cutout must not replace the elevation index used for
  // road queries and the cached terrain cells.
@@ -287,10 +288,10 @@ export function buildAirport(scene,art,terrain,refresh,cityRoads){
  scene.add(land,road)
  land.name=airportName
  const asphalt='#56585a',white='#eee9db',edge='#9f9379'
- function strip(points,width,name,main){
+ function strip(points,width,name,main,surface=asphalt){
   const w=width/2
   const rows=[[-w-1.6,-.9],[-w,.14],[-w+.23,.15],[w-.23,.15],[w,.14],[w+1.6,-.9]]
-  const mesh=roadMesh(points,rows,[edge,edge,asphalt,asphalt,edge,edge])
+  const mesh=roadMesh(points,rows,[edge,edge,surface,surface,edge,edge])
   mesh.name=name
   road.add(mesh)
   if(width<6)return
@@ -325,15 +326,19 @@ export function buildAirport(scene,art,terrain,refresh,cityRoads){
  for(let i=0;i<entry.length;i+=2)access.push([entry[i],entry[i+1],airportBase+880])
  strip(access,7,airportParking,false)
  strip(expoLane,6,'МинводыЭКСПО',false)
- for(const [name,width,points] of connectCityRoads(cityRoads,terrain)){
+ const streets=edgeStreets(cityRoads)
+ // Wheels and ribbons follow the same visible surface at the city edge.
+ const bed=cityGround?{surface:(x,z,raw)=>cityEdge(x,z)?cityGround(x,z):terrain.surface(x,z,raw)}:terrain
+ if(cityGround&&streets.length)road.add(edgeMesh(streets,cityGround))
+ for(const [name,width,points] of connectCityRoads(cityRoads,bed)){
   if(points.some(([x,z])=>z< -9000||x>8000))strip(points,width,name,false)
  }
  for(let i=0;i<airportLine.length-1;i+=240)strip(airportLine.slice(i,i+241),7.6,airportRoad,true)
- for(const [,width,,,existing,points] of kmvNetwork){
+ for(const [id,width,,,existing,points] of kmvNetwork){
   if(existing)continue
   const w=width/2
   const mesh=roadMesh(points,[[-w-.7,-.38],[-w,.12],[w,.12],[w+.7,-.38]],
-   [edge,asphalt,asphalt,edge])
+   [edge,...Array(2).fill(looseRoad(id)?'#b5a98f':asphalt),edge])
   mesh.name='Дороги КМВ'
   road.add(mesh)
   if(width>=7.6){
@@ -350,7 +355,7 @@ export function buildAirport(scene,art,terrain,refresh,cityRoads){
  }
  buildRail(road,art,terrain)
  for(const [name,width,points] of stationRoads)strip(points,width,name,false)
- for(const [,width,name,points] of airportBranches)strip(points,width,name||airportRoad,false)
+ for(const [id,width,name,points] of airportBranches)strip(points,width,name||airportRoad,false,looseRoad(id)?'#b5a98f':asphalt)
  for(let i=0;i<airportLine.length-1;i+=6){
   const [x,z,h]=airportLine[i]
   if(z< -35050)continue

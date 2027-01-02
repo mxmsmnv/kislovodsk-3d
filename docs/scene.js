@@ -783,7 +783,7 @@ import {buildKhasaut} from './khasaut.js?v=21331'
 import {streams as khasautStreams} from './khasaut-data.js?v=2'
 import {terminalPaths} from './airport-square.js?v=21329'
 import {airportDrive} from './airport-drive.js?v=21331'
-import {airportTerrainSteps,buildAirport} from './airport-terrain.js?v=21331'
+import {airportTerrainSteps,buildAirport} from './airport-terrain.js?v=21341'
 import {elbrusTerrain,buildElbrus} from './elbrus.js?v=21331'
 import {peakLimit,mountainEye} from './peak-orbit.js?v=2'
 import {registerElbrus,inElbrus,onSummit,summit} from './elbrus-places.js?v=4'
@@ -3075,7 +3075,7 @@ async function setup(){
  scene.add(sun,sun.target,ambient,searchLight,searchLight.target)
  art=studio(scene,null,touchDevice);await spread(terrain());mountains=await spread(rangesSteps(scene,ridgeData,height,!!highlands,!!gum,!!airport,!!resorts,!!elbrus))
  if(airport){
-  airportScene=buildAirport(scene,art,airport,refresh,d.r)
+  airportScene=buildAirport(scene,art,airport,refresh,d.r,(x,z)=>terrainSurface(roadVertex,x,z,40))
   await breathe()
   flights=airportFlights(airportScene.road,airport)
   if(kmvObjects)kmvObjects=regionalObjects(scene,airport,kmvObjects)
